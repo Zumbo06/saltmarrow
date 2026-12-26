@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.cache/
+# built by the scripts in tools/
+public/house/
+public/models/
