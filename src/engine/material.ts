@@ -1,0 +1,67 @@
+// The materials of the game. Static rooms read baked light (two sets that are added: storm and gas); everything that
+// moves reads the same light from probes. One material serves the whole house: per-room data is swapped per object.
+import * as THREE from 'three/webgpu';
+import { attribute, cameraPosition, cross, dot, float, Fn, If, max, mix, mx_noise_float, normalView, normalWorld, positionView, positionWorld, positionViewDirection, reflect, select, smoothstep, step, texture, time, uniform, uv, varying, vec2, vec3, vec4, cameraViewMatrix, normalWorldGeometry, atan, acos, exp2, abs, sin, fract, floor } from 'three/tsl';
+import type { Node } from 'three/webgpu';
+import { DECAL, LAYER } from '../data/materials.ts';
+
+type N = any; // TSL nodes carry their type in the graph, not in TypeScript
+export interface RoomData { index: number; light: THREE.Texture; storm: number; gas: number; hot: number; min: THREE.Vector3; max: THREE.Vector3; wet: number }
+export interface ProbeData { r: THREE.Vector4; g: THREE.Vector4; b: THREE.Vector4 }
+export interface Shared { color: THREE.Texture; normal: THREE.Texture; atlas: THREE.Texture; reflections: THREE.Texture; blank: THREE.Texture }
+
+export const flash = uniform(0); // lightning, added to the storm set
+const roomOf = (o: any): RoomData => o.userData.room;
+const perRoom = {
+  storm: uniform(0).onObjectUpdate(({ object }: any) => roomOf(object).storm), gas: uniform(0).onObjectUpdate(({ object }: any) => roomOf(object).gas), hot: uniform(0).onObjectUpdate(({ object }: any) => roomOf(object).hot), index: uniform(0).onObjectUpdate(({ object }: any) => roomOf(object).index),
+  min: uniform(new THREE.Vector3()).onObjectUpdate(({ object }: any) => roomOf(object).min), max: uniform(new THREE.Vector3()).onObjectUpdate(({ object }: any) => roomOf(object).max),
+};
+const probe = { r: uniform(new THREE.Vector4()).onObjectUpdate(({ object }: any) => object.userData.probe.r), g: uniform(new THREE.Vector4()).onObjectUpdate(({ object }: any) => object.userData.probe.g), b: uniform(new THREE.Vector4()).onObjectUpdate(({ object }: any) => object.userData.probe.b) };
+const storm = perRoom.storm.mul(flash.mul(14).add(1)) as N;
+
+const luma = (c: N) => dot(c, vec3(.2126, .7152, .0722));
+/** Box-projected lookup in the room's reflection panorama, blurred by roughness and scaled to the light at this spot. */
+const reflection = (map: THREE.Texture, irr: N, rough: N, n: N) => Fn(() => {
+  const V = positionWorld.sub(cameraPosition).normalize(), R = reflect(V, n).toVar(), inv = vec3(1).div(R.add(vec3(1e-5))), a = perRoom.max.sub(positionWorld).mul(inv), b = perRoom.min.sub(positionWorld).mul(inv), t = max(a, b), d = t.x.min(t.y).min(t.z).max(.05), c = perRoom.min.add(perRoom.max).mul(.5), D = positionWorld.add(R.mul(d)).sub(vec3(c.x, perRoom.min.y.add(1.4), c.z)).normalize();
+  const st = vec2(atan(D.z, D.x).div(Math.PI * 2).add(.5), acos(D.y.clamp(-1, 1)).div(Math.PI)), lod = rough.sqrt().mul(5.4), A = (texture(map, st) as N).depth(perRoom.index.mul(2)).level(lod).rgb, B = (texture(map, st) as N).depth(perRoom.index.mul(2).add(1)).level(lod).rgb, rad = A.mul(storm).add(B.mul(perRoom.gas)).toVar();
+  return rad.mul(mix(float(1), luma(irr).div(luma(rad).add(.004)).clamp(.12, 2.5), .6));
+})();
+class BakedLight extends THREE.LightingNode {
+  static get type() { return 'BakedLight'; }
+  irr: N; rad: N; constructor(irr: N, rad: N) { super(); this.irr = irr; this.rad = rad; }
+  setup(b: any) { const i = this.irr.toVar(); b.context.irradiance.addAssign(i.mul(Math.PI)); if (this.rad) b.context.radiance.addAssign(this.rad); return undefined as any; }
+}
+/** Irradiance over pi from the probe around a moving object, for a world normal. */
+const probeLight = (n: N) => vec3(dot(probe.r, vec4(n, 1)), dot(probe.g, vec4(n, 1)), dot(probe.b, vec4(n, 1))).max(vec3(probe.r.w, probe.g.w, probe.b.w).mul(.12));
+/** Tangent frame from screen derivatives, so no tangents have to be stored. */
+const bump = (tn: N, st: N, strength: N) => Fn(() => { const N0 = normalView, p = positionView, dx = p.dFdx(), dy = p.dFdy(), ux = st.dFdx(), uy = st.dFdy(), px = cross(dy, N0), py = cross(N0, dx), T = px.mul(ux.x).add(py.mul(uy.x)), B = px.mul(ux.y).add(py.mul(uy.y)), s = max(dot(T, T), dot(B, B)).max(1e-12).inverseSqrt(), xy = tn.xy.mul(2).sub(1).mul(strength), z = float(1).sub(dot(xy, xy)).max(0).sqrt(); return T.mul(xy.x.mul(s)).add(B.mul(xy.y.mul(s))).add(N0.mul(z)).normalize(); })();
+
+export class HouseMaterial extends THREE.MeshStandardNodeMaterial {
+  private baked: BakedLight;
+  /** `moving` objects take their light from probes instead of the baked vertices and lightmaps. */
+  constructor(s: Shared, moving = false) {
+    super(); this.name = moving ? 'props' : 'house';
+    const maps = attribute('maps', 'vec4') as N, code = maps.z.mul(65535).add(.5).floor().toVar(), flat = (n: N) => { const v = varying(n) as N; v.setInterpolation('flat', 'either'); return v; };
+    const mode = flat(code.div(1024).floor().mod(2)), emit = flat(code.div(64).floor().mod(16)), layer = flat(code.mod(64)), tint = varying(attribute('tint', 'vec4')) as N, st = uv() as N, wetness = tint.a;
+    const isDecal = layer.equal(DECAL), metal = layer.equal(LAYER.brass).or(layer.equal(LAYER.silver));
+    const tile = select(isDecal, float(0), layer) as N; const pick = Fn(() => { const c = (texture(s.color, st) as N).depth(tile).toVar(), d = texture(s.atlas, st).toVar() as N; return select(isDecal, vec4(d.rgb, .72), c); })().toVar() as N;
+    const dirt = mx_noise_float(positionWorld.mul(.55) as N).mul(.5).add(.5) as N, wet = wetness.mul(smoothstep(.62, .3, dirt.add(float(moving ? 0 : 0)))).toVar() as N, flatUp = smoothstep(.7, .95, normalWorldGeometry.y) as N;
+    const base = pick.rgb.mul(tint.rgb.mul(2)).mul(dirt.mul(.24).add(.86)).mul(wet.mul(.42).oneMinus()), lamp = emit.greaterThan(.5);
+    this.colorNode = vec4((select as N)(lamp, base.mul(.18), base), 1) as N;
+    this.opacityNode = select(isDecal, texture(s.atlas, st).a, float(1)) as N; this.alphaTest = .5;
+    this.roughnessNode = mix(pick.a, float(.07), wet.mul(flatUp.mul(.35).add(.6))).max(.05); this.metalnessNode = select(metal, float(1), float(0));
+    const nt = (texture(s.normal, st) as N).depth(tile); this.normalNode = select(isDecal, normalView, bump(nt, st, wet.mul(flatUp).mul(.8).oneMinus()));
+    const lightTex = texture(s.blank, maps.xy) as N; const swap = (i: number) => { const t = texture(s.blank, varying(maps.xy)) as N; t.onObjectUpdate(function (this: any, { object }: any) { this.value = roomOf(object).light; }); return t.depth(i).rgb; }; void lightTex;
+    let irr: N; if (moving) irr = probeLight(normalWorld); else { const dec = (a: string) => { const v = attribute(a, 'vec4') as N; return varying(v.rgb.mul(exp2(v.a.mul(16).sub(12)))) as N; }; const va = dec('litA'), vb = dec('litB'); irr = mix(va, swap(0), mode).mul(storm).add(mix(vb, swap(1), mode).mul(perRoom.gas)); }
+    const I = irr.toVar(); this.baked = new BakedLight(I, reflection(s.reflections, I, this.roughnessNode, normalWorld));
+    const rain = Fn(() => { const p = positionWorld, u = p.x.add(p.z).mul(9), k = floor(u), h = fract(sin(k.mul(91.7)).mul(4375.5)), run = smoothstep(.35, 0, abs(fract(u).sub(.5))).mul(smoothstep(.0, .9, fract(p.y.mul(.6).add(time.mul(h.mul(.5).add(.15))).add(h.mul(9))))), fog = mx_noise_float(vec3(p.x.mul(1.4), p.y.mul(2.2), p.z.mul(1.4)) as N).mul(.35).add(.75) as N; return vec3(.36, .52, .74).mul(fog.add(run.mul(.55))).mul(.5); })();
+    const glow = tint.rgb.mul(2); this.emissiveNode = (select as N)(emit.equal(1), glow.mul(vec3(1, .74, .42)).mul(perRoom.gas).mul(7), select(emit.equal(2), rain.mul(tint.rgb.mul(2)).mul(storm).mul(.62), select(emit.equal(3), glow.mul(4), select(emit.equal(4), glow.mul(perRoom.hot).mul(3), vec3(0))))) as N;
+  }
+  setupLightMap() { return this.baked as any; }
+}
+/** Adds probe light and room reflections to a material that has its own textures (creatures, guns, hands). */
+export class ActorMaterial extends THREE.MeshStandardNodeMaterial {
+  private refl: THREE.Texture; constructor(refl: THREE.Texture, p: THREE.MeshStandardMaterialParameters = {}) { super(p as any); this.refl = refl; }
+  setupLightMap() { const I = probeLight(normalWorld).toVar(); return new BakedLight(I, reflection(this.refl, I, (THREE as any).TSL.materialRoughness, normalWorld)) as any; }
+}
+void If; void positionViewDirection; void cameraViewMatrix; void step; export type { Node };
