@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DOORS, ROOM, ROOMS, ROOM_INDEX, type Door, type RoomId } from '../data/house.ts';
-import { bytes, loadKTX } from './textures.ts';
+import { bytes, loadKTX, sharpen } from './textures.ts';
 import { SetPiece, type PlacedSet } from './sets.ts';
 import { HouseMaterial, type ProbeData, type RoomData, type Shared } from './material.ts';
 
@@ -28,10 +28,12 @@ export class House {
   /** how far each door is open, 0..1; anything above 0 can be seen through */
   open = new Map<string, number>();
   async load(first: RoomId[], base = 'house/') {
-    this.base = base; await MeshoptDecoder.ready; const json = fetch(base + 'house.json').then((r) => r.json()), [index, color, normal, atlas, reflections, propBytes] = await Promise.all([json as Promise<HouseIndex>, loadKTX(base + 'surface_color.ktx2', { repeat: true, aniso: 8 }), loadKTX(base + 'surface_normal.ktx2', { repeat: true, aniso: 4 }), loadKTX(base + 'atlas.ktx2', { aniso: 8 }), loadKTX(base + 'reflections.ktx2'), bytes(base + 'props.bin')]);
+    this.base = base; await MeshoptDecoder.ready; const json = fetch(base + 'house.json').then((r) => r.json()), [index, color, normal, atlas, reflections, propBytes] = await Promise.all([json as Promise<HouseIndex>, loadKTX(base + 'surface_color.ktx2', { repeat: true, aniso: 8, keep: true }), loadKTX(base + 'surface_normal.ktx2', { repeat: true, aniso: 4, keep: true }), loadKTX(base + 'atlas.ktx2', { aniso: 8 }), loadKTX(base + 'reflections.ktx2'), bytes(base + 'props.bin')]);
     reflections.wrapS = THREE.RepeatWrapping; const blank = new THREE.DataArrayTexture(new Uint8Array(8).fill(20), 1, 1, 2); blank.needsUpdate = true; this.index = index; this.shared = { color, normal, atlas, reflections, blank }; this.material = new HouseMaterial(this.shared); this.propMaterial = new HouseMaterial(this.shared, true); this.props = geometry(propBytes, index.props);
     for (const r of ROOMS) this.rooms.set(r.id, new RoomView(r.id, index.rooms[r.id], blank)); this.sets = index.sets.map((d) => new SetPiece(d)); for (const p of this.sets) this.group.add(p.root); for (const d of DOORS) this.open.set(d.id, d.kind === 'open' ? 1 : 0); await Promise.all(first.map((r) => this.ensure(r)));
   }
+  /** Fetches the sharpest level of the wall and floor pictures, after the game has started. */
+  sharp: Promise<void> | null = null; sharpen() { return this.sharp ??= (async () => { for (const k of ['color', 'normal'] as const) await sharpen(this.shared[k] as THREE.CompressedArrayTexture, `${this.base}surface_${k}_top.ktx2`); })(); }
   ensure(id: RoomId): Promise<void> {
     const v = this.rooms.get(id)!; return v.loading ??= (async () => {
       const [b, light] = await Promise.all([bytes(`${this.base}${id}.bin`), this.index.baked ? loadKTX(`${this.base}${id}_light.ktx2`) : Promise.resolve(this.shared.blank), ...this.sets.filter((p) => p.def.rooms.includes(id)).map((p) => p.load(this.base, this.shared.reflections, this.rooms.get(p.room)!.data))]) as [Uint8Array, THREE.Texture]; v.data.light = light; const m = new THREE.Mesh(geometry(b, v.head), this.material); m.name = id; m.position.fromArray(v.head.min); m.scale.setScalar(v.head.scale); m.userData.room = v.data; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();

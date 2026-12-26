@@ -39,5 +39,5 @@ export class Bot {
   at() { return `${this.g.room} ${this.g.player.feet.toArray().map((v) => v.toFixed(2))}`; }
   /** Draws for real. The render passes run once per animation frame, so every drawn frame has to wait for one. */
   async draw(n = 40, dt = this.dt) { for (let i = 0; i < n; i++) { await new Promise(requestAnimationFrame); this.g.frame(dt); } }
-  async loaded() { await Promise.all([...this.g.p.house.rooms.values()].map((r) => r.loading)); } vec(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z); }
+  async loaded() { const h = this.g.p.house; await Promise.all([h.sharp, ...[...h.rooms.values()].map((r) => r.loading)]); } vec(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z); }
 }
