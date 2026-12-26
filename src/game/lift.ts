@@ -1,0 +1,23 @@
+// The way down. The whole cabin sinks with Ines in it, and there is no way back up.
+import * as THREE from 'three/webgpu';
+import { LIFT, SPOTS } from '../data/house.ts';
+import type { Game } from './game.ts';
+
+const SECONDS = 26, IN = { x: 1.2, z: 1.0 };
+export class Lift {
+  g: Game; /** 0 in the hall, 1 at the well */ ride = 0; private state: 'top' | 'closing' | 'down' | 'bottom' = 'top'; private wait = 0;
+  constructor(g: Game) { this.g = g; g.interact.add({ id: 'lift:lever', room: 'hall', at: new THREE.Vector3(...SPOTS.liftLever.at), slack: .5, can: () => this.state === 'top' && g.state.is('voices_done') && this.inside(), use: () => this.start() }); }
+  /** Is Ines standing in the cabin? */
+  inside() { const f = this.g.player.feet; return Math.abs(f.x - LIFT.at[0]) < IN.x && Math.abs(f.z - LIFT.at[2]) < IN.z; }
+  get moving() { return this.state === 'closing' || this.state === 'down'; }
+  private start() { const g = this.g; g.state.set('lift_down'); this.state = 'closing'; this.wait = 2.6; g.doors.set('hall_lift', false); g.onSound('lift', this.at(), 1); void g.save('lift', { room: 'lift', feet: [LIFT.at[0], LIFT.at[1] - LIFT.depth + .21, LIFT.at[2]], yaw: Math.PI, ajar: [] }); }
+  private at() { return new THREE.Vector3(LIFT.at[0], LIFT.at[1] + 1.5 - this.depth, LIFT.at[2]); }
+  private get depth() { const t = this.ride; return LIFT.depth * t * t * (3 - 2 * t); }
+  private put(now = false) { const { house, phys } = this.g.p, y = -this.depth, room = y > -1.8 ? 'hall' : this.ride < .96 ? 'lift' : 'well', piece = house.set('voicelift'); phys.lowerCabin(y, now); piece.shift(y, room, house.rooms.get(room)!.data); piece.pose('Descend', piece.length('Descend') * this.ride); }
+  update(dt: number) {
+    if (this.state === 'closing' && (this.wait -= dt) <= 0) { if (!this.inside()) { this.state = 'top'; this.g.doors.set('hall_lift', true); this.g.state.flags.delete('lift_down'); return; } this.state = 'down'; }
+    if (this.state !== 'down') return; this.ride = Math.min(1, this.ride + dt / SECONDS); this.put(); if (this.ride > .1) for (const r of ['lift', 'well'] as const) void this.g.p.house.ensure(r);
+    if (this.ride === 1) { this.state = 'bottom'; this.g.onSound('lift_stop', this.at(), 1); this.g.p.witness.shake(.4); this.g.doors.set('lift_well', true); }
+  }
+  restore() { const down = this.g.state.is('lift_down'); this.ride = down ? 1 : 0; this.state = down ? 'bottom' : 'top'; this.put(true); if (down) this.g.doors.set('lift_well', true); }
+}

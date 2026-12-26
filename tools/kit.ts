@@ -14,7 +14,7 @@ export interface Opt {
   ry?: number; rx?: number; rz?: number; /** emission: 1 gaslight, 2 sky, 3 always, 4 hot iron */ e?: number; /** wetness 0..1 */ wet?: number;
   /** never split off a lightmap chart */ v?: boolean; seg?: number; caps?: boolean; /** uv offset */ uv?: [number, number]; /** uv scale */ k?: [number, number]; /** faces to skip: x X y Y z Z (small = minus) */ skip?: string; two?: boolean; turn?: boolean;
 }
-export interface Collider { c: P3; h: P3; q: [number, number, number, number]; s: number }
+export interface Collider { c: P3; h: P3; q: [number, number, number, number]; s: number; /** part of the lift cabin */ moves?: true }
 export const SOUNDS = ['stone', 'wood', 'metal', 'soft', 'glass', 'flesh', 'soil'];
 const GRAIN = new Set<Layer>(['mahogany', 'boards']);
 export const Tri = { Baked: 0, Relief: 1, BakeOnly: 2 } as const;
@@ -59,7 +59,7 @@ export class Kit {
   }
 
   /** A finished model from Assets/ with its colliders. While the file does not exist, plain boxes of the same size stand there. */
-  model(name: string) { if (has(name)) this.placed.push({ name, m: this.m.toArray() }); for (const [x0, y0, z0, x1, y1, z1, s] of SET_MODELS[name].solids) { const b = [(x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0] as const; if (has(name)) this.solid(...b, s); else this.box(...b, 'boards', { c: true, b: .01 }); } }
+  model(name: string) { if (has(name)) this.placed.push({ name, m: this.m.toArray() }); for (const [x0, y0, z0, x1, y1, z1, s] of SET_MODELS[name].solids) { const b = [(x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0] as const; if (has(name)) { this.solid(...b, s); if (name === 'voicelift') this.colliders.at(-1)!.moves = true; } else this.box(...b, 'boards', { c: true, b: .01 }); } }
   /** Triangles that bring their own texture coordinates, lit per vertex. */
   mesh(v: Verts, layer: Layer, o: Opt = {}) {
     const b = this.P.length / 3, s = tileSize(layer), p = new Vector3(), n = new Vector3(); for (let i = 0; i < v.p.length / 3; i++) this.vert(p.fromArray(v.p, i * 3), n.fromArray(v.n, i * 3), v.uv[i * 2] * s, v.uv[i * 2 + 1] * s, layer, o);

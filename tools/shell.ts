@@ -25,7 +25,7 @@ export function shell(k: Kit, id: RoomId, look: Look): Record<Dir, Wall> {
   for (const dir of ['n', 's', 'e', 'w'] as Dir[]) {
     if (look.skip?.includes(dir)) continue;
     const [ox, oz, ry, L, a] = F[dir], holes: Hole[] = [], plane = dir === 'n' ? z0 : dir === 's' ? z1 : dir === 'e' ? x1 : x0;
-    for (const d of DOORS) if (d.rooms.includes(id) && (d.along === 'x') === (dir === 'n' || dir === 's') && Math.abs((d.along === 'x' ? d.at[2] : d.at[0]) - plane) < .2) holes.push({ x: a(d.along === 'x' ? d.at[0] : d.at[2]), w: d.w, y: d.at[1] - y0, h: d.h, door: d });
+    for (const d of DOORS) if (d.rooms.includes(id) && (d.along === 'x') === (dir === 'n' || dir === 's') && Math.abs((d.along === 'x' ? d.at[2] : d.at[0]) - plane) < (d.id === 'lift_well' ? .7 : .2) /* the gates of the lift stand back from the wall of the shaft */) holes.push({ x: a(d.along === 'x' ? d.at[0] : d.at[2]), w: d.w, y: d.at[1] - y0, h: d.h, door: d });
     for (const w of ROOM[id].windows) if (w.wall === dir) holes.push({ x: a(w.at), w: w.w, y: w.sill, h: w.h, win: w });
     const run = (fn: () => void) => k.at(ox, y0, oz, ry, fn);
     run(() => {

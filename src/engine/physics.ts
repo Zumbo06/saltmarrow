@@ -12,15 +12,17 @@ const SKIN = .012, STEP = .34, SNAP = .36, FLOOR = .58;
 export const groups = (is: number, hits: number) => (is << 16 | hits) >>> 0;
 
 export class Physics {
-  world!: RAPIER.World; body!: RAPIER.RigidBody; capsule!: RAPIER.Collider; private onFloor = true; surface = new Map<number, number>(); radius = .27; half = .55; private ray!: RAPIER.Ray; private acc = 0;
+  world!: RAPIER.World; body!: RAPIER.RigidBody; capsule!: RAPIER.Collider; /** the lift cabin: the only floor that moves */ cabin!: RAPIER.RigidBody; private onFloor = true; surface = new Map<number, number>(); radius = .27; half = .55; private ray!: RAPIER.Ray; private acc = 0;
   async load(index: HouseIndex) {
     await RAPIER.init(); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
-    for (const r of ROOMS) for (const c of index.rooms[r.id as RoomId].colliders) { const glass = c[10] === 4, d = RAPIER.ColliderDesc.cuboid(c[3], c[4], c[5]).setTranslation(c[0], c[1], c[2]).setRotation({ x: c[6], y: c[7], z: c[8], w: c[9] }).setFriction(.8).setCollisionGroups(groups(glass ? WINDOW : STATIC, 0xffff)); this.surface.set(this.world.createCollider(d).handle, c[10]); }
+    this.cabin = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    for (const r of ROOMS) for (const c of index.rooms[r.id as RoomId].colliders) { const glass = c[10] === 4, d = RAPIER.ColliderDesc.cuboid(c[3], c[4], c[5]).setTranslation(c[0], c[1], c[2]).setRotation({ x: c[6], y: c[7], z: c[8], w: c[9] }).setFriction(.8).setCollisionGroups(groups(glass ? WINDOW : STATIC, 0xffff)); this.surface.set((c[11] ? this.world.createCollider(d, this.cabin) : this.world.createCollider(d)).handle, c[10]); }
     this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); this.capsule = this.world.createCollider(RAPIER.ColliderDesc.capsule(this.half, this.radius).setCollisionGroups(groups(PLAYER, STATIC | DOOR | ENEMY | WINDOW)), this.body);
     this.world.step();
   }
   /** Feet position. */
   place(p: THREE.Vector3) { this.onFloor = true; const y = p.y + this.half + this.radius + .02; this.body.setTranslation({ x: p.x, y, z: p.z }, true); this.body.setNextKinematicTranslation({ x: p.x, y, z: p.z }); this.world.propagateModifiedBodyPositionsToColliders(); }
+  lowerCabin(y: number, now = false) { if (now) this.cabin.setTranslation({ x: 0, y, z: 0 }, true); this.cabin.setNextKinematicTranslation({ x: 0, y, z: 0 }); if (now) this.world.propagateModifiedBodyPositionsToColliders(); }
   crouch(on: boolean): boolean { const h = on ? .22 : .55; if (Math.abs(h - this.half) < .01) return on; if (!on) { const t = this.body.translation(), hit = this.cast(new THREE.Vector3(t.x, t.y, t.z), _up, 1.05, STATIC | DOOR); if (hit) return true; } const t = this.body.translation(), dy = h - this.half; this.half = h; this.capsule.setHalfHeight(h); this.body.setTranslation({ x: t.x, y: t.y + dy, z: t.z }, true); return on; }
   /** Moves the capsule and returns whether it stands on something. `out` is what it really travelled.
    *  Slides along walls, follows slopes, climbs steps and stays on the floor when walking down. */
