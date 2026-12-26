@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState, readable, SLOTS } from '../src/game/state.ts';
 import { clean, DEFAULTS } from '../src/game/settings.ts';
+import { notes } from '../src/data/notes.ts';
+import { BELL_ORDER, GUESTS } from '../src/data/house.ts';
 import { DOORS, PICKUPS, type ItemId } from '../src/data/house.ts';
 
 const where = { room: 'lodge' as const, feet: [16, 0, 8] as [number, number, number], yaw: 1, health: 60, tonic: 0, lamp: true, ajar: ['hall_lodge'] };
@@ -27,3 +29,8 @@ test('a spool brings back the same game', () => {
   for (const bad of [null, {}, { ...spool, version: 2 }, { ...spool, health: 0 }, { ...spool, feet: [1, null, 2] }, { ...spool, items: 'x' }]) assert.ok(!readable(bad));
 });
 test('settings survive nonsense', () => { assert.deepEqual(clean(null), DEFAULTS); const c = clean({ fov: 400, curve: 'x', dot: true, volume: NaN, toggles: { sights: true }, extra: 1 }); assert.equal(c.fov, 120); assert.equal(c.curve, DEFAULTS.curve); assert.equal(c.dot, true); assert.equal(c.volume, DEFAULTS.volume); assert.deepEqual(c.toggles, { sights: true }); assert.ok(!('extra' in c)); });
+
+test('the notes know only what Ines has seen, and carry the answers she has found', () => {
+  const s = new GameState(); assert.equal(notes(s).length, 1); s.clues.add('service'); const line = notes(s)[1].text, at = BELL_ORDER.map((b) => line.indexOf(GUESTS.find((g) => g.bird === b)!.name.split(' ').at(-1)!)); assert.ok(at.every((v, i) => v > 0 && (!i || v > at[i - 1])), line); assert.ok(!notes(s)[1].done); s.set('bells_done'); assert.ok(notes(s)[1].done);
+  for (const c of ['chairs', 'almanac', 'watch', 'salt_line', 'gardener'] as const) s.clues.add(c); for (const r of ['hall', 'dining', 'kitchen', 'boiler', 'theatre'] as const) s.seen.add(r); for (const f of ['shutters_down', 'globe_done', 'boiler_lit', 'cell_fitted', 'voices_done'] as const) s.set(f); for (const v of 'ABC') s.marks['learned:' + v] = 1; const page = notes(s); assert.ok(page.length <= 15, String(page.length)); assert.equal(page[0].text, 'Close the house. Find Dr Orrin, or what he left.'); for (const n of page) assert.ok(!/undefined|NaN/.test(n.text), n.text);
+});

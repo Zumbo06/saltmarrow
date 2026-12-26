@@ -175,7 +175,7 @@ export const SPAWNS: Spawn[] = [
 /** Fixed interactive places. `face` is the direction the object looks. */
 export const SPOTS = {
   recorder: { room: 'lodge', at: [15.36, 1.12, 7.05] as Vec3 },
-  serviceCard: { room: 'dining', at: [-5.8, .8, 3] as Vec3 },
+  serviceCard: { room: 'dining', at: [-3.9, .774, 3.42] as Vec3 },
   bellBoard: { room: 'kitchen', at: [-17, 1.6, 5.35] as Vec3 },
   hatch: { room: 'kitchen', at: [-17, .5, 5.6] as Vec3 },
   saltLine: { room: 'hall', at: [.03, 1.42, 6.75] as Vec3 },

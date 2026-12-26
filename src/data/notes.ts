@@ -1,0 +1,38 @@
+// What Ines writes on the back of the closure order. Each line appears when she has learned it and is struck through when
+// it is dealt with. No rendering in here, so the tests can read her handwriting too.
+import { BELL_ORDER, GRIP, GUESTS, MOONS, PIPES, FLOWER_PIPE, TIDE } from './house.ts';
+import type { GameState } from '../game/state.ts';
+
+export interface Note { text: string; done: boolean }
+const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], last = (n: string) => n.split(' ').at(-1)!;
+const signed = (v: number) => v > 0 ? `+${v}` : `${v}`;
+type Line = [when: (s: GameState) => unknown, text: string | ((s: GameState) => string), done?: (s: GameState) => unknown];
+const LINES: Line[] = [
+  [() => true, 'Close the house. Find Dr Orrin, or what he left.'],
+  [(s) => s.is('shutters_down'), 'Front door is shuttered. Tide is over the causeway.'],
+  [(s) => s.seen.has('hall') && s.is('shutters_down'), 'Lift in the hall is dead. A horn and three slots where the button should be.', (s) => s.is('voices_done')],
+  [(s) => s.clues.has('service'), `Order of service: ${BELL_ORDER.map((b) => last(GUESTS.find((g) => g.bird === b)!.name)).join(', ')}.`, (s) => s.is('bells_done')],
+  [(s) => s.clues.has('chairs'), `Birds on the chairs: ${GUESTS.map((g) => `${last(g.name)} ${g.bird}`).join(', ')}.`, (s) => s.is('bells_done')],
+  [(s) => s.seen.has('kitchen'), 'Kitchen bells have birds on them, not rooms.', (s) => s.is('bells_done')],
+  [(s) => s.marks['tried:hall_trophy'] || s.marks['tried:landing_library'], 'Trophy room and library: a heron on the lock.', (s) => s.has('heron_key')],
+  [(s) => s.marks['tried:kitchen_cellar'] || s.marks['tried:landing_tobias'], 'Cellar and the son’s room: an eel on the lock.', (s) => s.has('eel_key')],
+  [(s) => s.marks['tried:hall_conservatory'], 'Conservatory shutter has lost its crank.', (s) => s.has('crank_handle') || s.opened.has('hall_conservatory')],
+  [(s) => s.clues.has('almanac'), `Almanac: the shaft rose under a ${MOONS[TIDE.moon]} moon.`, (s) => s.is('globe_done')],
+  [(s) => s.clues.has('watch'), `Hale’s watch stopped at ${HOURS[TIDE.hour]}. Poor Hale.`, (s) => s.is('globe_done')],
+  [(s) => s.clues.has('salt_line'), `Salt line on the hall wall, ${HOURS[TIDE.water]} feet up.`, (s) => s.is('globe_done')],
+  [(s) => ['A', 'B', 'C'].some((v) => s.marks['learned:' + v]), (s) => `Arm to 0, shutter above ${GRIP.floor}. ${(['A', 'B', 'C'] as const).filter((v) => s.marks['learned:' + v]).map((v) => `${v}: arm ${signed(GRIP.valves[v].arm)}, shutter ${signed(GRIP.valves[v].door)}`).join('. ')}.`, (s) => s.is('grip_done')],
+  [(s) => s.clues.has('gardener'), `Pipe ${PIPES[FLOWER_PIPE].n} heats the pale flower. It opens in the cold. One pipe, one dog.`, (s) => s.has('cylinder2') || s.taken.has('kept:cylinder2')],
+  [(s) => s.seen.has('boiler'), 'Boiler is cold. The feed wants a crank. Keep the water between the marks.', (s) => s.is('boiler_lit')],
+  [(s) => s.seen.has('theatre'), 'Someone is on the table. The lamp over the plate has no cell.', (s) => s.is('cell_fitted')],
+  [(s) => s.is('cell_fitted'), 'The plate shows the patient reversed. One clamp holds a cylinder.', (s) => s.is('clamp_done')],
+  [(s) => s.taken.has('kept:cylinder1'), 'Cornelius on wax. Label: then ask for Tobias.', (s) => s.is('voices_done')],
+  [(s) => s.taken.has('kept:cylinder3') || s.taken.has('cylinder3'), 'Tobias on wax. Label: then ask for Isolde.', (s) => s.is('voices_done')],
+  [(s) => s.taken.has('kept:cylinder2'), 'Isolde on wax. Label: open the lift, Cornelius.', (s) => s.is('voices_done')],
+  [(s) => s.is('boiler_lit') && s.seen.has('dining'), 'The six at dinner have left their chairs.'],
+  [(s) => s.is('voices_done'), 'The lift answers. Go down and finish it.', (s) => s.is('boss_dead')],
+  [(s) => s.doses === 1, 'Took marrow salts. The cut closed while I watched.'],
+  [(s) => s.doses === 2, 'Salts twice now. There is breathing on the spool that is not mine.'],
+  [(s) => s.doses > 2, 'No more salts. They have started to use my name.'],
+];
+/** Her page as it stands now. Finished lines give way first when the page is full. */
+export function notes(s: GameState, room = 15): Note[] { const all = LINES.filter((l) => l[0](s)).map((l): Note => ({ text: typeof l[1] === 'string' ? l[1] : l[1](s), done: !!l[2]?.(s) })); while (all.length > room) { const i = all.findIndex((n) => n.done); if (i < 0) break; all.splice(i, 1); } return all; }

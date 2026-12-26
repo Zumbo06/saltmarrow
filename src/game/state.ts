@@ -26,7 +26,7 @@ export class GameState {
   has(i: ItemId) { return this.count(i) > 0; }
   /** Stacks in the satchel, in the order they were put there. */
   satchel(): [ItemId, number][] { return [...this.items].filter(([i, n]) => n > 0 && placeOf(i) === 'satchel'); }
-  give(i: ItemId, n = 1): boolean { if (!this.has(i) && placeOf(i) === 'satchel' && this.satchel().length >= SLOTS) return false; const was = this.count(i); this.items.delete(i); this.items.set(i, was + n); this.onItem(i, n); return true; }
+  give(i: ItemId, n = 1): boolean { if (!this.has(i) && placeOf(i) === 'satchel' && this.satchel().length >= SLOTS) return false; this.items.set(i, this.count(i) + n); this.onItem(i, n); return true; }
   take(i: ItemId, n = 1): boolean { const have = this.count(i); if (have < n) return false; if (have === n) this.items.delete(i); else this.items.set(i, have - n); this.onItem(i, -n); return true; }
   set(f: Flag) { if (this.flags.has(f)) return; this.flags.add(f); this.onFlag(f); }
   is(f: Flag) { return this.flags.has(f); }

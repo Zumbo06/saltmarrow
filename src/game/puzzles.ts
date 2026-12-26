@@ -73,7 +73,7 @@ export class Puzzles {
   }
   // ---- the arm that holds the shotgun
   private valve(k: 'A' | 'B' | 'C') {
-    const used = this.marks.grip ?? 0, bit = { A: 1, B: 2, C: 4 }[k], at = V({ A: 17.9, B: 17.5, C: 17.1 }[k], .7, 5.63), piece = this.set('steamarm'); if (used & bit) return this.g.onSound('locked', at, .4); this.marks.grip = used | bit; piece.play('Turn' + k); this.g.onSound('valve', at, .6);
+    const used = this.marks.grip ?? 0, bit = { A: 1, B: 2, C: 4 }[k], at = V({ A: 17.9, B: 17.5, C: 17.1 }[k], .7, 5.63), piece = this.set('steamarm'); if (used & bit) return this.g.onSound('locked', at, .4); this.marks.grip = used | bit; this.marks['learned:' + k] = 1; piece.play('Turn' + k); this.g.onSound('valve', at, .6);
     this.marks.arm = (this.marks.arm ?? GRIP.start) + GRIP.valves[k].arm; this.marks.door = (this.marks.door ?? GRIP.start) + GRIP.valves[k].door;
     this.after(1.1, () => {
       if (this.marks.door <= GRIP.floor) { this.g.state.set('grip_failed'); piece.play('Clench'); this.g.doors.set('hall_trophy', false); this.g.onSound('shutter', V(14.15, 1.2, 2.4), 1); this.g.wake('t1'); this.g.noise(at, 20); this.after(6, () => { this.marks.grip = 0; this.marks.arm = this.marks.door = GRIP.start; for (const n of 'ABC') piece.pose('Turn' + n, 0); }); }
