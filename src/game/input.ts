@@ -13,7 +13,8 @@ export class Input {
     addEventListener('mousedown', (e) => { if (!this.enabled) return; const a = KEYS['Mouse' + e.button]; if (a) this.set(a, true); }); addEventListener('mouseup', (e) => { const a = KEYS['Mouse' + e.button]; if (a) this.set(a, false); }); addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.enabled && document.pointerLockElement === this.el) { this.dx += Math.max(-220, Math.min(220, e.movementX)); this.dy += Math.max(-220, Math.min(220, e.movementY)); } }); addEventListener('wheel', (e) => { if (this.enabled) this.wheel += Math.sign(e.deltaY); }, { passive: true }); addEventListener('blur', () => this.clear()); document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== this.el && this.enabled) this.onUnlock(); });
   }
-  lock() { (this.el.requestPointerLock({ unadjustedMovement: true } as never) as unknown as Promise<void> | undefined)?.catch?.(() => this.el.requestPointerLock()); }
+  /** Some browsers refuse raw mouse input, and all of them refuse to take the mouse back right after Esc; a click on the picture tries again. */
+  lock() { const ask = (o?: object) => (this.el.requestPointerLock as (o?: object) => Promise<void> | undefined).call(this.el, o); Promise.resolve(ask({ unadjustedMovement: true })).catch(() => Promise.resolve(ask()).catch(() => {})); }
   set(a: Action, down: boolean) { const k = this.keys.get(a)!; if (this.toggles[a] && a !== 'fire') { if (!down) return; if (this.latched.has(a)) { this.latched.delete(a); down = false; } else this.latched.add(a); } if (down === k.down) return; k.down = down; if (down) { k.pressed = true; k.t = 0; k.long = false; } else k.released = true; }
   clear() { this.held.clear(); this.latched.clear(); for (const k of this.keys.values()) { k.down = k.pressed = k.released = k.long = false; k.t = 0; } this.dx = this.dy = 0; }
   poll(dt: number) {

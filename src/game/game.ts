@@ -1,0 +1,80 @@
+// One run of the demo: owns every system, moves them in order, and turns house data into things that react.
+import * as THREE from 'three/webgpu';
+import { DOORS, ROOM, type Flag, type RoomId } from '../data/house.ts';
+import { PLAYER } from '../data/balance.ts';
+import type { House } from '../engine/house.ts';
+import { flash } from '../engine/material.ts';
+import { Outside } from '../engine/outside.ts';
+import type { Nav } from '../engine/nav.ts';
+import type { Physics } from '../engine/physics.ts';
+import type { Pipeline } from '../engine/pipeline.ts';
+import { Actors, prop } from '../engine/prop.ts';
+import type { Witness } from '../engine/witness.ts';
+import { Doors } from './doors.ts';
+import type { Input } from './input.ts';
+import { Interact } from './interact.ts';
+import { Player } from './player.ts';
+import type { Settings } from './settings.ts';
+import { GameState, type Save } from './state.ts';
+import { Supplies } from './supplies.ts';
+
+/** When the boiler is lit the gas reaches the rooms one after another; seconds after the flame catches. */
+const GAS_DELAY: Partial<Record<RoomId, number>> = { boiler: 0, cellar: 2.5, theatre: 5, cellarstair: 4, barstair: 5.5, barlobby: 7, kitchen: 7, dining: 9, hall: 10, trophy: 12, conservatory: 11, landing: 13, library: 15, hiddenstair: 15, tobias: 17 };
+export interface Parts { house: House; phys: Physics; nav: Nav; input: Input; witness: Witness; pipeline: Pipeline; lamp: THREE.SpotLight; bounce: THREE.PointLight; settings: Settings; scene: THREE.Scene; camera: THREE.PerspectiveCamera }
+export type Sound = 'door' | 'door_iron' | 'locked' | 'bar' | 'cage' | 'shutter' | 'crank' | 'take' | 'step' | 'land' | 'lamp' | 'thunder' | 'gas' | 'bookcase' | 'breath';
+
+export class Game {
+  p: Parts; state = new GameState(); player: Player; actors: Actors; doors: Doors; interact: Interact; supplies: Supplies; outside = new Outside(); room: RoomId = 'outside'; time = 0; over = false; lampOn = true;
+  onSound: (s: Sound, at: THREE.Vector3 | null, level: number) => void = () => {}; onSay: (text: string, seconds?: number) => void = () => {}; onOver: (won: boolean) => void = () => {};
+  private boilerAt = -1; private bolt = 6; private strike = 0; private sway = new THREE.Vector3();
+  constructor(p: Parts) {
+    this.p = p; this.player = new Player(p.phys, p.input, p.witness); this.actors = new Actors(p.house); this.doors = new Doors(p.house, p.phys, this.actors); this.interact = new Interact(p.phys); this.supplies = new Supplies(p.house, this.actors, this.state, this.interact); p.scene.add(this.actors.group, this.outside.group);
+    this.player.onStep = (_s, loud) => this.onSound('step', this.player.feet, loud); this.player.onLand = (v) => this.onSound('land', this.player.feet, Math.min(1, v / 8)); this.supplies.onTake = (_i, _n, _id) => this.onSound('take', this.player.eye, .5); this.doorways();
+  }
+  private doorways() {
+    for (const d of DOORS) {
+      if (d.kind === 'open') continue; const v = this.doors.get(d.id), at = v.handle, iron = d.kind === 'iron' ? 'door_iron' : 'door';
+      if (d.kind === 'shutter') { const { base, crank } = this.winch(d.id), turn = base.position.clone(); this.interact.add({ id: 'door:' + d.id, room: d.rooms, at: turn, slack: .5, can: () => v.amount < 1, use: () => { const pass = this.state.pass(d.id, this.room); if (pass !== 'open') { this.onSound('locked', at, .5); this.interact.drop(); } }, held: (dt) => { if (this.state.pass(d.id, this.room) !== 'open') return; if (v.amount === 0) { this.state.opened.add(d.id); this.onSound('shutter', at, .8); } this.doors.crank(d.id, dt / 4); crank.rotation.z -= dt * 5; if (Math.sin(this.time * 5) > .98) this.onSound('crank', turn, .4); } }); continue; }
+      this.interact.add({ id: 'door:' + d.id, room: d.rooms, at, slack: .35, can: () => !v.moving && (d.kind !== 'bookcase' || v.amount < .5 && this.state.is('globe_done')) && (d.id !== 'lift_well' || this.state.is('lift_down')), use: () => {
+        const pass = this.state.pass(d.id, this.room); if (pass !== 'open') { this.doors.try(d.id); this.onSound(d.kind === 'barred' && pass === 'wrong side' ? 'bar' : 'locked', at, .7); return; }
+        const first = !!d.opensFrom && !this.state.opened.has(d.id); if (d.opensFrom) this.state.opened.add(d.id); if (first && v.bar) this.onSound('bar', at, .9); const open = v.target < .5; this.doors.set(d.id, open, this.player.feet); this.onSound(d.kind === 'cage' ? 'cage' : d.kind === 'bookcase' ? 'bookcase' : iron, at, open ? .6 : .75);
+      } });
+    }
+  }
+  /** The crank stands on the hall side of the storm shutter. */
+  private winch(id: string) { const d = DOORS.find((x) => x.id === id)!, base = prop(this.p.house, 'winch'); base.position.set(d.at[0] + .152, 1.12, d.at[2] - d.w / 2 - .42); base.rotation.y = Math.PI / 2; const crank = prop(this.p.house, 'crank_handle'); crank.position.set(0, 0, .18); base.add(crank); this.actors.add(base, d.rooms[0], 0); crank.visible = false; this.winches.push(() => { crank.visible = this.state.opened.has(id); }); return { base, crank }; }
+  private winches: (() => void)[] = [];
+
+  // ---- starting, saving, loading
+  begin(save?: Save | null) {
+    const s = this.state; if (save) s.load(save); else s.load(new GameState().save({ room: 'outside', feet: [7, -.46, 40], yaw: 0, health: PLAYER.health, tonic: 0, lamp: true, ajar: [] })); this.over = false; this.time = 0; this.p.input.clear(); this.player.reset(save?.health ?? PLAYER.health, save?.tonic ?? 0); this.lampOn = save?.lamp ?? true; this.boilerAt = s.is('boiler_lit') ? 1e3 : -1;
+    this.doors.restore(s.opened, save?.ajar ?? []); this.supplies.reset(); this.interact.drop(); this.player.place(new THREE.Vector3(...(save?.feet ?? [7, -.46, 40] as const)), save?.yaw ?? 0); this.room = this.p.house.roomAt(this.player.eye, save?.room ?? 'outside'); this.p.pipeline.u.snap.value = 1; this.light(0, true);
+  }
+  spool(): Save { const f = this.player.feet; return this.state.save({ room: this.room, feet: [f.x, f.y, f.z], yaw: this.player.yaw, health: this.player.health, tonic: this.player.tonic, lamp: this.lampOn, ajar: [...this.doors.all.values()].filter((d) => d.target > .5 && d.def.kind !== 'open').map((d) => d.def.id) }); }
+  apply(s: Settings) { const w = this.p.witness, u = this.p.pipeline.u, i = this.p.input; w.strength = s.stabiliser; w.fov = s.fov as typeof w.fov; w.curve = s.curve as typeof w.curve; w.reduced = s.reducedMotion; u.dot.value = s.dot ? 1 : 0; i.sensitivity = s.mouse; i.toggles = s.toggles; this.p.pipeline.resolution(s.scale); }
+
+  private light(dt: number, now = false) {
+    const lit = this.state.is('boiler_lit'); if (lit && this.boilerAt < 0) this.boilerAt = 0; if (this.boilerAt >= 0) this.boilerAt += dt;
+    for (const v of this.p.house.rooms.values()) { const d = v.data, always = v.id === 'lodge' || v.id === 'well', want = always || lit && (now || this.boilerAt > (GAS_DELAY[v.id] ?? 6)) ? 1 : 0, was = d.gas; d.storm = 1; if (now) d.gas = want; else if (d.gas !== want) { const t = Math.min(1, d.gas + dt / 3.2); d.gas = t; if (was === 0) this.onSound('gas', v.box.getCenter(_a), .5); } const breathe = always || d.gas < 1 ? 1 : 1; d.hot = d.gas * breathe; }
+    // lightning: two quick pulses, softened to a single slow one when flashes are reduced
+    if (dt > 0) { this.bolt -= dt; if (this.bolt <= 0) { this.bolt = 14 + Math.random() * 26; this.strike = 1; this.thunder = .6 + Math.random() * 2.6; } if (this.thunder > 0 && (this.thunder -= dt) <= 0) this.onSound('thunder', null, .5 + Math.random() * .5); this.strike = Math.max(0, this.strike - dt * (this.p.settings.reducedFlashes ? .9 : 2.4)); const k = this.strike; flash.value = this.p.settings.reducedFlashes ? Math.sin(k * Math.PI) * .06 : k > 0 ? Math.max(0, Math.sin(k * 11) * k) * .55 : 0; }
+  }
+  private thunder = 0;
+
+  /** Everything that happens because of where Ines stands. */
+  private story() { const s = this.state, p = this.player.feet; s.seen.add(this.room); if (this.room === 'hall' && p.z < 7.9 && !s.is('shutters_down')) { s.set('shutters_down'); this.doors.set('front', false); this.onSound('shutter', _a.set(7, 2, 10), 1); this.p.witness.shake(.5); } }
+
+  tick(dt: number) {
+    const { input, phys, witness, house, lamp, bounce } = this.p, pl = this.player; this.time += dt; this.state.seconds += dt; input.poll(dt); pl.update(dt); this.doors.update(dt, this.room, (d) => this.doors.touches(d, pl.feet, phys.radius + .06)); phys.step(dt); pl.late(dt); this.room = house.roomAt(pl.eye, this.room); this.story();
+    this.interact.update(dt, pl.eye, pl.yaw, pl.pitch, this.room, !pl.frozen && !pl.sprinting, input.pressed('use'), input.down('use')); if (input.pressed('lamp')) { this.lampOn = !this.lampOn; this.onSound('lamp', pl.eye, .4); } for (const w of this.winches) w();
+    // the lamp is fixed to the chest: it follows the body, not the gun
+    const cp = Math.cos(pl.pitch), D = _d.set(-Math.sin(pl.yaw) * cp, Math.sin(pl.pitch), -Math.cos(pl.yaw) * cp), R = _r.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)); this.sway.x += ((Math.sin(pl.stride * Math.PI) * .012 * Math.min(1, pl.speed)) - this.sway.x) * Math.min(1, dt * 9); D.addScaledVector(R, this.sway.x).normalize(); lamp.visible = this.lampOn; lamp.position.copy(witness.position).addScaledVector(R, .11).addScaledVector(D, .06); lamp.position.y -= .13; lamp.target.position.copy(lamp.position).add(D);
+    const hit = this.lampOn ? phys.cast(lamp.position, D, 12, 1 | 2, _n) : null; bounce.intensity = hit ? lamp.intensity * .05 / (1 + hit.t * .5) : 0; if (hit) bounce.position.copy(lamp.position).addScaledVector(D, hit.t).addScaledVector(_n, .35);
+    this.supplies.update(dt, _a.copy(witness.position).addScaledVector(D, .3).setY(witness.position.y - .55)); this.light(dt); witness.lens(this.p.pipeline.aspect); const seen = house.see(this.p.camera, this.room); this.outside.update(seen.has('outside'), seen.has('conservatory')); this.ahead(); this.actors.update(1 + (flash.value as number) * 14); input.end();
+  }
+  /** Loads the rooms behind the doors of this one, and the ones behind those, before they are needed. */
+  private last: RoomId | null = null; private ahead() { if (this.last === this.room) return; this.last = this.room; const near = (r: RoomId) => DOORS.filter((d) => d.rooms.includes(r)).map((d) => d.rooms[0] === r ? d.rooms[1] : d.rooms[0]); void (async () => { const one = near(this.room); await Promise.all(one.map((r) => this.p.house.ensure(r))); for (const r of new Set(one.flatMap(near))) await this.p.house.ensure(r); })(); }
+  frame(dt: number) { this.tick(dt); this.p.pipeline.render(this.p.witness, dt); }
+  has(f: Flag) { return this.state.is(f); }
+}
+const _a = new THREE.Vector3(), _d = new THREE.Vector3(), _r = new THREE.Vector3(), _n = new THREE.Vector3(); void ROOM;

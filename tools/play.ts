@@ -1,0 +1,16 @@
+// npm run play: a bot plays the running game through its real keys, without drawing, and reports what went wrong.
+import { launch } from './browser.ts';
+const script = `
+const b = bot, g = game, out = []; const T = performance.now(); let bad = 0; const R = (n, v) => { if (v) bad++; out.push((v ? 'FAIL ' : 'ok   ') + n + (v ? ': ' + v : '') + ' [' + b.at() + '] ' + g.time.toFixed(0) + ' s'); }, want = (n, v) => R(n, v ? null : 'no');
+const take = (...ids) => { for (const id of ids) { const e = b.use('take:' + id); b.wait(.6); R('take ' + id, e ?? (g.state.taken.has(id) ? null : 'still there')); } };
+const shut = (...ids) => { for (const id of ids) { const v = g.doors.get(id), e = b.use('door:' + id); b.wait(.6); R('locked ' + id, e ?? (v.target < .5 && v.amount === 0 ? null : 'it opened')); } };
+R('front door', b.use('door:front')); b.wait(1.2); R('hall', b.to(b.vec(7, 0, 7.6))); want('storm shutters fall', g.has('shutters_down')); b.wait(2);
+take('lodge_lead', 'lodge_salts', 'lodge_bandage', 'dining_lead', 'dining_bandage', 'kitchen_salts', 'landing_lead', 'landing_bandage');
+shut('front', 'hall_trophy', 'landing_library', 'landing_tobias', 'barred', 'hall_lift', 'hall_conservatory', 'garden', 'kitchen_cellar');
+g.state.give('heron_key'); take('library_steel', 'library_tonic', 'trophy_shells'); shut('hidden_trophy'); g.state.give('crank_handle'); take('cons_lead', 'eel_key', 'cons_salts'); R('through the garden door', b.to(b.vec(-13, 0, 4.5))); want('garden shortcut is open', g.state.opened.has('garden'));
+take('tobias_shells', 'tobias_loops', 'cellar_lead', 'cellar_bandage', 'boiler_steel', 'boiler_shells', 'boiler_salts', 'boiler_tonic'); R('theatre', b.to(b.vec(-3, -3.6, -6.2))); R('barred door from below', b.use('door:barred')); b.wait(1); R('hall again', b.to(b.vec(10.2, 0, 1.5))); want('barred shortcut is open', g.state.opened.has('barred'));
+g.state.set('globe_done'); R('library', b.to(b.vec(15, 4, -3.4))); R('bookcase', b.use('door:library_hidden')); b.wait(3); R('hidden stair', b.to(b.vec(20.4, 0, -1))); R('trophy room from behind', b.use('door:hidden_trophy')); b.wait(1.5); R('trophy room', b.to(b.vec(20.4, 0, 1.4)));
+const before = g.spool(), held = JSON.stringify([...g.state.items]); await spools.write('lodge', before); g.begin(); want('a new game is empty', !g.state.items.size && g.room === 'outside'); g.begin(await spools.read('lodge')); b.wait(.2); want('the spool brings everything back', JSON.stringify([...g.state.items]) === held && g.room === 'trophy' && !g.supplies.lying.has('lodge_lead') && g.doors.get('barred').amount === before.ajar.includes('barred') * 1);
+return { bad, text: out.join('\\n') + '\\n' + bad + ' problems, ' + g.time.toFixed(0) + ' s of play in ' + ((performance.now() - T) / 1000).toFixed(1) + ' s' };`;
+const s = await launch(); let code = 1;
+try { const { page, log } = await s.open('index.html?dev', 640, 360); await page.waitForFunction('window.__ready === true || window.__failed', { timeout: 60000 }); const r = await page.evaluate(`(async()=>{${script}})()`) as { bad: number; text: string }; console.log(r.text); const errors = log.filter((l) => /^(error|PAGEERROR|REQFAIL)/.test(l)); for (const e of errors.slice(0, 8)) console.log(e.slice(0, 600)); code = r.bad || errors.length ? 1 : 0; } finally { await s.close(); } process.exit(code);

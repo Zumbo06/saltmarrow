@@ -1,0 +1,32 @@
+// Finds the one thing Ines would touch. There is no prompt: her free hand reaches for it.
+import * as THREE from 'three/webgpu';
+import { PLAYER } from '../data/balance.ts';
+import type { Physics } from '../engine/physics.ts';
+import type { RoomId } from '../data/house.ts';
+
+export interface Usable {
+  id: string; room: RoomId | RoomId[]; /** where the hand goes */ at: THREE.Vector3; can?: () => boolean; use: () => void; /** called every frame while the key is held, after `use` */ held?: (dt: number) => void; letGo?: () => void;
+  /** thing sits inside a solid, so walls right behind or around it do not count as cover */ slack?: number;
+}
+export class Interact {
+  list = new Map<string, Usable>(); near: Usable | null = null; /** the one being held */ grip: Usable | null = null; /** 0..1, how far the hand is out */ reach = 0; hand = new THREE.Vector3(); private phys: Physics;
+  constructor(p: Physics) { this.phys = p; }
+  add(u: Usable) { this.list.set(u.id, u); return u; }
+  remove(id: string) { this.list.delete(id); if (this.near?.id === id) this.near = null; if (this.grip?.id === id) this.drop(); }
+  drop() { const g = this.grip; this.grip = null; g?.letGo?.(); }
+  /** Distance is measured along the floor from the chest, because things lie anywhere between ankle and forehead. */
+  find(eye: THREE.Vector3, yaw: number, pitch: number, room: RoomId): Usable | null {
+    let best: Usable | null = null, score = 1e9; const fx = -Math.sin(yaw), fz = -Math.cos(yaw), look = _l.set(fx * Math.cos(pitch), Math.sin(pitch), fz * Math.cos(pitch));
+    for (const u of this.list.values()) {
+      if (Array.isArray(u.room) ? !u.room.includes(room) : u.room !== room) continue; const d = _d.copy(u.at).sub(eye), flat = Math.hypot(d.x, d.z); if (flat > PLAYER.reach || d.y > .9 || d.y < -1.6) continue; if (flat > .35 && (d.x * fx + d.z * fz) / flat < .3) continue; if (u.can && !u.can()) continue;
+      const len = d.length(), off = Math.acos(Math.min(1, Math.max(-1, d.dot(look) / len))), s = flat * .8 + off + (u === this.near ? -.12 : 0); if (s >= score) continue; const hit = this.phys.cast(eye, d.divideScalar(len), len, 1 | 2); if (hit && hit.t < len - (u.slack ?? .22)) continue; best = u; score = s;
+    }
+    return best;
+  }
+  update(dt: number, eye: THREE.Vector3, yaw: number, pitch: number, room: RoomId, free: boolean, pressed: boolean, down: boolean) {
+    this.near = free ? this.grip ?? this.find(eye, yaw, pitch, room) : null; if (this.grip && (!down || !free || this.grip.can && !this.grip.can() || Math.hypot(this.grip.at.x - eye.x, this.grip.at.z - eye.z) > PLAYER.reach + .35)) this.drop();
+    if (pressed && this.near && !this.grip) { const u = this.near; if (u.held) this.grip = u; u.use(); } if (this.grip) this.grip.held!(dt);
+    this.reach += ((this.near ? 1 : 0) - this.reach) * (1 - Math.exp(-(this.near ? 9 : 6) * dt)); if (this.near) { if (this.reach < .05) this.hand.copy(this.near.at); else this.hand.lerp(this.near.at, 1 - Math.exp(-12 * dt)); }
+  }
+}
+const _d = new THREE.Vector3(), _l = new THREE.Vector3();
