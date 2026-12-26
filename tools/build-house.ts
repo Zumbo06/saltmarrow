@@ -109,7 +109,8 @@ export async function buildHouse(pool: Pool, mode: 'full' | 'quick' | 'none' = '
     (index.rooms as Record<string, unknown>)[r.id] = { ...m.head, light: r.size, grid: g, sh: Buffer.from(sh.buffer).toString('base64'), colliders: r.kit.colliders.map((c) => [...c.c, ...c.h, ...c.q, c.s].map((v) => +v.toFixed(4))) };
   }
   const p = buildProps(), pm = encodeMesh(p.kit, null, null, p.ranges); writeFileSync(resolve(OUT, 'props.bin'), pm.bytes); index.props = pm.head;
-  index.pickups = Object.fromEntries(PICKUPS.map((q) => { const y = drop(rooms.find((r) => r.id === q.room)!.kit, q.at[0], q.at[1], q.at[2]); return [q.id, Number.isFinite(y) ? +y.toFixed(3) : q.at[1]]; }));
+  index.pickups = Object.fromEntries(PICKUPS.map((q) => { const kit = rooms.find((r) => r.id === q.room)!.kit, y = Math.max(...[[0, 0], [.035, 0], [-.035, 0], [0, .035], [0, -.035]].map(([a, b]) => drop(kit, q.at[0] + a, q.at[1], q.at[2] + b))); // a lid may have gaps between its planks
+    return [q.id, Number.isFinite(y) ? +y.toFixed(3) : q.at[1]]; }));
   writeFileSync(resolve(OUT, 'house.json'), JSON.stringify(index)); const size = (f: string) => existsSync(resolve(OUT, f)) ? statSync(resolve(OUT, f)).size : 0;
   console.log(`house: ${rooms.reduce((n, r) => n + r.kit.T.length, 0)} triangles, rooms ${(total / 1048576).toFixed(1)} MB, light ${((rooms.reduce((n, r) => n + size(`${r.id}_light.ktx2`), 0) + size('reflections.ktx2')) / 1048576).toFixed(1)} MB, props ${(pm.bytes.byteLength / 1048576).toFixed(2)} MB, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }

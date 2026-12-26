@@ -81,6 +81,8 @@ export interface Door {
   at: Vec3; along: 'x' | 'z'; w: number; h: number;
   kind: 'open' | 'panel' | 'double' | 'iron' | 'shutter' | 'bookcase' | 'barred' | 'cage' | 'front';
   lock?: Lock;
+  /** Side of the hinge along the wall: -1 (default) towards smaller x or z. A leaf must never swing across a narrow stair. */
+  hinge?: 1;
   /** The side a shortcut can be opened from the first time. GDD: every shortcut opens from its far side. */
   opensFrom?: RoomId; shortcut?: true; onOpen?: string[];
 }
@@ -93,7 +95,7 @@ export const DOORS: Door[] = [
   { id: 'hall_trophy', rooms: ['hall', 'trophy'], at: [14.15, G, 2.4], along: 'z', w: 1.05, h: 2.2, kind: 'panel', lock: { type: 'item', item: 'heron_key', consumed: false } },
   { id: 'hall_conservatory', rooms: ['hall', 'conservatory'], at: [-.15, G, 8.2], along: 'z', w: 1.4, h: 2.3, kind: 'shutter', lock: { type: 'item', item: 'crank_handle', consumed: false }, opensFrom: 'hall', onOpen: ['play:shutter_steam', 'wake:none'] },
   { id: 'garden', rooms: ['kitchen', 'conservatory'], at: [-12.95, G, 6.15], along: 'x', w: 1, h: 2.1, kind: 'barred', opensFrom: 'conservatory', shortcut: true },
-  { id: 'kitchen_cellar', rooms: ['kitchen', 'cellarstair'], at: [-12.9, G, -.15], along: 'x', w: 1, h: 2.1, kind: 'iron', lock: { type: 'item', item: 'eel_key', consumed: false } },
+  { id: 'kitchen_cellar', rooms: ['kitchen', 'cellarstair'], at: [-12.9, G, -.15], along: 'x', w: 1, h: 2.1, hinge: 1, kind: 'iron', lock: { type: 'item', item: 'eel_key', consumed: false } },
   { id: 'cellarstair_cellar', rooms: ['cellarstair', 'cellar'], at: [-19, B, -1.75], along: 'x', w: 1.1, h: 2.05, kind: 'open' },
   { id: 'cellar_boiler', rooms: ['cellar', 'boiler'], at: [-14, B, -4.55], along: 'x', w: 1.25, h: 2.15, kind: 'iron' },
   { id: 'cellar_theatre', rooms: ['cellar', 'theatre'], at: [-3, B, -4.55], along: 'x', w: 1.7, h: 2.2, kind: 'double' },
@@ -104,7 +106,7 @@ export const DOORS: Door[] = [
   { id: 'landing_library', rooms: ['landing', 'library'], at: [12.15, U, -2.6], along: 'z', w: 1, h: 2.15, kind: 'panel', lock: { type: 'item', item: 'heron_key', consumed: false } },
   { id: 'landing_tobias', rooms: ['landing', 'tobias'], at: [1.85, U, -1.8], along: 'z', w: .95, h: 2.1, kind: 'panel', lock: { type: 'item', item: 'eel_key', consumed: false } },
   { id: 'library_hidden', rooms: ['library', 'hiddenstair'], at: [13.5, U, -1.75], along: 'x', w: 1, h: 2.1, kind: 'bookcase', lock: { type: 'flag', flag: 'globe_done' }, opensFrom: 'library', shortcut: true },
-  { id: 'hidden_trophy', rooms: ['hiddenstair', 'trophy'], at: [20.5, G, -.15], along: 'x', w: 1, h: 2.1, kind: 'panel', opensFrom: 'hiddenstair', shortcut: true },
+  { id: 'hidden_trophy', rooms: ['hiddenstair', 'trophy'], at: [20.5, G, -.15], along: 'x', w: 1, h: 2.1, hinge: 1, kind: 'panel', opensFrom: 'hiddenstair', shortcut: true },
   { id: 'hall_lift', rooms: ['hall', 'lift'], at: [3.6, G, -.15], along: 'x', w: 1.5, h: 2.35, kind: 'cage', lock: { type: 'flag', flag: 'voices_done' } },
   { id: 'lift_well', rooms: ['lift', 'well'], at: [3.6, W, -2.35], along: 'x', w: 1.5, h: 2.35, kind: 'cage', lock: { type: 'flag', flag: 'lift_down' } },
 ];
