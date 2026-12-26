@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { bend, Kit, pick, rand, type Opt, type P3 } from './kit.ts';
 import { pipe, wheel } from './shell.ts';
 import type { Layer } from '../src/data/materials.ts';
-import type { Bird, Lamp } from '../src/data/house.ts';
+import type { Lamp } from '../src/data/house.ts';
 
 export type Put = Opt & { sx?: number };
 const T = (r: number, g = r, b = g): P3 => [r, g, b];
@@ -17,12 +17,11 @@ export function table(k: Kit, w: number, d: number, h: number, layer: Layer = 'm
   for (let n = 0; n < (o.drawers ?? 0); n++) { const dw = (w - i * 2 - .1) / o.drawers!, x = -w / 2 + i + .05 + dw * (n + .5); k.box(x, h - .122, d / 2 - i, dw - .03, .078, .02, layer, { b: .005, t }); k.ball(x, h - .084, d / 2 - i + .02, .013, 'brass', { seg: 8 }); }
   if (o.c !== false) k.solid(0, 0, 0, w, h, d, 1);
 }
-export function chair(k: Kit, o: { bird?: Bird; seat?: Layer; t?: P3; c?: boolean } = {}) {
+export function chair(k: Kit, o: { seat?: Layer; t?: P3; c?: boolean } = {}) {
   const w = .46, d = .44, h = .46, L: Layer = 'mahogany', t = o.t;
   for (const x of [-1, 1]) { k.lathe(x * (w / 2 - .03), 0, d / 2 - .03, leg(h - .04, .024), L, { seg: 8, t }); k.tube(bend([[x * (w / 2 - .035), 0, -d / 2 - .03], [x * (w / 2 - .035), h, -d / 2 + .03], [x * (w / 2 - .03), 1.04, -d / 2 - .07]], .2, 4), .019, L, { seg: 7, caps: true, t }, .015); k.cyl([x * (w / 2 - .035), .2, d / 2 - .03], [x * (w / 2 - .035), .2, -d / 2], .01, .01, L, { seg: 6, t }); }
   k.box(0, h - .07, 0, w, .06, d, L, { b: .008, t }); k.box(0, h - .015, 0, w - .05, .045, d - .05, o.seat ?? 'leather', { b: .02 });
   k.box(0, .98, -d / 2 - .058, w - .02, .1, .026, L, { b: .01, rx: -.1, t }); k.box(0, .6, -d / 2 + .004, w - .06, .035, .02, L, { b: .006, rx: -.1, t }); k.box(0, .62, -d / 2 - .028, .15, .38, .016, L, { b: .005, rx: -.16, t });
-  if (o.bird) { put(k, 0, .84, -d / 2 - .046, 0, () => { k.lathe(0, 0, 0, [[.001, 0], [.082, 0], [.088, .006], [.088, .014], [.08, .018], [.001, .018]], 'silver', { seg: 20 }); }, Math.PI / 2 - .16); for (const s of [0, 1]) put(k, 0, .84, -d / 2 - .046, s * Math.PI, () => k.decal(`bird_${o.bird!}`, 0, 0, s ? .0225 : .0205, .13, .13, { t: T(.16, .13, .1) }), s ? .16 : -.16); }
   if (o.c !== false) k.solid(0, 0, 0, w, .9, d, 1);
 }
 export function armchair(k: Kit, t: P3 = T(1)) { const l: Layer = 'leather'; k.box(0, .12, .02, .72, .2, .7, l, { b: .05, t }); k.box(0, .3, .06, .54, .14, .6, l, { b: .055, t }); k.box(0, .28, -.31, .72, .82, .16, l, { b: .07, t, rx: -.12 }); for (const x of [-1, 1]) { k.box(x * .33, .28, .03, .13, .3, .68, l, { b: .05, t }); k.cyl([x * .33, .59, -.3], [x * .33, .59, .37], .075, .075, l, { t, seg: 12 }); k.box(x * .32, .5, -.3, .1, .5, .22, l, { b: .045, t }); for (const z of [-.28, .3]) k.lathe(x * .3, 0, z, [[.016, 0], [.03, .05], [.026, .13]], 'mahogany', { seg: 8 }); } for (let i = -2; i <= 2; i++) for (let j = 0; j < 3; j++) k.ball(i * .12 + (j & 1) * .06 - .03, .58 + j * .15, -.222 - j * .018, .009, 'brass', { seg: 6 }, .6); k.solid(0, 0, 0, .8, .95, .78, 3); }

@@ -8,7 +8,7 @@ export type Dir = 'n' | 's' | 'e' | 'w';
 export interface Band { to: number; layer: Layer; t?: P3; wet?: number }
 export interface Hole { x: number; w: number; y: number; h: number; door?: Door; win?: Window }
 export interface Wall { dir: Dir; L: number; H: number; chart: Chart; holes: Hole[]; /** run a builder in the wall's own frame: x along, y up, z into the room */ in: (fn: () => void) => void; /** world x or z to the wall's own x */ a: (world: number) => number }
-export interface Look { bands: Band[]; floor: [Layer, P3?, number?] | null; ceil: [Layer, P3?] | null; walls?: Partial<Record<Dir, Band[]>>; skip?: Dir[]; joinery?: Layer; trim?: 'grand' | 'plain' | 'none'; lean?: number }
+export interface Look { bands: Band[]; floor: [Layer, P3?, number?] | null; ceil: [Layer, P3?] | null; walls?: Partial<Record<Dir, Band[]>>; skip?: Dir[]; joinery?: Layer; trim?: 'grand' | 'plain' | 'none'; lean?: number; /** x0, z0, x1, z1 left out of the floor */ pit?: [number, number, number, number] }
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 
 export const CORNICE: [number, number][] = [[0, -.2], [.012, -.2], [.02, -.17], [.05, -.15], [.055, -.125], [.03, -.11], [.09, -.05], [.12, -.045], [.13, -.02], [.13, 0]];
@@ -19,7 +19,8 @@ export const PLAIN: [number, number][] = [[.014, 0], [.014, .11], [0, .125]];
 export function shell(k: Kit, id: RoomId, look: Look): Record<Dir, Wall> {
   const [x0, y0, z0, x1, y1, z1] = ROOM[id].box, W = x1 - x0, D = z1 - z0, H = y1 - y0, out = {} as Record<Dir, Wall>, wood = look.joinery ?? 'mahogany';
   const F: Record<Dir, [number, number, number, number, (v: number) => number]> = { n: [x0, z0, 0, W, (v) => v - x0], s: [x1, z1, Math.PI, W, (v) => x1 - v], e: [x1, z0, -Math.PI / 2, D, (v) => v - z0], w: [x0, z1, Math.PI / 2, D, (v) => z1 - v] };
-  if (look.floor) { const [l, t, wet] = look.floor; k.rect(new Vector3(x0, y0, z1), X, Z.clone().negate(), W, D, l, { t, wet }, undefined, [x0, -z1]); k.solid((x0 + x1) / 2, y0 - .3, (z0 + z1) / 2, W + .3, .3, D + .3, floorSound(l)); }
+  if (look.floor) { const [l, t, wet] = look.floor; const o = new Vector3(x0, y0, z1), up = Z.clone().negate(), c = look.pit && k.chart(o, X, up, W, D), [a, b, d, e] = look.pit ?? [x1, z0, x1, z0];
+    for (const [ax, az, bx, bz] of [[x0, z0, a, z1], [a, e, d, z1], [a, z0, d, b], [d, z0, x1, z1]]) if (bx - ax > .01 && bz - az > .01) { k.rect(new Vector3(ax, y0, bz), X, up, bx - ax, bz - az, l, { t, wet }, c, [ax, -bz]); k.solid((ax + bx) / 2, y0 - .3, (az + bz) / 2, bx - ax + (look.pit ? 0 : .3), .3, bz - az + (look.pit ? 0 : .3), floorSound(l)); } }
   if (look.ceil) { const [l, t] = look.ceil; k.rect(new Vector3(x0, y1, z0), X, Z, W, D, l, { t }, undefined, [x0, z0]); k.solid((x0 + x1) / 2, y1, (z0 + z1) / 2, W, .1, D); }
   for (const dir of ['n', 's', 'e', 'w'] as Dir[]) {
     if (look.skip?.includes(dir)) continue;
@@ -33,7 +34,7 @@ export function shell(k: Kit, id: RoomId, look: Look): Record<Dir, Wall> {
       for (let i = 0; i < cx.length - 1; i++) for (let j = 0; j < cy.length - 1; j++) { const mx = (cx[i] + cx[i + 1]) / 2, my = (cy[j] + cy[j + 1]) / 2; if (holes.some((h) => Math.abs(mx - h.x) < h.w / 2 && my > h.y && my < h.y + h.h)) continue; const b = bands.find((q) => my < q.to) ?? bands.at(-1)!; k.rect(new Vector3(cx[i], cy[j], 0), X, Y, cx[i + 1] - cx[i], cy[j + 1] - cy[j], b.layer, { t: b.t, wet: b.wet }, chart, [cx[i] + ox + oz, cy[j]]); }
       const doors = holes.filter((h) => h.door), dx = cuts([0, L, ...doors.flatMap((h) => [h.x - h.w / 2, h.x + h.w / 2])], L);
       for (let i = 0; i < dx.length - 1; i++) { const mx = (dx[i] + dx[i + 1]) / 2, w0 = dx[i + 1] - dx[i]; let y = 0; for (const h of doors.filter((q) => Math.abs(mx - q.x) < q.w / 2).sort((p, q) => p.y - q.y)) { if (h.y > y + .01) k.solid(mx, y, -.075, w0, h.y - y, .15); y = h.y + h.h; } if (H > y + .01) k.solid(mx, y, -.075, w0 + (w0 > 1 ? .28 : 0), H - y, .15); }
-      for (const h of holes) if (h.door) doorway(k, h, chart, wood, look, id); else window(k, h, chart, wood);
+      for (const h of holes) if (h.door) doorway(k, h, chart, wood, look, id); else if (!h.win!.shutter) window(k, h, chart, wood);
       if (look.trim !== 'none') k.on(chart, () => {
         for (const [a0, a1] of gaps(L, holes.filter((h) => h.y < .1), .11)) k.mould([a0, 0, 0], [a1, 0, 0], [0, 0, 1], look.trim === 'grand' ? SKIRT : PLAIN, wood);
         if (look.trim === 'grand') k.mould([0, H, 0], [L, H, 0], [0, 0, 1], CORNICE, 'plaster_pale', { t: [.82, .8, .74] });
@@ -65,15 +66,14 @@ function doorway(k: Kit, h: Hole, chart: Chart, wood: Layer, look: Look, id: Roo
 }
 
 export function window(k: Kit, h: Hole, chart: Chart, wood: Layer) {
-  const { x, w, y, h: H } = h, L = x - w / 2, e = .3, shut = h.win!.shutter;
+  const { x, w, y, h: H } = h, L = x - w / 2, e = .3;
   k.plain = true; k.rect(new Vector3(L, y, 0), Z.clone().negate(), Y, e, H, wood); k.rect(new Vector3(L + w, y, -e), Z, Y, e, H, wood); k.rect(new Vector3(L, y + H, -e), X, Z, w, e, wood); k.rect(new Vector3(L, y, 0), X, Z.clone().negate(), w, e, wood); k.plain = false; k.solid(x, y, -.2, w, H, .06, 4);
   k.on(chart, () => k.at(x, y, 0, 0, () => { const s = w / 2; for (const m of [-1, 1]) { k.box(m * (s + .055), -.06, .014, .11, H + .17, .028, wood, { b: .005 }); k.box(m * (s + .1), -.06, .022, .022, H + .17, .044, wood, { b: .005 }); } k.box(0, H, .016, w + .22, .11, .032, wood, { b: .005 }); k.box(0, -.045, .05, w + .3, .045, .1, wood, { b: .012 }); k.box(0, -.16, .012, w + .2, .11, .024, wood, { b: .006 }); }));
   k.at(x, y, -.24, 0, () => {
     const n = w > 1.4 ? 3 : 2, r = Math.max(2, Math.round(H / .62)), t: Opt = { v: true, b: .004 };
     for (const m of [-1, 1]) k.box(m * (w / 2 - .025), 0, 0, .05, H, .05, wood, t); for (const v of [0, H / 2 - .03, H - .05]) k.box(0, v, 0, w - .1, v ? .06 : .05, .055, wood, t);
     for (let i = 1; i < n; i++) k.box(-w / 2 + w * i / n, .05, 0, .022, H - .1, .032, wood, t); for (let i = 1; i < r; i++) if (Math.abs(i / r - .5) > .05) k.box(0, H * i / r - .011, 0, w - .1, .022, .032, wood, t);
-    if (shut) { for (let i = 0; i < H / .095; i++) k.box(0, i * .095, -.06, w, .1, .012, 'iron', { v: true, rx: .24, b: .002 }); for (const m of [-1, 1]) k.box(m * w * .3, 0, -.045, .04, H, .02, 'iron', t); }
-    else { k.quad([-w / 2, 0, -.012], [w / 2, 0, -.012], [w / 2, H, -.012], [-w / 2, H, -.012], 'enamel', { e: 2, k: [1, 1] }); }
+    k.quad([-w / 2, 0, -.012], [w / 2, 0, -.012], [w / 2, H, -.012], [-w / 2, H, -.012], 'enamel', { e: 2, k: [1, 1] });
   });
 }
 /** Wainscot: framed panels between two heights, left out where the wall is open. */

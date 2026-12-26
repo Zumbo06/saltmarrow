@@ -34,7 +34,7 @@ class BakedLight extends THREE.LightingNode {
 /** Irradiance over pi from the probe around a moving object, for a world normal. */
 const probeLight = (n: N) => vec3(dot(probe.r, vec4(n, 1)), dot(probe.g, vec4(n, 1)), dot(probe.b, vec4(n, 1))).max(vec3(probe.r.w, probe.g.w, probe.b.w).mul(.12));
 /** Tangent frame from screen derivatives, so no tangents have to be stored. */
-const bump = (tn: N, st: N, strength: N) => Fn(() => { const N0 = normalView, p = positionView, dx = p.dFdx(), dy = p.dFdy(), ux = st.dFdx(), uy = st.dFdy(), px = cross(dy, N0), py = cross(N0, dx), T = px.mul(ux.x).add(py.mul(uy.x)), B = px.mul(ux.y).add(py.mul(uy.y)), s = max(dot(T, T), dot(B, B)).max(1e-12).inverseSqrt(), xy = tn.xy.mul(2).sub(1).mul(strength), z = float(1).sub(dot(xy, xy)).max(0).sqrt(); return T.mul(xy.x.mul(s)).add(B.mul(xy.y.mul(s))).add(N0.mul(z)).normalize(); })();
+const bump = (tn: N, st: N, strength: N, green = 1) => Fn(() => { const N0 = normalView, p = positionView, dx = p.dFdx(), dy = p.dFdy(), ux = st.dFdx(), uy = st.dFdy(), px = cross(dy, N0), py = cross(N0, dx), T = px.mul(ux.x).add(py.mul(uy.x)), B = px.mul(ux.y).add(py.mul(uy.y)), s = max(dot(T, T), dot(B, B)).max(1e-12).inverseSqrt(), xy = tn.xy.mul(2).sub(1).mul(vec2(1, green)).mul(strength), z = float(1).sub(dot(xy, xy)).max(0).sqrt(); return T.mul(xy.x.mul(s)).add(B.mul(xy.y.mul(s))).add(N0.mul(z)).normalize(); })();
 
 export class HouseMaterial extends THREE.MeshStandardNodeMaterial {
   private baked: BakedLight;
@@ -52,12 +52,31 @@ export class HouseMaterial extends THREE.MeshStandardNodeMaterial {
     this.roughnessNode = mix(pick.a, float(.07), wet.mul(flatUp.mul(.35).add(.6))).max(.05); this.metalnessNode = select(metal, float(1), float(0));
     const nt = (texture(s.normal, st) as N).depth(tile); this.normalNode = select(isDecal, normalView, bump(nt, st, wet.mul(flatUp).mul(.8).oneMinus()));
     const lightTex = texture(s.blank, maps.xy) as N; const swap = (i: number) => { const t = texture(s.blank, varying(maps.xy)) as N; t.onObjectUpdate(function (this: any, { object }: any) { this.value = roomOf(object).light; }); return t.depth(i).rgb; }; void lightTex;
-    let irr: N; if (moving) irr = probeLight(normalWorld); else { const dec = (a: string) => { const v = attribute(a, 'vec4') as N; return varying(v.rgb.mul(exp2(v.a.mul(16).sub(12)))) as N; }; const va = dec('litA'), vb = dec('litB'); irr = mix(va, swap(0), mode).mul(storm).add(mix(vb, swap(1), mode).mul(perRoom.gas)); }
+    let irr: N; if (moving) irr = probeLight(normalWorld); else { const va = lit('litA'), vb = lit('litB'); irr = mix(va, swap(0), mode).mul(storm).add(mix(vb, swap(1), mode).mul(perRoom.gas)); }
     const I = irr.toVar(); this.baked = new BakedLight(I, reflection(s.reflections, I, this.roughnessNode, normalWorld));
     const rain = Fn(() => { const p = positionWorld, u = p.x.add(p.z).mul(9), k = floor(u), h = fract(sin(k.mul(91.7)).mul(4375.5)), run = smoothstep(.35, 0, abs(fract(u).sub(.5))).mul(smoothstep(.0, .9, fract(p.y.mul(.6).add(time.mul(h.mul(.5).add(.15))).add(h.mul(9))))), fog = mx_noise_float(vec3(p.x.mul(1.4), p.y.mul(2.2), p.z.mul(1.4)) as N).mul(.35).add(.75) as N; return vec3(.36, .52, .74).mul(fog.add(run.mul(.55))).mul(.5); })();
-    const glow = tint.rgb.mul(2); this.emissiveNode = (select as N)(emit.equal(1), glow.mul(vec3(1, .74, .42)).mul(perRoom.gas).mul(7), select(emit.equal(2), rain.mul(tint.rgb.mul(2)).mul(storm).mul(.62), select(emit.equal(3), glow.mul(4), select(emit.equal(4), glow.mul(perRoom.hot).mul(3), vec3(0))))) as N;
+    const glow = tint.rgb.mul(2); this.emissiveNode = (select as N)(emit.equal(1), glow.mul(vec3(1, .74, .42)).mul(perRoom.gas).mul(7), select(emit.equal(2), rain.mul(tint.rgb.mul(2)).mul(storm).mul(.62), select(emit.equal(3), glow.mul(4), select(emit.equal(4), glow.mul(vec3(1, .55, .3)).mul(perRoom.hot).mul(.8), vec3(0))))) as N;
   }
   setupLightMap() { return this.baked as any; }
+}
+const own = (k: string, d: number) => uniform(d).onObjectUpdate(({ object }: any) => object.userData[k] ?? d) as N;
+const lit = (a: string) => { const v = attribute(a, 'vec4') as N; return varying(v.rgb.mul(exp2(v.a.mul(16).sub(12)))) as N; };
+/** A finished model with its own textures. Baked light where it stands still, probe light as far as a part has moved. */
+export class SetMaterial extends THREE.MeshStandardNodeMaterial {
+  readonly baked: boolean; private light: BakedLight;
+  constructor(m: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture }, reflections: THREE.Texture, moving = false) {
+    super(); this.name = 'set'; this.baked = !moving; const st = uv() as N, orm = texture(m.orm, st).toVar() as N; this.colorNode = vec4(texture(m.color, st).rgb, 1) as N; this.roughnessNode = orm.g.max(.05); this.metalnessNode = orm.b; this.normalNode = bump(texture(m.normal, st), st, float(1), -1);
+    const probes = probeLight(normalWorld), I = ((moving ? probes : mix(lit('litA').mul(storm).add(lit('litB').mul(perRoom.gas)), probes, own('moved', 0))) as N).mul(orm.r).toVar(); this.light = new BakedLight(I, reflection(reflections, I, this.roughnessNode, normalWorld));
+  }
+  setupLightMap() { return this.light as any; }
+}
+/** Glass of dials, cases and bottles: only what it mirrors, laid over what stands behind it. */
+export function glassMaterial(reflections: THREE.Texture) { const m = new ActorMaterial(reflections, { color: 0, roughness: .05, metalness: 0, transparent: true, depthWrite: false, opacity: .1 }); m.name = 'glass'; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; return m; }
+export type Glow = 'gas' | 'always' | 'hot' | 'sky' | 'switch';
+/** Parts of models that shine by themselves: lamps with the gas, embers with the fire, panes with the storm outside, and plates that are switched. */
+export function glowMaterial(kind: Glow, c: THREE.Color, map: THREE.Texture | null) {
+  const m = new THREE.MeshBasicNodeMaterial(), tint = uniform(c.clone()) as N, pic = map ? texture(map, uv() as N).rgb : vec3(1), flicker = mx_noise_float(vec3(positionWorld.x.mul(3), positionWorld.y.mul(3), time.mul(2.6)) as N).mul(.35).add(.9) as N;
+  const k: N = kind === 'gas' ? perRoom.gas.mul(6).add(.03) : kind === 'hot' ? perRoom.hot.mul(flicker).mul(5).add(.004) : kind === 'sky' ? storm.mul(.35) : kind === 'switch' ? float(1.6) : float(2.2); m.colorNode = vec4(tint.mul(pic).mul(k).mul(own('glow', 1)), 1) as N; m.name = kind; return m;
 }
 /** Adds probe light and room reflections to a material that has its own textures (creatures, guns, hands). */
 export class ActorMaterial extends THREE.MeshStandardNodeMaterial {

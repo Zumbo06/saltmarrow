@@ -3,6 +3,9 @@
 import { Matrix4, Vector3, Euler, Quaternion } from 'three';
 import { LAYER, soundOf, tileSize, type Layer } from '../src/data/materials.ts';
 import { ATLAS, ATLAS_SIZE, type Decal } from '../src/data/atlas.ts';
+import { SET_MODELS } from '../src/data/models.ts';
+import type { Verts } from './mesh.ts';
+import { has } from './sets.ts';
 
 export type P3 = [number, number, number];
 export interface Chart { o: Vector3; u: Vector3; v: Vector3; n: Vector3; U: number; V: number; d: number; x: number; y: number; w: number; h: number }
@@ -23,7 +26,7 @@ export const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
 
 export class Kit {
   P: number[] = []; N: number[] = []; UV: number[] = []; C: number[] = []; D: number[] = []; S: number[] = []; Q: number[] = []; // S: where a vertex samples light, Q: chart index and position in it
-  I: number[] = []; T: Tri[] = []; charts: Chart[] = []; colliders: Collider[] = []; m = new Matrix4();
+  I: number[] = []; T: Tri[] = []; charts: Chart[] = []; colliders: Collider[] = []; placed: { name: string; m: number[] }[] = []; m = new Matrix4();
   relief: Chart | null = null; bakeOnly = false; plain = false;
   private stack: Matrix4[] = []; private a = new Vector3(); private b = new Vector3(); private nm = new Vector3();
 
@@ -53,6 +56,14 @@ export class Kit {
   quad(a: P3, b: P3, c: P3, d: P3, layer: Layer, opt: Opt = {}) { // free quad, vertex lit
     const [A, B, C, D] = [a, b, c, d].map((p) => new Vector3(...p)), n = new Vector3().crossVectors(B.clone().sub(A), D.clone().sub(A)).normalize(), mid = A.clone().add(B).add(C).add(D).multiplyScalar(.25), U = A.distanceTo(B), V = A.distanceTo(D);
     const i = [[A, 0, 0], [B, U, 0], [C, U, V], [D, 0, V]].map(([p, u, v]) => this.vert(p as Vector3, n, u as number, v as number, layer, opt, (p as Vector3).clone().lerp(mid, .14))); this.tri(i[0], i[1], i[2]); this.tri(i[0], i[2], i[3]);
+  }
+
+  /** A finished model from Assets/ with its colliders. While the file does not exist, plain boxes of the same size stand there. */
+  model(name: string) { if (has(name)) this.placed.push({ name, m: this.m.toArray() }); for (const [x0, y0, z0, x1, y1, z1, s] of SET_MODELS[name].solids) { const b = [(x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0] as const; if (has(name)) this.solid(...b, s); else this.box(...b, 'boards', { c: true, b: .01 }); } }
+  /** Triangles that bring their own texture coordinates, lit per vertex. */
+  mesh(v: Verts, layer: Layer, o: Opt = {}) {
+    const b = this.P.length / 3, s = tileSize(layer), p = new Vector3(), n = new Vector3(); for (let i = 0; i < v.p.length / 3; i++) this.vert(p.fromArray(v.p, i * 3), n.fromArray(v.n, i * 3), v.uv[i * 2] * s, v.uv[i * 2 + 1] * s, layer, o);
+    for (let t = 0; t < v.i.length; t += 3) this.tri(b + v.i[t], b + v.i[t + 1], b + v.i[t + 2]);
   }
 
   /** Picture from the atlas on a small upright card: centre x y z, facing local +z. */

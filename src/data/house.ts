@@ -6,7 +6,7 @@ export type RoomId =
   | 'outside' | 'hall' | 'lodge' | 'dining' | 'kitchen' | 'trophy' | 'conservatory' | 'landing' | 'library' | 'tobias'
   | 'hiddenstair' | 'cellarstair' | 'cellar' | 'boiler' | 'theatre' | 'barstair' | 'barlobby' | 'lift' | 'well';
 
-export interface Window { wall: 'n' | 's' | 'e' | 'w'; at: number; sill: number; w: number; h: number; shutter?: boolean }
+export interface Window { wall: 'n' | 's' | 'e' | 'w'; at: number; sill: number; w: number; h: number; /** only an opening: a storm window from Assets/ stands in it, baked with its shutters closed */ shutter?: boolean }
 export interface Lamp { at: Vec3; kind: 'sconce' | 'gasolier' | 'table' | 'fire' | 'pipe' | 'bulkhead' | 'xray'; power: number; dir?: 'n' | 's' | 'e' | 'w' }
 export interface Room {
   id: RoomId; name: string;
@@ -26,12 +26,12 @@ const room = (id: RoomId, name: string, plan: Room['plan'], box: Room['box'], sp
 const G = 0, U = 4, B = -3.6, W = -18;
 
 export const ROOMS: Room[] = [
-  room('outside', 'Causeway', null, [0, G, 10.3, 14, 9, 52], false, 'stone', [.4, .9, .06]),
+  room('outside', 'Causeway', null, [0, -9, 10.3, 14, 9, 96], false, 'stone', [.4, .9, .06], [{ at: [3.3, 2.6, 13.1], kind: 'sconce', power: 30 }, { at: [10.7, 2.6, 13.1], kind: 'sconce', power: 30 }]),
   room('hall', 'Entrance Hall', 'ground', [0, G, 0, 14, 7.6, 10], true, 'marble', [2.1, .35, .34], [
     { at: [7, 4.7, 7.7], kind: 'gasolier', power: 95 }, { at: [.22, 2.15, 1.35], kind: 'sconce', power: 26, dir: 'e' }, { at: [.22, 2.15, 5.9], kind: 'sconce', power: 26, dir: 'e' },
     { at: [13.78, 2.15, 4.2], kind: 'sconce', power: 26, dir: 'w' }, { at: [13.78, 2.15, 9.2], kind: 'sconce', power: 20, dir: 'w' }],
-    [{ wall: 's', at: 2.7, sill: 1.1, w: 1.15, h: 2, shutter: true }, { wall: 's', at: 11.3, sill: 1.1, w: 1.15, h: 2, shutter: true }, { wall: 's', at: 3, sill: 4.3, w: 1.3, h: 2.4 }, { wall: 's', at: 7, sill: 4.3, w: 1.7, h: 2.6 }, { wall: 's', at: 11, sill: 4.3, w: 1.3, h: 2.4 }]),
-  room('lodge', "Porter's Lodge", 'ground', [14.3, G, 6.5, 18.3, 2.7, 9.5], true, 'wood', [.35, .8, .12], [{ at: [15.25, 1.17, 6.82], kind: 'table', power: 30 }], [{ wall: 's', at: 16.9, sill: 1.05, w: .9, h: 1.05 }]),
+    [{ wall: 's', at: 3.05, sill: .98, w: 2, h: 3, shutter: true }, { wall: 's', at: 10.95, sill: .98, w: 2, h: 3, shutter: true }, { wall: 's', at: 3.05, sill: 4.7, w: 1.3, h: 2.1 }, { wall: 's', at: 7, sill: 4.3, w: 1.7, h: 2.6 }, { wall: 's', at: 10.95, sill: 4.7, w: 1.3, h: 2.1 }]),
+  room('lodge', "Porter's Lodge", 'ground', [14.3, G, 6.5, 18.3, 2.7, 9.5], true, 'wood', [.35, .8, .12], [{ at: [16.22, 1.17, 6.82], kind: 'table', power: 30 }], [{ wall: 's', at: 16.9, sill: 1.05, w: .9, h: 1.05 }]),
   room('dining', 'Dining Room', 'ground', [-11.3, G, 0, -.3, 3.6, 6], true, 'carpet', [.7, .7, .18], [
     { at: [-5.8, 2.35, 3], kind: 'gasolier', power: 46 }, { at: [-9.9, 2, 5.78], kind: 'sconce', power: 18, dir: 'n' }, { at: [-1.7, 2, 5.78], kind: 'sconce', power: 18, dir: 'n' }],
     [{ wall: 'n', at: -9.1, sill: .8, w: 1.25, h: 2.1 }, { wall: 'n', at: -5.8, sill: .8, w: 1.25, h: 2.1 }, { wall: 'n', at: -2.5, sill: .8, w: 1.25, h: 2.1 }]),
@@ -49,20 +49,20 @@ export const ROOMS: Room[] = [
   room('library', 'Library', 'upper', [12.3, U, -8.9, 22.3, U + 5.2, -1.9], true, 'wood', [.8, .8, .17], [
     { at: [17.3, U + 3.4, -5.4], kind: 'gasolier', power: 60 }, { at: [14.6, U + 1.18, -7.05], kind: 'table', power: 16 }],
     [{ wall: 'n', at: 15, sill: .9, w: 1.2, h: 1.6 }, { wall: 'n', at: 19.4, sill: .9, w: 1.2, h: 1.6 }, { wall: 'n', at: 15, sill: 3.1, w: 1.2, h: 1.6 }, { wall: 'n', at: 19.4, sill: 3.1, w: 1.2, h: 1.6 }]),
-  room('tobias', "Tobias's Room", 'upper', [-3.3, U, -5.3, 1.7, U + 3, -.3], true, 'wood', [.4, .85, .12], [{ at: [.8, U + 1.05, -4.85], kind: 'table', power: 16 }], [{ wall: 'w', at: -2.8, sill: .9, w: 1.1, h: 1.6 }]),
+  room('tobias', "Tobias's Room", 'upper', [-3.3, U, -5.3, 1.7, U + 3, -.3], true, 'wood', [.4, .85, .12], [{ at: [1.28, U + 1.05, -4.95], kind: 'table', power: 16 }], [{ wall: 'w', at: -2.8, sill: .9, w: 1.1, h: 1.6 }]),
   room('hiddenstair', 'Hidden stair', null, [12.6, G, -1.6, 21.3, 6.5, -.3], false, 'stone', [.8, .4, .24], [{ at: [16.6, 4.4, -1.42], kind: 'bulkhead', power: 14, dir: 's' }]),
   room('cellarstair', 'Cellar stair', null, [-19.6, B, -1.6, -12.2, 2.4, -.3], false, 'stone', [1.1, .35, .3], [{ at: [-16, .6, -1.42], kind: 'bulkhead', power: 16, dir: 's' }]),
   room('cellar', 'Cellar Passage', 'basement', [-20.6, B, -4.4, 1.4, B + 2.5, -1.9], true, 'water', [1.8, .3, .4], [
     { at: [-17.5, B + 1.95, -4.22], kind: 'bulkhead', power: 11, dir: 's' }, { at: [-8.5, B + 1.95, -4.22], kind: 'bulkhead', power: 11, dir: 's' }, { at: [-.4, B + 1.95, -4.22], kind: 'bulkhead', power: 11, dir: 's' }]),
-  room('boiler', 'Boiler Room', 'basement', [-19, B, -12.7, -9, B + 3.4, -4.7], true, 'stone', [1.6, .4, .32], [
-    { at: [-14, B + .72, -8.95], kind: 'fire', power: 85 }, { at: [-18.78, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'e' }, { at: [-9.22, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'w' }]),
+  room('boiler', 'Boiler Room', 'basement', [-19, B, -12.7, -9, B + 4.2, -4.7], true, 'stone', [1.6, .4, .32], [
+    { at: [-14, B + 1.02, -8.62], kind: 'fire', power: 85 }, { at: [-18.78, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'e' }, { at: [-9.22, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'w' }]),
   room('theatre', 'Operating Theatre', 'basement', [-7.5, B, -13.7, 1.5, B + 3.4, -4.7], true, 'tile', [1.5, .25, .32], [
-    { at: [-7.28, B + 2.1, -7], kind: 'bulkhead', power: 13, dir: 'e' }, { at: [1.28, B + 2.1, -11.4], kind: 'bulkhead', power: 13, dir: 'w' }, { at: [-3, B + 2.45, -9.4], kind: 'xray', power: 26 }]),
+    { at: [-7.28, B + 2.1, -7], kind: 'bulkhead', power: 13, dir: 'e' }, { at: [1.28, B + 2.1, -11.4], kind: 'bulkhead', power: 13, dir: 'w' }, { at: [-2.82, B + 2.02, -9.7], kind: 'xray', power: 26 }]),
   room('barstair', 'Barred stair', null, [1.7, B, -3.9, 9.1, 2.4, -2.6], false, 'stone', [1.1, .35, .3], [{ at: [6, .4, -3.72], kind: 'bulkhead', power: 16, dir: 's' }]),
   room('barlobby', 'Barred lobby', null, [9.4, G, -3.9, 11, 2.4, -.3], false, 'stone', [.6, .4, .24]),
-  room('lift', 'Lift', null, [2.6, W, -2.2, 4.6, 2.6, -.3], false, 'iron', [1.4, .3, .32]),
-  room('well', 'The Well', null, [-7.4, W, -24.5, 14.6, W + 9, -2.5], true, 'water', [4.2, .3, .5], [
-    { at: [-5.6, W + 2.4, -18.6], kind: 'pipe', power: 60 }, { at: [12.8, W + 2.4, -18.6], kind: 'pipe', power: 60 }, { at: [-5.6, W + 2.4, -8.4], kind: 'pipe', power: 60 }, { at: [12.8, W + 2.4, -8.4], kind: 'pipe', power: 60 }]),
+  room('lift', 'Lift shaft', null, [1.25, W, 0, 5.35, -.05, 2.85], false, 'iron', [1.4, .3, .32]),
+  room('well', 'The Well', null, [-8.15, W, 3, 13.85, W + 9, 25], true, 'water', [4.2, .3, .5], [
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z): Lamp => ({ at: [2.85 + x * 9.2, W + 2.4, 14 + z * 5.1], kind: 'pipe', power: 60 })))]),
 ];
 export const ROOM = Object.fromEntries(ROOMS.map((r) => [r.id, r])) as Record<RoomId, Room>;
 export const ROOM_INDEX = Object.fromEntries(ROOMS.map((r, i) => [r.id, i])) as Record<RoomId, number>;
@@ -83,6 +83,7 @@ export interface Door {
   lock?: Lock;
   /** Side of the hinge along the wall: -1 (default) towards smaller x or z. A leaf must never swing across a narrow stair. */
   hinge?: 1;
+  /** The leaf is part of a model from src/data/models.ts. */ set?: string;
   /** The side a shortcut can be opened from the first time. GDD: every shortcut opens from its far side. */
   opensFrom?: RoomId; shortcut?: true; onOpen?: string[];
 }
@@ -95,7 +96,7 @@ export const DOORS: Door[] = [
   { id: 'hall_trophy', rooms: ['hall', 'trophy'], at: [14.15, G, 2.4], along: 'z', w: 1.05, h: 2.2, kind: 'panel', lock: { type: 'item', item: 'heron_key', consumed: false } },
   { id: 'hall_conservatory', rooms: ['hall', 'conservatory'], at: [-.15, G, 8.2], along: 'z', w: 1.4, h: 2.3, kind: 'shutter', lock: { type: 'item', item: 'crank_handle', consumed: false }, opensFrom: 'hall', onOpen: ['play:shutter_steam', 'wake:none'] },
   { id: 'garden', rooms: ['kitchen', 'conservatory'], at: [-12.95, G, 6.15], along: 'x', w: 1, h: 2.1, kind: 'barred', opensFrom: 'conservatory', shortcut: true },
-  { id: 'kitchen_cellar', rooms: ['kitchen', 'cellarstair'], at: [-12.9, G, -.15], along: 'x', w: 1, h: 2.1, hinge: 1, kind: 'iron', lock: { type: 'item', item: 'eel_key', consumed: false } },
+  { id: 'kitchen_cellar', rooms: ['kitchen', 'cellarstair'], at: [-13.2, G, -.15], along: 'x', w: 1.4, h: 2.1, kind: 'iron', set: 'cellardoor', lock: { type: 'item', item: 'eel_key', consumed: false } },
   { id: 'cellarstair_cellar', rooms: ['cellarstair', 'cellar'], at: [-19, B, -1.75], along: 'x', w: 1.1, h: 2.05, kind: 'open' },
   { id: 'cellar_boiler', rooms: ['cellar', 'boiler'], at: [-14, B, -4.55], along: 'x', w: 1.25, h: 2.15, kind: 'iron' },
   { id: 'cellar_theatre', rooms: ['cellar', 'theatre'], at: [-3, B, -4.55], along: 'x', w: 1.7, h: 2.2, kind: 'double' },
@@ -107,15 +108,15 @@ export const DOORS: Door[] = [
   { id: 'landing_tobias', rooms: ['landing', 'tobias'], at: [1.85, U, -1.8], along: 'z', w: .95, h: 2.1, kind: 'panel', lock: { type: 'item', item: 'eel_key', consumed: false } },
   { id: 'library_hidden', rooms: ['library', 'hiddenstair'], at: [13.5, U, -1.75], along: 'x', w: 1, h: 2.1, kind: 'bookcase', lock: { type: 'flag', flag: 'globe_done' }, opensFrom: 'library', shortcut: true },
   { id: 'hidden_trophy', rooms: ['hiddenstair', 'trophy'], at: [20.5, G, -.15], along: 'x', w: 1, h: 2.1, hinge: 1, kind: 'panel', opensFrom: 'hiddenstair', shortcut: true },
-  { id: 'hall_lift', rooms: ['hall', 'lift'], at: [3.6, G, -.15], along: 'x', w: 1.5, h: 2.35, kind: 'cage', lock: { type: 'flag', flag: 'voices_done' } },
-  { id: 'lift_well', rooms: ['lift', 'well'], at: [3.6, W, -2.35], along: 'x', w: 1.5, h: 2.35, kind: 'cage', lock: { type: 'flag', flag: 'lift_down' } },
+  { id: 'hall_lift', rooms: ['hall', 'lift'], at: [2.85, G + .2, 2.24], along: 'x', w: 2, h: 2.35, kind: 'cage', set: 'voicelift', lock: { type: 'flag', flag: 'voices_done' } },
+  { id: 'lift_well', rooms: ['lift', 'well'], at: [2.85, W + .2, 2.24], along: 'x', w: 2, h: 2.35, kind: 'cage', set: 'voicelift', lock: { type: 'flag', flag: 'lift_down' } },
 ];
 
 /** Everything that can be picked up. Counts follow the ammunition budget of the GDD, room by room. */
 export interface Pickup { id: string; item: ItemId; n: number; room: RoomId; at: Vec3; turn?: number; after?: Flag }
 export const PICKUPS: Pickup[] = [
   { id: 'lodge_lead', item: 'lead', n: 4, room: 'lodge', at: [16.95, .79, 6.95], turn: .4 },
-  { id: 'lodge_salts', item: 'salts', n: 1, room: 'lodge', at: [15.75, 1.52, 6.66] },
+  { id: 'lodge_salts', item: 'salts', n: 1, room: 'lodge', at: [16.35, 1.52, 6.66] },
   { id: 'lodge_bandage', item: 'bandage', n: 1, room: 'lodge', at: [17.75, .5, 7.6], turn: .7 },
   { id: 'dining_lead', item: 'lead', n: 4, room: 'dining', at: [-9.6, .97, 5.62], turn: -.3 },
   { id: 'dining_bandage', item: 'bandage', n: 1, room: 'dining', at: [-8.7, .97, 5.66], turn: .2 },
@@ -141,9 +142,13 @@ export const PICKUPS: Pickup[] = [
     .map(([item, n, deg], i): Pickup => ({ id: `well_${i}`, item, n, room: 'well', at: wellAt(deg, 10.25, .52), turn: i * .7 })),
 ];
 
-/** Point on the ring of the Well. 0 degrees is the lift (south), angles grow towards the east. */
-export const WELL = { centre: [3.6, W, -13.5] as Vec3, inner: 7, outer: 11, pillars: [60, 180, 300], pillarRadius: 9.1, valves: [32, 108, 212, 288], wheel: 225 }; // GDD: 22 m across, 4 m walkway, three pillars, four valves
-export function wellAt(deg: number, r: number, y = 0): Vec3 { const a = deg * Math.PI / 180; return [3.6 + Math.sin(a) * r, W + y, -13.5 + Math.cos(a) * r]; }
+/** The lift stands free in the hall; its whole platform sinks to the Well, and the same gate opens there. */
+export const LIFT = { at: [2.85, 0, 1.3] as Vec3, depth: 18 };
+/** Where the player starts, at the seaward end of the causeway. */
+export const START = { at: [5.75, -7.36, 58] as Vec3, yaw: -.03 };
+/** Point on the ring of the Well. 0 degrees is the lift (north), angles grow towards the west. */
+export const WELL = { centre: [2.85, W, 14] as Vec3, inner: 7, outer: 11, pillars: [60, 180, 300], pillarRadius: 9.1, valves: [32, 108, 212, 288], wheel: 225 }; // GDD: 22 m across, 4 m walkway, three pillars, four valves
+export function wellAt(deg: number, r: number, y = 0): Vec3 { const a = deg * Math.PI / 180; return [2.85 - Math.sin(a) * r, W + y, 14 - Math.cos(a) * r]; }
 
 export type EnemyKind = 'footman' | 'hound' | 'groom';
 export interface Spawn { id: string; kind: EnemyKind; room: RoomId; at: Vec3; face: number; habit: 'tray' | 'lamp' | 'dust' | 'stand' | 'sleep' | 'mounted' | 'pace' | 'fold'; to?: Vec3; when?: Flag }
@@ -156,58 +161,58 @@ export const SPAWNS: Spawn[] = [
   { id: 'c1', kind: 'hound', room: 'conservatory', at: [-12.95, G, 10.9], face: 1.4, habit: 'sleep' },
   { id: 'c2', kind: 'hound', room: 'conservatory', at: [-3.4, G, 14.2], face: 2.8, habit: 'sleep' },
   { id: 'c3', kind: 'hound', room: 'conservatory', at: [-4.2, G, 9.05], face: -1.7, habit: 'sleep' },
-  { id: 'o1', kind: 'hound', room: 'tobias', at: [-2.4, U, -3.9], face: 1.1, habit: 'sleep' },
+  { id: 'o1', kind: 'hound', room: 'tobias', at: [-1.1, U, -2.05], face: 1.1, habit: 'sleep' },
   { id: 'p1', kind: 'footman', room: 'cellar', at: [-10.2, B, -3.3], face: -1.57, habit: 'pace', to: [-16.8, B, -3.1] },
   { id: 'p2', kind: 'footman', room: 'cellar', at: [-4.6, B, -2.9], face: 1.57, habit: 'pace', to: [.2, B, -3.1] },
   { id: 'r1', kind: 'footman', room: 'cellar', at: [-15.6, B, -3.4], face: 0, habit: 'stand', when: 'boiler_lit' },
   { id: 'g1', kind: 'groom', room: 'theatre', at: [-5.4, B, -12.9], face: 0, habit: 'fold', when: 'groom_out' },
   { id: 'h1', kind: 'footman', room: 'hall', at: [2.4, G, 6.9], face: 1.2, habit: 'pace', to: [4.4, G, 8.9], when: 'boiler_lit' },
   { id: 'h2', kind: 'footman', room: 'hall', at: [11.8, G, 6.6], face: -1.4, habit: 'pace', to: [10.6, G, 3], when: 'boiler_lit' },
-  { id: 'h3', kind: 'footman', room: 'hall', at: [4.2, G, 2.6], face: 0, habit: 'tray', to: [2, G, 3.4], when: 'boiler_lit' },
+  { id: 'h3', kind: 'footman', room: 'hall', at: [4.4, G, 5.1], face: 0, habit: 'tray', to: [1.7, G, 4.3], when: 'boiler_lit' },
   { id: 'd1', kind: 'footman', room: 'dining', at: [-3.2, G, 1.2], face: 1.57, habit: 'tray', to: [-8, G, 1.2], when: 'boiler_lit' },
 ];
 
 /** Fixed interactive places. `face` is the direction the object looks. */
 export const SPOTS = {
-  recorder: { room: 'lodge', at: [16.05, .78, 6.86] as Vec3 },
-  serviceCard: { room: 'dining', at: [-8.42, .775, 3.02] as Vec3 },
-  bellBoard: { room: 'kitchen', at: [-16.4, 1.5, 5.93] as Vec3 },
-  dumbwaiter: { room: 'kitchen', at: [-18.75, .85, 5.98] as Vec3 },
+  recorder: { room: 'lodge', at: [15.36, 1.12, 7.05] as Vec3 },
+  serviceCard: { room: 'dining', at: [-5.8, .8, 3] as Vec3 },
+  bellBoard: { room: 'kitchen', at: [-17, 1.6, 5.35] as Vec3 },
+  hatch: { room: 'kitchen', at: [-17, .5, 5.6] as Vec3 },
   saltLine: { room: 'hall', at: [.03, 1.42, 6.75] as Vec3 },
   watch: { room: 'landing', at: [3.18, U + .33, -2.36] as Vec3 },
   almanac: { room: 'library', at: [14.95, U + .785, -6.95] as Vec3 },
   globe: { room: 'library', at: [18.6, U, -5.6] as Vec3 },
-  grip: { room: 'trophy', at: [17.5, 1.38, 5.86] as Vec3 },
+  grip: { room: 'trophy', at: [17.55, 1.4, 5.43] as Vec3 },
   manifold: { room: 'conservatory', at: [-6.7, 1.15, 6.4] as Vec3 },
   notes: { room: 'conservatory', at: [-9.95, .925, 6.72] as Vec3 },
   flower: { room: 'conservatory', at: [-11.7, .42, 13.2] as Vec3 },
-  /** Where cylinder 2 lies once the petals are open: at the lip, within arm's length of the path. */
-  flowerMouth: { room: 'conservatory', at: [-10.75, .8, 13] as Vec3 },
+  /** Where cylinder 2 is taken once the petals are open: held out towards the path. */
+  flowerMouth: { room: 'conservatory', at: [-11.35, 1.42, 13.2] as Vec3 },
   pond: { room: 'conservatory', at: [-7.3, 0, 10.9] as Vec3 },
-  boiler: { room: 'boiler', at: [-14, B, -10.5] as Vec3 },
-  feed: { room: 'boiler', at: [-15.95, B + 1.05, -8.72] as Vec3 },
-  cellRack: { room: 'boiler', at: [-12.05, B + 1.1, -8.75] as Vec3 },
+  boiler: { room: 'boiler', at: [-14, B, -9.3] as Vec3 },
+  feed: { room: 'boiler', at: [-12.05, B + .85, -8.95] as Vec3 },
+  cellRack: { room: 'boiler', at: [-15.36, B + 1.0, -9] as Vec3 },
   table: { room: 'theatre', at: [-3, B + .92, -9.4] as Vec3 },
-  xray: { room: 'theatre', at: [-1.35, B + 1.35, -9.9] as Vec3 },
+  xray: { room: 'theatre', at: [-1.58, B + 1.32, -9.58] as Vec3 },
   surgeonCase: { room: 'theatre', at: [1.44, B + 1.35, -7.6] as Vec3 },
-  voiceLock: { room: 'hall', at: [1.75, 0, .42] as Vec3 },
-  liftLever: { room: 'lift', at: [4.42, 1.1, -1.25] as Vec3 },
+  voiceLock: { room: 'hall', at: [4.65, 1.4, 1.75] as Vec3 },
+  liftLever: { room: 'hall', at: [2.85, 1.3, .3] as Vec3 },
 } satisfies Record<string, { room: RoomId; at: Vec3 }>;
 
 // ---------------------------------------------------------------- puzzles (answers are fixed in the demo, GDD)
 
-export const BIRDS = ['heron', 'crow', 'owl', 'gull', 'wren', 'swan'] as const;
+export const BIRDS = ['heron', 'owl', 'swan', 'crow', 'gull', 'cormorant'] as const;
 export type Bird = (typeof BIRDS)[number];
-/** Seats of the dinner. North side west to east, then south side west to east. */
-export const GUESTS: { name: string; bird: Bird; seat: Vec3; face: number }[] = [
-  { name: 'Lady Marchmont', bird: 'heron', seat: [-7.55, 0, 2.02], face: 0 },
-  { name: 'Colonel Pryce', bird: 'crow', seat: [-5.8, 0, 2.0], face: 0 },
-  { name: 'Mr Keel', bird: 'gull', seat: [-4.05, 0, 2.03], face: 0 },
-  { name: 'Mrs Lowther', bird: 'swan', seat: [-7.55, 0, 3.98], face: Math.PI },
-  { name: 'Dr Vane', bird: 'owl', seat: [-5.8, 0, 4.0], face: Math.PI },
-  { name: 'Miss Ashdown', bird: 'wren', seat: [-4.05, 0, 3.97], face: Math.PI },
+/** Seats of the dinner in the order of the chairs in the model: south side west to east, then north side. The seventh chair is empty and its medal blank. */
+export const GUESTS: { name: string; bird: Bird; seat: Vec3; face: number; /** middle of the place card, x and z */ card: [number, number] }[] = [
+  { name: 'Lady Marchmont', bird: 'heron', seat: [-7.05, 0, 3.86], face: Math.PI, card: [-7.05, 3.236] },
+  { name: 'Dr Vane', bird: 'owl', seat: [-5.8, 0, 3.88], face: Math.PI, card: [-5.831, 3.256] },
+  { name: 'Mrs Lowther', bird: 'swan', seat: [-4.55, 0, 3.86], face: Math.PI, card: [-4.525, 3.236] },
+  { name: 'Colonel Pryce', bird: 'crow', seat: [-7.05, 0, 2.14], face: 0, card: [-7.031, 2.764] },
+  { name: 'Mr Keel', bird: 'gull', seat: [-5.8, 0, 2.13], face: 0, card: [-5.8, 2.754] },
+  { name: 'Miss Ashdown', bird: 'cormorant', seat: [-4.55, 0, 2.14], face: 0, card: [-4.587, 2.763] },
 ];
-export const BELL_ORDER: Bird[] = ['swan', 'crow', 'wren', 'owl'];
+export const BELL_ORDER: Bird[] = ['swan', 'crow', 'cormorant', 'owl'];
 export const MOONS = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'] as const;
 /** The night the shaft rose: waning gibbous moon, four o'clock, water at seven feet. */
 export const TIDE = { moon: 5, hour: 4, water: 7 };
@@ -216,9 +221,10 @@ export const GRIP = { start: 50, floor: 25, valves: { A: { arm: -30, door: -10 }
 /** Pipe number to bed. Cooling the flower's bed wakes only the hound that sleeps on it. */
 export const PIPES: { n: string; bed: string; hound?: string }[] = [{ n: 'I', bed: 'orchids', hound: 'c3' }, { n: 'II', bed: 'pond' }, { n: 'III', bed: 'the pale flower', hound: 'c1' }, { n: 'IV', bed: 'ferns', hound: 'c2' }];
 export const FLOWER_PIPE = 2;
-/** The clamps on Tobias's chest, seen from above with his head north. The plate shows them mirrored. */
-export const CLAMPS = [{ x: -.085, z: -.10, holds: 'a key plate' }, { x: .085, z: -.10, holds: 'cylinder 3' }, { x: -.085, z: .09, holds: 'a drain' }, { x: .085, z: .09, holds: 'a rib staple' }] as const;
-export const CLAMP_ANSWER = 1;
+/** The clamps over Tobias's chest, numbered as on the model, in its own metres: his head lies at -x. The plate stands upright,
+ * head up, and says that it shows the patient reversed: what it shows on the right is on the +z side of the table. */
+export const CLAMPS = [{ x: -.26, z: .12, holds: 'cylinder 3' }, { x: .06, z: .12, holds: 'a cog' }, { x: -.26, z: -.12, holds: 'a ring' }, { x: .06, z: -.12, holds: 'a hook' }] as const;
+export const CLAMP_ANSWER = 0;
 export const VOICE_ORDER: ItemId[] = ['cylinder1', 'cylinder3', 'cylinder2'];
 
 export type Clue = 'service' | 'chairs' | 'almanac' | 'watch' | 'salt_line' | 'gardener';

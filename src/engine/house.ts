@@ -3,11 +3,12 @@ import * as THREE from 'three/webgpu';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DOORS, ROOM, ROOMS, ROOM_INDEX, type Door, type RoomId } from '../data/house.ts';
 import { bytes, loadKTX } from './textures.ts';
+import { SetPiece, type PlacedSet } from './sets.ts';
 import { HouseMaterial, type ProbeData, type RoomData, type Shared } from './material.ts';
 
 interface Head { nv: number; ni: number; min: number[]; scale: number; at: Record<string, [number, number, number]>; ranges?: Record<string, [number, number]> }
 interface RoomHead extends Head { light: number; grid: { n: number[]; o: number[]; s: number[] }; sh: string; colliders: number[][] }
-export interface HouseIndex { rooms: Record<RoomId, RoomHead>; props: Head; pickups: Record<string, number>; baked: boolean }
+export interface HouseIndex { rooms: Record<RoomId, RoomHead>; props: Head; pickups: Record<string, number>; sets: PlacedSet[]; baked: boolean }
 const half = (h: number) => { const s = h & 0x8000 ? -1 : 1, e = h >> 10 & 31, m = h & 1023; return s * (e === 0 ? m * 2 ** -24 : (1 + m / 1024) * 2 ** (e - 15)); };
 
 function geometry(b: Uint8Array, h: Head): THREE.BufferGeometry {
@@ -23,18 +24,18 @@ export class RoomView {
 }
 
 export class House {
-  group = new THREE.Group(); rooms = new Map<RoomId, RoomView>(); index!: HouseIndex; shared!: Shared; material!: HouseMaterial; propMaterial!: HouseMaterial; props!: THREE.BufferGeometry; base = '';
+  group = new THREE.Group(); rooms = new Map<RoomId, RoomView>(); index!: HouseIndex; shared!: Shared; material!: HouseMaterial; propMaterial!: HouseMaterial; props!: THREE.BufferGeometry; base = ''; /** the finished models that stand in the rooms */ sets: SetPiece[] = [];
   /** how far each door is open, 0..1; anything above 0 can be seen through */
   open = new Map<string, number>();
   async load(first: RoomId[], base = 'house/') {
     this.base = base; await MeshoptDecoder.ready; const json = fetch(base + 'house.json').then((r) => r.json()), [index, color, normal, atlas, reflections, propBytes] = await Promise.all([json as Promise<HouseIndex>, loadKTX(base + 'surface_color.ktx2', { repeat: true, aniso: 8 }), loadKTX(base + 'surface_normal.ktx2', { repeat: true, aniso: 4 }), loadKTX(base + 'atlas.ktx2', { aniso: 8 }), loadKTX(base + 'reflections.ktx2'), bytes(base + 'props.bin')]);
     reflections.wrapS = THREE.RepeatWrapping; const blank = new THREE.DataArrayTexture(new Uint8Array(8).fill(20), 1, 1, 2); blank.needsUpdate = true; this.index = index; this.shared = { color, normal, atlas, reflections, blank }; this.material = new HouseMaterial(this.shared); this.propMaterial = new HouseMaterial(this.shared, true); this.props = geometry(propBytes, index.props);
-    for (const r of ROOMS) this.rooms.set(r.id, new RoomView(r.id, index.rooms[r.id], blank)); for (const d of DOORS) this.open.set(d.id, d.kind === 'open' ? 1 : 0); await Promise.all(first.map((r) => this.ensure(r)));
+    for (const r of ROOMS) this.rooms.set(r.id, new RoomView(r.id, index.rooms[r.id], blank)); this.sets = index.sets.map((d) => new SetPiece(d)); for (const p of this.sets) this.group.add(p.root); for (const d of DOORS) this.open.set(d.id, d.kind === 'open' ? 1 : 0); await Promise.all(first.map((r) => this.ensure(r)));
   }
   ensure(id: RoomId): Promise<void> {
     const v = this.rooms.get(id)!; return v.loading ??= (async () => {
-      const [b, light] = await Promise.all([bytes(`${this.base}${id}.bin`), this.index.baked ? loadKTX(`${this.base}${id}_light.ktx2`) : Promise.resolve(this.shared.blank)]); v.data.light = light; const m = new THREE.Mesh(geometry(b, v.head), this.material); m.name = id; m.position.fromArray(v.head.min); m.scale.setScalar(v.head.scale); m.userData.room = v.data; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
-      const c = v.box.getCenter(new THREE.Vector3()).sub(m.position).divideScalar(v.head.scale); m.geometry.boundingSphere = new THREE.Sphere(c, v.box.getSize(new THREE.Vector3()).length() / 2 / v.head.scale + .2); m.geometry.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(1, 1, 1)); m.visible = false; v.mesh = m; this.group.add(m);
+      const [b, light] = await Promise.all([bytes(`${this.base}${id}.bin`), this.index.baked ? loadKTX(`${this.base}${id}_light.ktx2`) : Promise.resolve(this.shared.blank), ...this.sets.filter((p) => p.def.rooms.includes(id)).map((p) => p.load(this.base, this.shared.reflections, this.rooms.get(p.room)!.data))]) as [Uint8Array, THREE.Texture]; v.data.light = light; const m = new THREE.Mesh(geometry(b, v.head), this.material); m.name = id; m.position.fromArray(v.head.min); m.scale.setScalar(v.head.scale); m.userData.room = v.data; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix();
+      const c = v.box.getCenter(new THREE.Vector3()).sub(m.position).divideScalar(v.head.scale); m.geometry.boundingSphere = new THREE.Sphere(c, v.box.getSize(new THREE.Vector3()).length() / 2 / v.head.scale + .2); m.geometry.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(1, 1, 1)); m.visible = false; if (id === 'outside') m.frustumCulled = false; v.mesh = m; this.group.add(m);
     })();
   }
   roomAt(p: THREE.Vector3, last?: RoomId): RoomId { const inside = (id: RoomId, e: number) => { const b = this.rooms.get(id)!.box; return p.x > b.min.x - e && p.x < b.max.x + e && p.y > b.min.y - e && p.y < b.max.y + e && p.z > b.min.z - e && p.z < b.max.z + e; }; if (last && inside(last, .16)) return last; for (const r of ROOMS) if (inside(r.id, 0)) return r.id; for (const r of ROOMS) if (inside(r.id, .3)) return r.id; return last ?? 'hall'; }
@@ -46,10 +47,14 @@ export class House {
         if (near) { a0 = x0; a1 = x1; b0 = y0; b1 = y1; } else if (behind === 4) continue; else if (behind) { a0 = x0; a1 = x1; b0 = y0; b1 = y1; } a0 = Math.max(a0, x0); a1 = Math.min(a1, x1); b0 = Math.max(b0, y0); b1 = Math.min(b1, y1); if (a0 >= a1 || b0 >= b1) continue; visit(next, a0, b0, a1, b1, depth + 1, d); } };
     visit(from, -1.05, -1.05, 1.05, 1.05, 0); for (const v of this.rooms.values()) { v.visible = seen.has(v.id); if (v.visible) void this.ensure(v.id); if (v.mesh) v.mesh.visible = v.visible; } return seen;
   }
+  /** The model with this name; `n` counts when it stands in several places. */
+  set(name: string, n = 0): SetPiece { return this.sets.filter((p) => p.name === name)[n]; }
+  /** Moves the parts of all models and lights the ones that can be seen. */
+  update(dt: number, storm: number) { for (const p of this.sets) { const seen = p.def.rooms.some((r) => this.rooms.get(r)!.visible); p.update(dt, seen); if (seen && p.ready) this.probe(p.lightAt(_v3), p.room, p.probe, storm); } }
   /** Light around a point: fills the three probe vectors (xyz direction, w average) of a moving object. */
   probe(p: THREE.Vector3, id: RoomId, out: ProbeData, storm = 1) {
     const v = this.rooms.get(id)!, g = v.head.grid, n = g.n, f = [0, 1, 2].map((k) => Math.min(n[k] - 1.001, Math.max(0, (p.getComponent(k) - g.o[k]) / g.s[k]))), i = f.map(Math.floor), t = f.map((x, k) => x - i[k]); const S = v.data.storm * storm, G = v.data.gas, a = _acc.fill(0);
     for (let c = 0; c < 8; c++) { const q = [c & 1, c >> 1 & 1, c >> 2], w = q.reduce((m, b, k) => m * (b ? t[k] : 1 - t[k]), 1); if (w < 1e-4) continue; const o = (((i[1] + q[1]) * n[2] + i[2] + q[2]) * n[0] + i[0] + q[0]) * 24; for (let j = 0; j < 12; j++) a[j] += w * (v.sh[o + j] * S + v.sh[o + 12 + j] * G); } out.r.fromArray(a, 0); out.g.fromArray(a, 4); out.b.fromArray(a, 8);
   }
 }
-const _m = new THREE.Matrix4(), _v4 = new THREE.Vector4(), _acc = new Float32Array(12);
+const _m = new THREE.Matrix4(), _v4 = new THREE.Vector4(), _v3 = new THREE.Vector3(), _acc = new Float32Array(12);

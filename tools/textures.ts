@@ -1,11 +1,15 @@
 // Synthesises the house materials: tileable colour + roughness (BC7) and normals (BC5), one array layer each.
 import { resolve } from 'node:path';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { isMainThread } from 'node:worker_threads';
+import { Logger, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { MeshoptDecoder } from 'meshoptimizer';
 import { encodeBC5, encodeBC7, mips } from './bc.ts';
 import { writeKTX2 } from './ktx.ts';
 import { Pool } from './pool.ts';
 import { LAYERS, type Layer } from '../src/data/materials.ts';
+import { MANOR } from '../src/data/models.ts';
 
 const ROOT = resolve(import.meta.dirname, '..'), N = 1024, M = N * N, K = N - 1;
 type F = Float32Array;
@@ -58,7 +62,8 @@ function paper(s: number, base: number[], fig: number[], cols: number, rows: num
   };
 }
 
-const PAINT: Record<Exclude<Layer, 'decal'>, () => Paint> = {
+type Borrowed = Extract<Layer, `m_${string}`>;
+const PAINT: Record<Exclude<Layer, 'decal' | Borrowed>, () => Paint> = {
   plaster_green: () => { const D = decay(11), brush = fbm(6, 200, 3, 15); return (o, i, _u, _v, x, y) => { const flake = ss(.36, .42, D.mid[i] * .8 + D.big[i] * .45 + D.fine[i] * .12), damp = ss(.05, .55, D.run[i] * .8 + D.big[(i + 400000) % M] * .6), c = crackAt(D, i, x, y), edge = flake * (1 - ss(.42, .47, D.mid[i] * .8 + D.big[i] * .45 + D.fine[i] * .12)); o.set(56, 71, 58).mul(1 + D.big[i] * .16 + D.fine[i] * .08 + brush[i] * .06).mix(22, 31, 26, damp * .6).mix(151, 143, 124, flake * .9).mul(1 + (D.fine[i] * .12) * flake).mix(16, 17, 14, c * .8 + edge * .35); o.q = .58 + D.fine[i] * .08 - damp * .34 + flake * .25; o.h = -flake * .9 + D.fine[i] * (.12 + flake * .35) + D.mid[i] * .7 + brush[i] * .12 - c * .8; }; },
   plaster_pale: () => { const D = decay(21), ring = fbm(4, 4, 5, 27); return (o, i, _u, _v, x, y) => { const t = ring[i], stain = ss(.05, .3, t), edge = Math.exp(-(((t - .1) / .035) ** 2)), c = crackAt(D, i, x, y, .016); o.set(158, 150, 133).mul(1 + D.big[i] * .1 + D.fine[i] * .07).mix(118, 98, 66, stain * .42 + edge * .4).mix(52, 48, 41, c * .8).mix(70, 76, 62, ss(.3, .7, D.mid[i]) * .3); o.q = .82 + D.fine[i] * .08 - stain * .12; o.h = D.fine[i] * .22 + D.mid[i] * .8 + D.big[i] * 2 - c; }; },
   paper_green: () => paper(31, [49, 62, 50], [83, 92, 64], 2, 1), paper_red: () => paper(41, [70, 29, 27], [104, 56, 42], 2, 1),
@@ -95,7 +100,7 @@ const PAINT: Record<Exclude<Layer, 'decal'>, () => Paint> = {
 function weave(s: number, a: number[], b: number[], n: number, rough: number, twill = false): Paint { const w = fbm(5, 5, 6, s), d = fbm(200, 200, 2, s + 1), t1 = fbm(4, 128, 3, s + 2), t2 = fbm(128, 4, 3, s + 3); return (o, i, u, v) => { const X = u * n, Y = v * n, over = twill ? mod(Math.floor(X) + Math.floor(Y), 4) < 2 : (Math.floor(X) + Math.floor(Y)) & 1, r = over ? Math.sin(mod(X, 1) * Math.PI) : Math.sin(mod(Y, 1) * Math.PI), th = over ? t2[i] : t1[i]; o.set(a[0], a[1], a[2]).mul(.66 + r * .4 + th * .22 + d[i] * .14).mix(b[0], b[1], b[2], ss(.05, .6, w[i]) * .5); o.q = rough + d[i] * .05; o.h = r * .35 + th * .12 + d[i] * .08 + w[i] * .8; }; }
 
 /** Worker job: block data of every mip of one layer, plus its mean linear colour for the light baker. */
-export function layer(name: Exclude<Layer, 'decal'>) {
+export function layer(name: keyof typeof PAINT) {
   const paint = PAINT[name](), o = new Px(), A = new Uint8Array(M * 4), H = new Float32Array(M), n = new Uint8Array(M * 4), mean = [0, 0, 0], mm = LAYERS.find((l) => l.name === name)!.size * 1000 / N;
   const lin = (c: number) => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
   for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) { o.q = .6; o.h = 0; paint(o, i, (x + .5) / N, (y + .5) / N, x, y); A[i * 4] = Math.min(255, Math.max(0, o.r)); A[i * 4 + 1] = Math.min(255, Math.max(0, o.g)); A[i * 4 + 2] = Math.min(255, Math.max(0, o.b)); A[i * 4 + 3] = Math.min(255, Math.max(8, o.q * 255)); H[i] = o.h; if (!(i & 15)) { mean[0] += lin(A[i * 4]); mean[1] += lin(A[i * 4 + 1]); mean[2] += lin(A[i * 4 + 2]); } }
@@ -103,8 +108,16 @@ export function layer(name: Exclude<Layer, 'decal'>) {
   return { color: mips(A, N, N, 'srgb').map((m) => encodeBC7(m.data, m.w, m.h)), normal: mips(n, N, N, 'normal').map((m) => encodeBC5(m.data, m.w, m.h)), mean: mean.map((v) => v / (M / 16)), preview: mips(A, N, N, 'srgb', 3)[2].data };
 }
 
+/** Worker job: the same for a layer that comes as finished pictures. */
+export async function picture(color: Uint8Array | null, normal: Uint8Array | null, rough: number): Promise<ReturnType<typeof layer>> {
+  const sharp = (await import('sharp')).default, get = async (b: Uint8Array | null, grey: number[]) => new Uint8Array(b ? await sharp(b).resize(N, N).ensureAlpha().raw().toBuffer() : Uint8Array.from({ length: M * 4 }, (_, i) => grey[i & 3])), A = await get(color, [120, 120, 116, 255]), n = await get(normal, [128, 128, 255, 255]), mean = [0, 0, 0];
+  for (let i = 0; i < M; i++) { A[i * 4 + 3] = rough * 255; for (let c = 0; c < 3; c++) mean[c] += (A[i * 4 + c] / 255) ** 2.2 / M; }
+  return { color: mips(A, N, N, 'srgb').map((m) => encodeBC7(m.data, m.w, m.h)), normal: mips(n, N, N, 'normal').map((m) => encodeBC5(m.data, m.w, m.h)), mean, preview: mips(A, N, N, 'srgb', 3)[2].data };
+}
+
 export async function buildTextures(pool: Pool, preview = false) {
-  const out = await Promise.all(LAYERS.map((l) => pool.run<ReturnType<typeof layer>>('layer', l.name)));
+  const src = resolve(ROOT, `Assets/${MANOR.file}.glb`), mats = existsSync(src) ? (await new NodeIO().setLogger(new Logger(Logger.Verbosity.ERROR)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }).read(src)).getRoot().listMaterials() : [];
+  const out = await Promise.all(LAYERS.map((l) => { if (!l.name.startsWith('m_')) return pool.run<ReturnType<typeof layer>>('layer', l.name); const m = mats.find((x) => x.getName() === l.name); return pool.run<ReturnType<typeof layer>>('picture', (m?.getEmissiveTexture() ?? m?.getBaseColorTexture())?.getImage() ?? null, m?.getNormalTexture()?.getImage() ?? null, m?.getRoughnessFactor() ?? .8); }));
   const lv = out[0].color.map((_, m) => m), a = writeKTX2(resolve(ROOT, 'public/house/surface_color.ktx2'), 'BC7_SRGB', N, N, lv.map((m) => out.map((o) => o.color[m]))), b = writeKTX2(resolve(ROOT, 'public/house/surface_normal.ktx2'), 'BC5', N, N, lv.map((m) => out.map((o) => o.normal[m])));
   mkdirSync(resolve(ROOT, '.cache/bake'), { recursive: true }); writeFileSync(resolve(ROOT, '.cache/bake/albedo.json'), JSON.stringify(out.map((o) => o.mean)));
   console.log(`textures: ${LAYERS.length} layers, ${((a + b) / 1048576).toFixed(1)} MB`);

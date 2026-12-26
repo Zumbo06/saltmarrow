@@ -98,7 +98,9 @@ for r in S['rooms']:
         zm, h, rd = (z0 + z1) / 2, 4.7, 5.75; L = math.hypot(4.5, rd - h); sl = (rd - h) / 4.5; g = (.34, .55, .66)
         pane(((x0 + x1) / 2, (h + rd) / 2 + .12, zm + 2.25), (1, 0, 0), (0, sl, -1), x1 - x0, L, 1.1, g); pane(((x0 + x1) / 2, (h + rd) / 2 + .12, zm - 2.25), (-1, 0, 0), (0, sl, 1), x1 - x0, L, 1.1, g)
         pane((x0 - .1, 2.7, zm), (0, 0, -1), (0, 1, 0), z1 - z0, 3.9, .9, g); pane(((x0 + x1) / 2, 2.7, z1 + .1), (-1, 0, 0), (0, 1, 0), x1 - x0, 3.9, .9, g); pane((x1 + .1, 2.7, (10.3 + z1) / 2), (0, 0, 1), (0, 1, 0), z1 - 10.3, 3.9, .9, g)
-    if r['id'] == 'outside': pane((7, 26, 33), (1, 0, 0), (0, 0, 1), 60, 60, .75); pane((7, 9, 60), (-1, 0, 0), (0, 1, 0), 60, 20, .45)
+    if r['id'] == 'outside':  # an overcast dusk: a wide ceiling of cloud, and a paler band all around the horizon
+        cx = (x0 + x1) / 2; pane((cx, 70, 30), (1, 0, 0), (0, 0, 1), 260, 260, .62)
+        for u, dx, dz in (((-1, 0, 0), 0, 1), ((1, 0, 0), 0, -1), ((0, 0, 1), 1, 0), ((0, 0, -1), -1, 0)): pane((cx + dx * 130, 20, 30 + dz * 130), u, (0, 1, 0), 260, 60, .34)
     for l in r['lamps']:
         k, at, pw = l['kind'], l['at'], l['power']; warm = (1, .64, .33)
         if k == 'gasolier':
@@ -149,9 +151,10 @@ for st in 'ab':
         for l in ls: l.hide_render = s != st
     for r in S['rooms']:
         b = r['box']; at = [(b[0] + b[3]) / 2, b[1] + 1.4, (b[2] + b[5]) / 2]
-        if r['id'] == 'well': at = [3.6 + 6.5, b[1] + 2, -13.5 + 6.5]
+        if r['id'] == 'well': at = [at[0] + 6.5, b[1] + 2, at[2] - 6.5]
         if r['id'] == 'hall': at = [4, 1.6, 7]
-        if r['id'] == 'outside': at = [7, 1.5, 24]
+        if r['id'] == 'boiler': at = [-14, b[1] + 1.5, -6.6]
+        if r['id'] == 'outside': at = [at[0], 1.5, 30]
         co.location = Z(at); co.rotation_euler = (math.pi / 2, 0, 0); path = os.path.join(D, 'pano.exr'); sc.render.filepath = path; bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(path); im.colorspace_settings.name = 'Non-Color'; a = np.empty(256 * 128 * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); a = a.reshape(128, 256, 4)[::-1]
         a.tofile(os.path.join(D, f'pano_{r["id"]}_{st}.f32'))
