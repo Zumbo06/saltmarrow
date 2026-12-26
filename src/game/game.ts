@@ -6,7 +6,7 @@ import type { House } from '../engine/house.ts';
 import { flash } from '../engine/material.ts';
 import { Outside } from '../engine/outside.ts';
 import type { Nav } from '../engine/nav.ts';
-import type { Physics } from '../engine/physics.ts';
+import { SOUND, type Physics } from '../engine/physics.ts';
 import type { Pipeline } from '../engine/pipeline.ts';
 import { Actors, prop } from '../engine/prop.ts';
 import type { Witness } from '../engine/witness.ts';
@@ -22,21 +22,26 @@ import { Supplies } from './supplies.ts';
 import { Care } from './care.ts';
 import { Clues } from './clues.ts';
 import { Held } from './held.ts';
+import { Glass } from './glass.ts';
+import { Guns } from './guns.ts';
+import { Effects } from '../engine/effects.ts';
 
 /** When the boiler is lit the gas reaches the rooms one after another; seconds after the flame catches. */
 const GAS_DELAY: Partial<Record<RoomId, number>> = { boiler: 0, cellar: 2.5, theatre: 5, cellarstair: 4, barstair: 5.5, barlobby: 7, kitchen: 7, dining: 9, hall: 10, trophy: 12, conservatory: 11, landing: 13, library: 15, hiddenstair: 15, tobias: 17 };
 export interface Parts { house: House; phys: Physics; nav: Nav; input: Input; witness: Witness; pipeline: Pipeline; lamp: THREE.SpotLight; bounce: THREE.PointLight; settings: Settings; scene: THREE.Scene; camera: THREE.PerspectiveCamera }
 export type Sound = 'door' | 'door_iron' | 'locked' | 'bar' | 'cage' | 'shutter' | 'crank' | 'take' | 'step' | 'land' | 'lamp' | 'thunder' | 'gas' | 'bookcase' | 'breath'
   | 'bell' | 'bell_far' | 'dumbwaiter' | 'ratchet' | 'case' | 'grind' | 'water_below' | 'valve' | 'steam' | 'flower' | 'pressure_lost' | 'boiler' | 'fit' | 'clamp' | 'scream' | `voice${number}` | 'horn_ines' | 'lift' | 'lift_stop' | 'recorder'
-  | 'paper' | 'pencil' | 'satchel' | 'touch' | 'linen' | 'jar' | 'cork' | 'salts' | 'stitch';
+  | 'paper' | 'pencil' | 'satchel' | 'touch' | 'linen' | 'jar' | 'cork' | 'salts' | 'stitch' | 'cloth'
+  | 'shot' | 'shot_high' | 'blast' | 'phosphor' | 'dry' | 'mag_half' | 'mag_out' | 'mag_in' | 'slide' | 'break' | 'eject' | 'shell_in' | 'close' | 'click' | 'tap' | 'draw' | 'shove' | 'case_brass' | 'case_shell' | `hit_${(typeof SOUND)[number]}`;
 
 export class Game {
-  p: Parts; state = new GameState(); player: Player; actors: Actors; doors: Doors; interact: Interact; supplies: Supplies; puzzles: Puzzles; lift: Lift; held: Held; care: Care; clues: Clues; outside = new Outside(); room: RoomId = 'outside'; time = 0; over = false; lampOn = true;
-  onSound: (s: Sound, at: THREE.Vector3 | null, level: number) => void = () => {}; onSay: (text: string, seconds?: number) => void = () => {}; onOver: (won: boolean) => void = () => {}; /** a creature, or an event that calls one, by its id in src/data/house.ts */ onWake: (id: string) => void = () => {}; /** something loud, heard this many metres away */ onNoise: (at: THREE.Vector3, metres: number) => void = () => {};
+  p: Parts; state = new GameState(); player: Player; actors: Actors; doors: Doors; interact: Interact; supplies: Supplies; puzzles: Puzzles; lift: Lift; held: Held; care: Care; clues: Clues; glass: Glass; guns: Guns; effects: Effects; outside = new Outside(); room: RoomId = 'outside'; time = 0; over = false; lampOn = true;
+  onSound: (s: Sound, at: THREE.Vector3 | null, level: number) => void = () => {}; onSay: (text: string, seconds?: number) => void = () => {}; onOver: (won: boolean) => void = () => {}; /** a creature, or an event that calls one, by its id in src/data/house.ts */ onWake: (id: string) => void = () => {}; /** Ines pushes whatever is in front of her */ onShove: () => void = () => {}; /** burning phosphor lies here */ onFire: (at: THREE.Vector3) => void = () => {}; /** something loud, heard this many metres away */ onNoise: (at: THREE.Vector3, metres: number) => void = () => {};
   private boilerAt = -1; private bolt = 6; private strike = 0; private sway = new THREE.Vector3();
   constructor(p: Parts) {
     this.p = p; this.player = new Player(p.phys, p.input, p.witness); this.actors = new Actors(p.house); this.doors = new Doors(p.house, p.phys, this.actors); this.interact = new Interact(p.phys); this.supplies = new Supplies(p.house, this.actors, this.state, this.interact); p.scene.add(this.actors.group, this.outside.group);
-    this.player.onStep = (_s, loud) => this.onSound('step', this.player.feet, loud); this.player.onLand = (v) => this.onSound('land', this.player.feet, Math.min(1, v / 8)); this.supplies.onTake = (_i, _n, _id) => this.onSound('take', this.player.eye, .5); this.doorways(); this.puzzles = new Puzzles(this); this.lift = new Lift(this); this.held = new Held(this); this.care = new Care(this); this.clues = new Clues(this);
+    this.player.onStep = (_s, loud) => this.onSound('step', this.player.feet, loud); this.player.onLand = (v) => this.onSound('land', this.player.feet, Math.min(1, v / 8)); this.supplies.onTake = (_i, _n, _id) => this.onSound('take', this.player.eye, .5); this.doorways(); this.puzzles = new Puzzles(this); this.lift = new Lift(this); this.held = new Held(this); this.care = new Care(this); this.clues = new Clues(this); this.glass = new Glass(this); this.effects = new Effects(p.house); p.scene.add(this.effects.group); this.guns = new Guns(this); this.effects.onTinkle = (at, shell) => this.onSound(shell ? 'case_shell' : 'case_brass', at, .3);
+    this.effects.stock(() => { const o = prop(p.house, 'case'), l = this.actors.add(o, 'hall', .05); return { o, enter: (r) => this.actors.enter(l, r) }; });
   }
   private doorways() {
     for (const d of DOORS) {
@@ -55,7 +60,7 @@ export class Game {
   // ---- starting, saving, loading
   begin(save?: Save | null) {
     const s = this.state; if (save) s.load(save); else s.load(new GameState().save({ room: 'outside', feet: START.at, yaw: START.yaw, health: PLAYER.health, tonic: 0, lamp: true, ajar: [] })); this.over = false; this.time = 0; this.p.input.clear(); this.player.reset(save?.health ?? PLAYER.health, save?.tonic ?? 0); this.lampOn = save?.lamp ?? true; this.boilerAt = s.is('boiler_lit') ? 1e3 : -1;
-    this.doors.restore(s.opened, save?.ajar ?? []); this.machines(); this.puzzles.restore(); this.lift.restore(); this.held.reset(); this.care.reset(); this.clues.reset(); this.supplies.reset(); this.interact.drop(); this.player.place(new THREE.Vector3(...(save?.feet ?? START.at)), save?.yaw ?? START.yaw); this.room = this.p.house.roomAt(this.player.eye, save?.room ?? 'outside'); this.p.pipeline.u.snap.value = 1; this.light(0, true);
+    this.doors.restore(s.opened, save?.ajar ?? []); this.machines(); this.puzzles.restore(); this.lift.restore(); this.held.reset(); this.guns.reset(); this.glass.reset(); this.effects.clear(); this.care.reset(); this.clues.reset(); this.supplies.reset(); this.interact.drop(); this.player.place(new THREE.Vector3(...(save?.feet ?? START.at)), save?.yaw ?? START.yaw); this.room = this.p.house.roomAt(this.player.eye, save?.room ?? 'outside'); this.p.pipeline.u.snap.value = 1; this.light(0, true);
   }
   /** Sets every machine as the state says it stands. */
   private machines() { for (const n of [0, 1]) this.p.house.set('stormwindow', n)?.pose('Shut', this.state.is('shutters_down') ? 1e9 : 0); }
@@ -77,10 +82,10 @@ export class Game {
 
   tick(dt: number) {
     const { input, phys, witness, house, lamp, bounce } = this.p, pl = this.player; this.time += dt; this.state.seconds += dt; input.poll(dt); pl.update(dt); this.doors.update(dt, this.room, (d) => this.doors.touches(d, pl.feet, phys.radius + .06)); pl.drift.copy(this.doors.shove); phys.step(dt); pl.late(dt); this.room = house.roomAt(pl.eye, this.room); this.story();
-    this.interact.update(dt, pl.eye, pl.yaw, pl.pitch, this.room, !pl.frozen && !pl.sprinting, input.pressed('use'), input.down('use')); if (input.pressed('lamp')) { this.lampOn = !this.lampOn; this.onSound('lamp', pl.eye, .4); } for (const w of this.winches) w(); this.puzzles.update(dt); this.lift.update(dt); this.care.update(dt); this.held.update(dt); this.clues.update(dt);
+    this.interact.update(dt, pl.eye, pl.yaw, pl.pitch, this.room, !pl.frozen && !pl.sprinting, input.pressed('use'), input.down('use')); if (input.pressed('lamp')) { this.lampOn = !this.lampOn; this.onSound('lamp', pl.eye, .4); } for (const w of this.winches) w(); this.puzzles.update(dt); this.lift.update(dt); this.care.update(dt); this.held.update(dt); this.guns.update(dt); this.clues.update(dt); this.glass.update(dt); this.effects.update(dt);
     // the lamp is fixed to the chest: it follows the body, not the gun
-    const cp = Math.cos(pl.pitch), D = _d.set(-Math.sin(pl.yaw) * cp, Math.sin(pl.pitch), -Math.cos(pl.yaw) * cp), R = _r.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)); this.sway.x += ((Math.sin(pl.stride * Math.PI) * .012 * Math.min(1, pl.speed)) - this.sway.x) * Math.min(1, dt * 9); D.addScaledVector(R, this.sway.x).normalize(); lamp.visible = this.lampOn; lamp.position.copy(witness.position).addScaledVector(R, .11).addScaledVector(D, .06); lamp.position.y -= .13; lamp.target.position.copy(lamp.position).add(D); this.held.light(this.lampOn, lamp.position, D);
-    const hit = this.lampOn ? phys.cast(lamp.position, D, 12, 1 | 2, _n) : null; bounce.intensity = hit ? lamp.intensity * .05 / (1 + hit.t * .5) : 0; if (hit) bounce.position.copy(lamp.position).addScaledVector(D, hit.t).addScaledVector(_n, .35);
+    const cp = Math.cos(pl.pitch), D = _d.set(-Math.sin(pl.yaw) * cp, Math.sin(pl.pitch), -Math.cos(pl.yaw) * cp), R = _r.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)); this.sway.x += ((Math.sin(pl.stride * Math.PI) * .012 * Math.min(1, pl.speed)) - this.sway.x) * Math.min(1, dt * 9); D.addScaledVector(R, this.sway.x).normalize(); lamp.visible = this.lampOn; lamp.position.copy(witness.position).addScaledVector(R, .11).addScaledVector(D, .06); lamp.position.y -= .13; lamp.target.position.copy(lamp.position).add(D); this.held.light(this.lampOn, lamp.position, D); this.effects.lamp(this.lampOn, lamp.position, D);
+    const hit = this.lampOn ? phys.cast(lamp.position, D, 12, 1 | 2, _n) : null; bounce.intensity = hit ? lamp.intensity * .05 / (1 + hit.t * .5) : 0; if (hit) bounce.position.copy(lamp.position).addScaledVector(D, hit.t).addScaledVector(_n, .35); this.guns.light(bounce);
     this.supplies.update(dt, _a.copy(witness.position).addScaledVector(D, .3).setY(witness.position.y - .55)); this.light(dt); witness.lens(this.p.pipeline.aspect); const seen = house.see(this.p.camera, this.room); this.outside.update(seen.has('outside'), seen.has('conservatory')); this.ahead(); house.update(dt, 1 + (flash.value as number) * 14); this.actors.update(1 + (flash.value as number) * 14); input.end();
   }
   /** Loads the rooms behind the doors of this one, and the ones behind those, before they are needed. */
