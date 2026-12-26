@@ -1,0 +1,54 @@
+// Combat, movement and camera numbers. All of them come from the design document unless a comment says otherwise.
+import type { EnemyKind } from './house.ts';
+
+export const PLAYER = {
+  health: 100, walk: 1.9, crouch: 1.0, sprint: 4.0, sprintSeconds: 5,
+  camera: { stand: 1.35, crouch: .85 }, reach: 1.2,
+  shove: { push: 1.5, recovery: 1.2 },
+} as const;
+
+export const AIM = { zoneX: 18, zoneY: 12, limit: 26, sights: 5, drift: 1.5 } as const; // degrees, seconds
+
+export const LENS = { fov: 110, min: 90, max: 120, fisheye: .7, rollingShutter: .012, exposure: .8, whiteBalance: 1.5, lampAngle: 45 } as const;
+export const STABILISER = { lag: .09, absorb: 6, breath: .3, bob: .01, hitTilt: 15 } as const;
+
+export type Ammo = 'lead' | 'steel' | 'buckshot' | 'phosphor';
+export const AMMO: Record<Ammo, { flesh: number; brass: number; pellets: number; pierce?: true; burn?: { perSecond: number; seconds: number } }> = {
+  lead: { flesh: 25, brass: 6, pellets: 1 }, steel: { flesh: 25, brass: 37, pellets: 1, pierce: true },
+  buckshot: { flesh: 18, brass: 4, pellets: 8 }, phosphor: { flesh: 90, brass: 90, pellets: 1, burn: { perSecond: 15, seconds: 4 } },
+};
+export const PROVOST = { capacity: 8, interval: 1 / 3, reload: 2.4, check: 1.2, range: 15, afterCheck: .25 } as const;
+export const HUNTSMAN = { capacity: 2, interval: .25, reload: 3.1, reloadLoops: 2.2, check: 1.6, range: 5, farRange: 9, afterCheck: .5 } as const;
+export const HOLD = .35; // seconds before a tap becomes a hold
+
+export const HEAL = {
+  bandage: { amount: 25, over: 8, time: 3.5 }, salts: { amount: 50, over: 0, time: 1.2 },
+  tonic: { seconds: 45, time: 1.5 }, surgeon: { amount: 100, time: 9 },
+} as const;
+
+export type RegionId = string;
+/** k multiplies flesh damage. brass regions use the ammunition's brass column. */
+export interface Region { k: number; brass?: true; weak?: true }
+export const REGIONS: Record<EnemyKind | 'household', Record<RegionId, Region>> = {
+  footman: { head: { k: 2.8 }, governor: { k: 0, weak: true }, body: { k: 1 }, forearm: { k: 1, brass: true }, arm: { k: .5 }, legL: { k: .5 }, legR: { k: .5 } },
+  hound: { plate: { k: 1, brass: true }, jaws: { k: 2 }, lung: { k: 2, weak: true }, body: { k: 1 }, foreleg: { k: 1, brass: true }, hind: { k: .5 } },
+  groom: { man: { k: 2 }, horse: { k: 1 }, spine: { k: 1, brass: true, weak: true }, canister: { k: 1, brass: true }, armL: { k: .5 }, armR: { k: .5 }, hands: { k: .5 }, body: { k: 1 } },
+  household: { governor: { k: 1, brass: true }, arm: { k: .5 }, flesh: { k: 1 }, orrin: { k: 0 } },
+};
+/** Damage of one projectile, before distance. The spine of the Groom is only soft after a missed charge. */
+export function damage(kind: EnemyKind | 'household', region: RegionId, ammo: Ammo, exposed = false): number {
+  const r = REGIONS[kind][region], a = AMMO[ammo];
+  if (kind === 'footman' && region === 'governor') return 1e4;
+  if (kind === 'household' && region === 'governor') return ammo === 'lead' ? 25 : ammo === 'steel' ? 37 : ammo === 'buckshot' ? 4 : 90; // GDD: 25 lead, 37 steel-core
+  if (kind === 'groom' && region === 'spine' && exposed) return a.flesh * 2;
+  return r.brass ? a.brass : Math.floor(a.flesh * r.k);
+}
+
+export const ENEMY = {
+  footman: { health: 130, speed: 1.2, lunge: 3, swing: 20, grab: 30, sight: 12 },
+  hound: { health: 70, speed: 6, limp: 2.5, bite: 12 },
+  groom: { health: 520, speed: 2.5, charge: 7, hurtCharge: 5, hit: 45, door: 3 },
+} as const;
+export const BOSS = { governor: 75, health: 900, armStop: 110, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, drive: 110, turns: 3, turnSeconds: 4 } as const;
+export const MAX_ACTIVE = 5;
+export const NOISE = { crouch: 0, walk: 5, sprint: 12, shove: 6, provost: 30, huntsman: 40, steam: 24, clicks: 3 } as const; // metres; not in the GDD, tuned here
