@@ -37,6 +37,7 @@ export class Bot {
   /** Looks at a usable thing within reach, checks that the hand finds it, and uses it. */
   act(id: string, hold = .1): string | null { const u = this.g.interact.list.get(id); if (!u) return `${id} is not there`; this.look(u.at.x, u.at.y, u.at.z); this.tick(4); const n = this.g.interact.near, f = (v: THREE.Vector3) => v.toArray().map((c) => c.toFixed(2)); if (n?.id !== id) return `${id}: hand goes to ${n?.id ?? 'nothing'} from ${f(this.g.player.eye)} (target ${f(u.at)})`; this.press('use', hold); return null; }
   at() { return `${this.g.room} ${this.g.player.feet.toArray().map((v) => v.toFixed(2))}`; }
-  async draw(n = 40, dt = this.dt) { for (let i = 0; i < n; i++) { this.g.frame(dt); if (i % 5 === 0) await new Promise((r) => setTimeout(r, 1)); } }
+  /** Draws for real. The render passes run once per animation frame, so every drawn frame has to wait for one. */
+  async draw(n = 40, dt = this.dt) { for (let i = 0; i < n; i++) { await new Promise(requestAnimationFrame); this.g.frame(dt); } }
   async loaded() { await Promise.all([...this.g.p.house.rooms.values()].map((r) => r.loading)); } vec(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z); }
 }

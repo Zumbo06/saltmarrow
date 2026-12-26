@@ -25,8 +25,9 @@ async function boot() {
   const lamp = new THREE.SpotLight(0xffd3a0, 5, 22, .42, .62, 1.9); lamp.castShadow = true; lamp.shadow.mapSize.set(1536, 1536); lamp.shadow.camera.near = .06; lamp.shadow.bias = -.0007; lamp.shadow.normalBias = .012; const bounce = new THREE.PointLight(0xffc489, 0, 6, 1.6); scene.add(lamp, lamp.target, bounce);
   const input = new Input(canvas), witness = new Witness(camera), pipeline = new Pipeline(renderer, scene, camera, lamp); game = new Game({ house, phys, nav, input, witness, pipeline, lamp, bounce, settings, scene, camera }); game.apply(settings); game.onSay = (t, s) => menu.say(t, s); input.onPause = input.onUnlock = pause; Object.assign(window, { game, THREE, spools });
   game.begin(); if (import.meta.env.DEV && dev) { menu.hide(); Object.assign(window, { bot: new (await import('./dev/bot.ts')).Bot(game) }); (window as never as Record<string, unknown>).__ready = true; return; }
-  // the causeway stands still behind the title until somebody walks
-  for (let i = 0; i < 12; i++) game.frame(1 / 60); let last = performance.now(); renderer.setAnimationLoop((t) => { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (playing) game!.frame(dt); });
+  // the causeway stands still behind the title until somebody walks. The passes only run inside real animation frames,
+  // and drawing them here is what compiles the shaders before play instead of during it
+  for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); game.frame(1 / 60); } await (renderer.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); let last = performance.now(); renderer.setAnimationLoop((t) => { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (playing) game!.frame(dt); });
   const saved = !!await spools.latest(); if (settings.asked) menu.title(saved); else menu.comfort(() => menu.title(saved)); (window as never as Record<string, unknown>).__ready = true;
 }
 async function play(last: boolean) { game!.begin(last ? await spools.latest() : null); resume(); }
