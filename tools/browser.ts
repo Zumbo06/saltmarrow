@@ -1,7 +1,7 @@
 // Starts the dev server and a headless Chrome with WebGPU. Used by the screenshot tool and the play test.
 import { createServer, type ViteDevServer } from 'vite';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const ROOT = resolve(import.meta.dirname, '..');
@@ -20,8 +20,13 @@ export async function launch(): Promise<Session> {
   // a profile per process, so several runs can work side by side
   const profile = resolve(ROOT, `.cache/chrome-${process.pid}`);
   mkdirSync(profile, { recursive: true });
-  const server = await createServer({ root: ROOT, logLevel: 'error', server: { port: 5200 + (process.pid % 700), hmr: false, watch: null } });
+  // the tools have their own dependency cache, so they never disturb a dev server that is running. The first run fills it
+  // alone; runs started at the same moment wait for that instead of writing over each other
+  const deps = resolve(ROOT, '.cache/vite/deps/_metadata.json'), lock = resolve(ROOT, '.cache/vite.lock'); let first = false;
+  if (!existsSync(deps)) { mkdirSync(resolve(ROOT, '.cache'), { recursive: true }); try { mkdirSync(lock); first = true; } catch { for (let i = 0; i < 80 && !existsSync(deps); i++) await new Promise((r) => setTimeout(r, 250)); } }
+  const server = await createServer({ root: ROOT, logLevel: 'error', cacheDir: resolve(ROOT, '.cache/vite'), server: { port: 5200 + (process.pid % 700), hmr: false, watch: null } });
   await server.listen();
+  if (first) { for (let i = 0; i < 80 && !existsSync(deps); i++) await new Promise((r) => setTimeout(r, 250)); rmdirSync(lock); }
   const port = (server.httpServer!.address() as { port: number }).port;
   const browser = await puppeteer.launch({
     executablePath: CHROME, headless: true, userDataDir: profile, protocolTimeout: 280000,
