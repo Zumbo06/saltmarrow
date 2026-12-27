@@ -52,7 +52,7 @@ export const ENEMY = {
 export const BOSS = {
   governor: 75, health: 900, armStop: 110, armLimp: 3, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, drive: 110, turns: 3, turnSeconds: 4, /** share of the walkway the arms reach */ sweepTo: 2 / 3,
   // not in the GDD, which only says that nothing kills from full health
-  sweep: 30, slam: 34, /** pause between two sweeps, shorter with every governor that is gone */ rest: [2.3, 3.6], /** health at which each guest pulls free */ leave: { guest_lisle: 600, guest_ashcombe: 300 }, /** seconds it stays out of the water when nobody drives it back */ stay: 14, sea: 15,
+  sweep: 30, slam: 34, /** pause between two sweeps, shorter with every governor that is gone */ rest: [2.3, 3.6], /** health at which each guest pulls free */ leave: { guest_lisle: 600, guest_ashcombe: 300 }, /** seconds it leaves her alone with a guest that got up, and seconds its chains hold it high after a governor broke */ away: 11, high: 6.5, /** seconds it stays out of the water when nobody drives it back */ stay: 14, sea: 15,
 } as const;
 export const MAX_ACTIVE = 5;
 export const NOISE = { crouch: 0, walk: 5, sprint: 12, shove: 6, provost: 30, huntsman: 40, steam: 24, clicks: 3 } as const; // metres; not in the GDD, tuned here
