@@ -49,7 +49,7 @@ export class HouseMaterial extends THREE.MeshStandardNodeMaterial {
     const base = pick.rgb.mul(tint.rgb.mul(2)).mul(dirt.mul(.24).add(.86)).mul(wet.mul(.42).oneMinus()), lamp = emit.greaterThan(.5);
     this.colorNode = vec4((select as N)(lamp, base.mul(.18), base), 1) as N;
     this.opacityNode = select(isDecal, texture(s.atlas, st).a, float(1)) as N; this.alphaTest = .5;
-    this.roughnessNode = mix(pick.a, float(.07), wet.mul(flatUp.mul(.35).add(.6))).max(.05); this.metalnessNode = select(metal, float(1), float(0));
+    this.roughnessNode = mix(pick.a, float(.07), wet.mul(flatUp.mul(.35).add(.6))).max(.05); this.metalnessNode = select(metal, float(1), select(layer.equal(LAYER.iron), float(.5), float(0)));
     const nt = (texture(s.normal, st) as N).depth(tile); this.normalNode = select(isDecal, normalView, bump(nt, st, wet.mul(flatUp).mul(.8).oneMinus()));
     const lightTex = texture(s.blank, maps.xy) as N; const swap = (i: number) => { const t = texture(s.blank, varying(maps.xy)) as N; t.onObjectUpdate(function (this: any, { object }: any) { this.value = roomOf(object).light; }); return t.depth(i).rgb; }; void lightTex;
     let irr: N; if (moving) irr = probeLight(normalWorld); else { const va = lit('litA'), vb = lit('litB'); irr = mix(va, swap(0), mode).mul(storm).add(mix(vb, swap(1), mode).mul(perRoom.gas)); }
@@ -61,12 +61,13 @@ export class HouseMaterial extends THREE.MeshStandardNodeMaterial {
 }
 const own = (k: string, d: number) => uniform(d).onObjectUpdate(({ object }: any) => object.userData[k] ?? d) as N;
 const lit = (a: string) => { const v = attribute(a, 'vec4') as N; return varying(v.rgb.mul(exp2(v.a.mul(16).sub(12)))) as N; };
-/** A finished model with its own textures. Baked light where it stands still, probe light as far as a part has moved. */
+/** A finished model with its own textures. Baked light where it stands still, probe light as far as a part has moved.
+ * `true` is for what always moves, `fixed` for what never does. */
 export class SetMaterial extends THREE.MeshStandardNodeMaterial {
   readonly baked: boolean; private light: BakedLight;
-  constructor(m: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture }, reflections: THREE.Texture, moving = false) {
-    super(); this.name = 'set'; this.baked = !moving; const st = uv() as N, orm = texture(m.orm, st).toVar() as N; this.colorNode = vec4(texture(m.color, st).rgb, 1) as N; this.roughnessNode = orm.g.max(.05); this.metalnessNode = orm.b; this.normalNode = bump(texture(m.normal, st), st, float(1), -1);
-    const probes = probeLight(normalWorld), I = ((moving ? probes : mix(lit('litA').mul(storm).add(lit('litB').mul(perRoom.gas)), probes, own('moved', 0))) as N).mul(orm.r).toVar(); this.light = new BakedLight(I, reflection(reflections, I, this.roughnessNode, normalWorld));
+  constructor(m: { color: THREE.Texture; normal: THREE.Texture | null; orm: THREE.Texture | null }, reflections: THREE.Texture, moving: boolean | 'fixed' = false) {
+    super(); this.name = 'set'; this.baked = moving !== true; const st = uv() as N, orm = (m.orm ? texture(m.orm, st).rgb : vec3(1, .32, 0)).toVar() as N; this.colorNode = vec4(texture(m.color, st).rgb, 1) as N; this.roughnessNode = orm.g.max(.05); this.metalnessNode = orm.b; if (m.normal) this.normalNode = bump(texture(m.normal, st), st, float(1), -1);
+    const here = () => lit('litA').mul(storm).add(lit('litB').mul(perRoom.gas)), I = ((moving === true ? probeLight(normalWorld) : moving ? here() : mix(here(), probeLight(normalWorld), own('moved', 0))) as N).mul(orm.r).toVar(); this.light = new BakedLight(I, reflection(reflections, I, this.roughnessNode, normalWorld));
   }
   setupLightMap() { return this.light as any; }
 }

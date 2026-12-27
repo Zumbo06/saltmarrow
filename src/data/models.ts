@@ -27,5 +27,9 @@ export const SET_MODELS: Record<string, SetModel> = {
   sluice: { solids: [[-1.66, 0, -.75, 1.72, 3.34, .12, 2], [-.8, 0, .1, -.4, 1.6, .62, 2], [1.6, 0, .1, 1.9, 2.2, .5, 2]] },
   boiler: { solids: [[-1.62, 0, -3.4, 1.62, 1.3, .1, 0], [-1.3, 1.3, -3.3, 1.3, 2.75, .1, 2], [-2.1, 0, -.1, -1.55, .5, .2, 6], [1.62, 0, -.02, 2.44, 1.05, .5, 2]] },
 };
+/** Furniture in named parts, each kit with one set of textures. tools/rooms.ts places the parts. */
+/** Walls, floors, windows and railings in pieces, with tiling textures. */
+export const BUILDING = 'building_kit';
+export const KITS = ['furniture_hall_lodge', 'furniture_dining_kitchen', 'furniture_library_trophy', 'furniture_conservatory', 'furniture_bedroom_landing', 'furniture_cellar_boiler', 'furniture_theatre_well'] as const;
 /** The island with the house on it is not a set piece: its walls become part of the `outside` room. Metres to move it by. */
 export const MANOR = { file: 'manor', at: [7, -1, -.25] as const };

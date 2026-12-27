@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } f
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { append, cut, type Verts } from './mesh.ts';
-import { SET_MODELS, type SetModel } from '../src/data/models.ts';
+import { KITS, SET_MODELS, type SetModel } from '../src/data/models.ts';
 
 const ROOT = resolve(import.meta.dirname, '..'), OUT = resolve(ROOT, 'public/models');
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
@@ -37,20 +37,28 @@ type Send = (t: Texture | null, kind: Kind, size: number, as?: string) => void;
 
 export async function buildModels(force = false) {
   mkdirSync(OUT, { recursive: true }); for (const f of readdirSync(OUT)) if (f.endsWith('.ktx2')) rmSync(resolve(OUT, f)); // left over from when the blocks were made here
-  const jobs: Promise<unknown>[] = [], built: string[] = [], missing: string[] = [], sets = Object.keys(SET_MODELS);
+  const jobs: Promise<unknown>[] = [], built: string[] = [], missing: string[] = [], sets = Object.keys(SET_MODELS), kits = new Set<string>(KITS);
   let before = 0, after = 0;
-  for (const name of [...MODELS.map((m) => m.name), ...sets]) {
-    const src = resolve(ROOT, 'Assets', `${name}.glb`), file = resolve(OUT, `${name}.glb`); if (!existsSync(src)) { missing.push(name); continue; }
+  for (const name of [...MODELS.map((m) => m.name), ...sets, ...KITS]) {
+    const src = resolve(ROOT, 'Assets', `${name}.glb`), file = resolve(OUT, name + (kits.has(name) ? '_color.jpg' : '.glb')); if (!existsSync(src)) { missing.push(name); continue; }
     if (!force && time(file) > Math.max(time(src), time(SELF))) continue;
     const doc = await io.read(src), mine: Promise<unknown>[] = []; before += statSync(src).size; built.push(name);
     const send: Send = (t, kind, size, as = kind) => { if (t) mine.push(image(t.getImage()!, resolve(OUT, `${name}_${as}.jpg`), size).then((n) => { after += n; })); };
+    if (kits.has(name)) { await buildKit(doc, name, send); jobs.push(...mine); continue; }
     if (SET_MODELS[name]) await buildSet(doc, SET_MODELS[name], send); else await buildActor(doc, MODELS.find((m) => m.name === name)!, send);
     jobs.push(Promise.all(mine).then(async () => { // the GLB is written last: its date says that everything beside it is complete
       await io.write(file, doc); after += statSync(file).size;
     }));
   }
-  await Promise.all(jobs); writeFileSync(resolve(OUT, 'built.txt'), [...MODELS.map((m) => m.name), ...sets].filter((n) => !missing.includes(n)).join('\n')); if (missing.length) console.log(`models: not here yet, stand-ins are used: ${missing.join(', ')}`);
+  await Promise.all(jobs); writeFileSync(resolve(OUT, 'built.txt'), [...MODELS.map((m) => m.name), ...sets, ...KITS].filter((n) => !missing.includes(n)).join('\n')); if (missing.length) console.log(`models: not here yet, stand-ins are used: ${missing.join(', ')}`);
   console.log(built.length ? `models: ${built.join(', ')}: ${(before / 1048576).toFixed(1)} MB of GLB -> ${(after / 1048576).toFixed(1)} MB` : 'models: up to date');
+}
+
+/** Furniture: the house builder takes the geometry, so only the pictures go into the game. Paintings lie side by side in one of them. */
+async function buildKit(doc: Document, name: string, send: Send) {
+  const all = doc.getRoot().listMaterials(), m = all.find((x) => x.getNormalTexture())!, seas = all.filter((x) => /^Painting\d$/.test(x.getName())).sort((a, b) => a.getName() < b.getName() ? -1 : 1); send(m.getNormalTexture(), 'normal', 2048); send(m.getMetallicRoughnessTexture(), 'orm', 1024);
+  if (seas.length) await sharp({ create: { width: 1024 * seas.length, height: 768, channels: 3, background: '#000' } }).composite(seas.map((s, i) => ({ input: Buffer.from(s.getBaseColorTexture()!.getImage()!), left: i * 1024, top: 0 }))).jpeg({ quality: 90, chromaSubsampling: '4:4:4' }).toFile(resolve(OUT, `${name}_pictures.jpg`));
+  send(m.getBaseColorTexture(), 'color', 4096);
 }
 
 /** Creatures, guns, hands and small things: one texture set, and for creatures a low version of every mesh. */

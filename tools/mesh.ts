@@ -28,5 +28,15 @@ export function carve(a: Verts, box: number[]): Verts {
   }
   return o;
 }
+/** The triangles that lie within `lo`..`hi` along one axis (0 x, 1 y, 2 z); those across an end are cut there. */
+export function slab(a: Verts, axis: number, lo: number, hi: number): Verts {
+  const o: Verts = { p: [], n: [], uv: [], i: [] }; let poly: number[][];
+  for (let t = 0; t < a.i.length; t += 3) {
+    poly = [0, 1, 2].map((c) => { const i = a.i[t + c]; return [...a.p.slice(i * 3, i * 3 + 3), ...a.n.slice(i * 3, i * 3 + 3), ...a.uv.slice(i * 2, i * 2 + 2)]; });
+    for (const [at, s] of [[lo, 1], [hi, -1]]) { const out: number[][] = []; poly.forEach((p, k) => { const q = poly[(k + 1) % poly.length], d = (p[axis] - at) * s, e = (q[axis] - at) * s; if (d >= -1e-6) out.push(p); if (d > 1e-6 && e < -1e-6 || d < -1e-6 && e > 1e-6) out.push(p.map((v, c) => v + (q[c] - v) * d / (d - e))); }); poly = out; }
+    if (poly.length < 3) continue; const b = o.p.length / 3; for (const v of poly) { o.p.push(v[0], v[1], v[2]); o.n.push(v[3], v[4], v[5]); o.uv.push(v[6], v[7]); } for (let k = 1; k < poly.length - 1; k++) o.i.push(b, b + k, b + k + 1);
+  }
+  return o;
+}
 /** Height of a mesh under a point, or null. Steep faces do not count as ground. */
 export function ground(a: { P: ArrayLike<number>; I: ArrayLike<number> }, x: number, z: number, below = Infinity): number | null { let best: number | null = null; const { P, I } = a; for (let t = 0; t < I.length; t += 3) { const [A, B, C] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], d = (P[B + 2] - P[C + 2]) * (P[A] - P[C]) + (P[C] - P[B]) * (P[A + 2] - P[C + 2]); if (Math.abs(d) < 1e-6) continue; const u = ((P[B + 2] - P[C + 2]) * (x - P[C]) + (P[C] - P[B]) * (z - P[C + 2])) / d, v = ((P[C + 2] - P[A + 2]) * (x - P[C]) + (P[A] - P[C]) * (z - P[C + 2])) / d; if (u < 0 || v < 0 || u + v > 1) continue; const h = u * P[A + 1] + v * P[B + 1] + (1 - u - v) * P[C + 1]; if (h < below && (best === null || h > best)) best = h; } return best; }

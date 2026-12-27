@@ -7,7 +7,7 @@ export type RoomId =
   | 'hiddenstair' | 'cellarstair' | 'cellar' | 'boiler' | 'theatre' | 'barstair' | 'barlobby' | 'lift' | 'well';
 
 export interface Window { wall: 'n' | 's' | 'e' | 'w'; at: number; sill: number; w: number; h: number; /** only an opening: a storm window from Assets/ stands in it, baked with its shutters closed */ shutter?: boolean }
-export interface Lamp { at: Vec3; kind: 'sconce' | 'gasolier' | 'table' | 'fire' | 'pipe' | 'bulkhead' | 'xray'; power: number; dir?: 'n' | 's' | 'e' | 'w' }
+export interface Lamp { at: Vec3; kind: 'sconce' | 'gasolier' | 'table' | 'fire' | 'pipe' | 'bulkhead' | 'xray' | 'post'; power: number; dir?: 'n' | 's' | 'e' | 'w' }
 export interface Room {
   id: RoomId; name: string;
   /** Sheet of the paper plan: ground, upper, basement, or none. */
@@ -31,38 +31,38 @@ export const ROOMS: Room[] = [
     { at: [7, 4.7, 7.7], kind: 'gasolier', power: 95 }, { at: [.22, 2.15, 1.35], kind: 'sconce', power: 26, dir: 'e' }, { at: [.22, 2.15, 5.9], kind: 'sconce', power: 26, dir: 'e' },
     { at: [13.78, 2.15, 4.2], kind: 'sconce', power: 26, dir: 'w' }, { at: [13.78, 2.15, 9.2], kind: 'sconce', power: 20, dir: 'w' }],
     [{ wall: 's', at: 3.05, sill: .98, w: 2, h: 3, shutter: true }, { wall: 's', at: 10.95, sill: .98, w: 2, h: 3, shutter: true }, { wall: 's', at: 3.05, sill: 4.7, w: 1.3, h: 2.1 }, { wall: 's', at: 7, sill: 4.3, w: 1.7, h: 2.6 }, { wall: 's', at: 10.95, sill: 4.7, w: 1.3, h: 2.1 }]),
-  room('lodge', "Porter's Lodge", 'ground', [14.3, G, 6.5, 18.3, 2.7, 9.5], true, 'wood', [.35, .8, .12], [{ at: [16.22, 1.17, 6.82], kind: 'table', power: 30 }], [{ wall: 's', at: 16.9, sill: 1.05, w: .9, h: 1.05 }]),
+  room('lodge', "Porter's Lodge", 'ground', [14.3, G, 6.5, 18.3, 2.7, 9.5], true, 'wood', [.35, .8, .12], [{ at: [17.3, 1.045, 6.9], kind: 'table', power: 30 }], [{ wall: 's', at: 16.9, sill: 1.05, w: .9, h: 1.05 }]),
   room('dining', 'Dining Room', 'ground', [-11.3, G, 0, -.3, 3.6, 6], true, 'carpet', [.7, .7, .18], [
     { at: [-5.8, 2.35, 3], kind: 'gasolier', power: 46 }, { at: [-9.9, 2, 5.78], kind: 'sconce', power: 18, dir: 'n' }, { at: [-1.7, 2, 5.78], kind: 'sconce', power: 18, dir: 'n' }],
     [{ wall: 'n', at: -9.1, sill: .8, w: 1.25, h: 2.1 }, { wall: 'n', at: -5.8, sill: .8, w: 1.25, h: 2.1 }, { wall: 'n', at: -2.5, sill: .8, w: 1.25, h: 2.1 }]),
   room('kitchen', 'Kitchen', 'ground', [-20.6, G, 0, -11.6, 3.4, 6], true, 'stone', [1, .4, .24], [
-    { at: [-16.1, 2.4, 3.1], kind: 'gasolier', power: 34 }, { at: [-17, .62, .72], kind: 'fire', power: 16 }, { at: [-12.1, 2, 4], kind: 'sconce', power: 16, dir: 'w' }],
+    { at: [-16.1, 2.4, 3.1], kind: 'gasolier', power: 34 }, { at: [-17, .46, .66], kind: 'fire', power: 16 }, { at: [-12.1, 2, 4], kind: 'sconce', power: 16, dir: 'w' }],
     [{ wall: 'w', at: 1.9, sill: 1.25, w: 1.1, h: 1.45 }, { wall: 'w', at: 4.1, sill: 1.25, w: 1.1, h: 1.45 }]),
   room('trophy', 'Trophy Room', 'ground', [14.3, G, 0, 21.3, 3.6, 6], true, 'wood', [.6, .75, .16], [
     { at: [16, 2.05, .22], kind: 'sconce', power: 20, dir: 's' }, { at: [19.6, 2.05, 5.78], kind: 'sconce', power: 20, dir: 'n' }],
     [{ wall: 'e', at: 1.7, sill: .85, w: 1.2, h: 2 }, { wall: 'e', at: 4.5, sill: .85, w: 1.2, h: 2 }]),
   room('conservatory', 'Conservatory', 'ground', [-14.3, G, 6.3, -.3, 4.7, 15.3], true, 'stone', [.9, .3, .2], [
-    { at: [-1, 2.2, 6.55], kind: 'bulkhead', power: 18, dir: 's' }, { at: [-9.6, 2.2, 6.55], kind: 'bulkhead', power: 18, dir: 's' }]),
+    { at: [-1, 2.2, 6.47], kind: 'bulkhead', power: 18, dir: 's' }, { at: [-9.6, 2.35, 6.47], kind: 'bulkhead', power: 18, dir: 's' }]),
   room('landing', 'Upper Landing', 'upper', [2, U, -3.3, 12, U + 3.2, -.3], true, 'carpet', [1.2, .5, .24], [
     { at: [5.7, U + 2, -3.08], kind: 'sconce', power: 18, dir: 's' }, { at: [10.9, U + 2, -3.08], kind: 'sconce', power: 18, dir: 's' }],
     [{ wall: 'n', at: 4.4, sill: .9, w: 1, h: 1.9 }, { wall: 'n', at: 8.3, sill: .9, w: 1, h: 1.9 }]),
   room('library', 'Library', 'upper', [12.3, U, -8.9, 22.3, U + 5.2, -1.9], true, 'wood', [.8, .8, .17], [
-    { at: [17.3, U + 3.4, -5.4], kind: 'gasolier', power: 60 }, { at: [14.6, U + 1.18, -7.05], kind: 'table', power: 16 }],
+    { at: [17.3, U + 3.4, -5.4], kind: 'gasolier', power: 60 }, { at: [15.48, U + 1.045, -6.95], kind: 'table', power: 16 }],
     [{ wall: 'n', at: 15, sill: .9, w: 1.2, h: 1.6 }, { wall: 'n', at: 19.4, sill: .9, w: 1.2, h: 1.6 }, { wall: 'n', at: 15, sill: 3.1, w: 1.2, h: 1.6 }, { wall: 'n', at: 19.4, sill: 3.1, w: 1.2, h: 1.6 }]),
-  room('tobias', "Tobias's Room", 'upper', [-3.3, U, -5.3, 1.7, U + 3, -.3], true, 'wood', [.4, .85, .12], [{ at: [1.28, U + 1.05, -4.95], kind: 'table', power: 16 }], [{ wall: 'w', at: -2.8, sill: .9, w: 1.1, h: 1.6 }]),
+  room('tobias', "Tobias's Room", 'upper', [-3.3, U, -5.3, 1.7, U + 3, -.3], true, 'wood', [.4, .85, .12], [{ at: [1.12, U + .79, -5.06], kind: 'table', power: 13 }], [{ wall: 'w', at: -2.8, sill: .9, w: 1.1, h: 1.6 }]),
   room('hiddenstair', 'Hidden stair', null, [12.6, G, -1.6, 21.3, 6.5, -.3], false, 'stone', [.8, .4, .24], [{ at: [16.6, 4.4, -1.42], kind: 'bulkhead', power: 14, dir: 's' }]),
   room('cellarstair', 'Cellar stair', null, [-19.6, B, -1.6, -12.2, 2.4, -.3], false, 'stone', [1.1, .35, .3], [{ at: [-16, .6, -1.42], kind: 'bulkhead', power: 16, dir: 's' }]),
-  room('cellar', 'Cellar Passage', 'basement', [-20.6, B, -4.4, 1.4, B + 2.5, -1.9], true, 'water', [1.8, .3, .4], [
+  room('cellar', 'Cellar Passage', 'basement', [-20.6, B, -4.4, 1.4, B + 2.8, -1.9], true, 'water', [1.8, .3, .4], [
     { at: [-17.5, B + 1.95, -4.22], kind: 'bulkhead', power: 11, dir: 's' }, { at: [-8.5, B + 1.95, -4.22], kind: 'bulkhead', power: 11, dir: 's' }, { at: [-.4, B + 1.95, -4.22], kind: 'bulkhead', power: 11, dir: 's' }]),
   room('boiler', 'Boiler Room', 'basement', [-19, B, -12.7, -9, B + 4.2, -4.7], true, 'stone', [1.6, .4, .32], [
-    { at: [-14, B + 1.02, -8.62], kind: 'fire', power: 85 }, { at: [-18.78, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'e' }, { at: [-9.22, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'w' }]),
+    { at: [-14, B + 1.02, -8.62], kind: 'fire', power: 85 }, { at: [-18.82, B + 2.1, -8], kind: 'bulkhead', power: 14, dir: 'e' }, { at: [-9.18, B + 2.1, -8.6], kind: 'bulkhead', power: 14, dir: 'w' }]),
   room('theatre', 'Operating Theatre', 'basement', [-7.5, B, -13.7, 1.5, B + 3.4, -4.7], true, 'tile', [1.5, .25, .32], [
-    { at: [-7.28, B + 2.1, -7], kind: 'bulkhead', power: 13, dir: 'e' }, { at: [1.28, B + 2.1, -11.4], kind: 'bulkhead', power: 13, dir: 'w' }, { at: [-2.82, B + 2.02, -9.7], kind: 'xray', power: 26 }]),
+    { at: [-7.32, B + 2.1, -7.6], kind: 'bulkhead', power: 13, dir: 'e' }, { at: [1.32, B + 2.1, -11.4], kind: 'bulkhead', power: 13, dir: 'w' }, { at: [-2.82, B + 2.02, -9.7], kind: 'xray', power: 26 }]),
   room('barstair', 'Barred stair', null, [1.7, B, -3.9, 9.1, 2.4, -2.6], false, 'stone', [1.1, .35, .3], [{ at: [6, .4, -3.72], kind: 'bulkhead', power: 16, dir: 's' }]),
   room('barlobby', 'Barred lobby', null, [9.4, G, -3.9, 11, 2.4, -.3], false, 'stone', [.6, .4, .24]),
   room('lift', 'Lift shaft', null, [1.25, W, 0, 5.35, -.05, 2.85], false, 'iron', [1.4, .3, .32]),
   room('well', 'The Well', null, [-8.15, W, 3, 13.85, W + 9, 25], true, 'water', [4.2, .3, .5], [
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z): Lamp => ({ at: [2.85 + x * 9.2, W + 2.4, 14 + z * 5.1], kind: 'pipe', power: 60 })))]),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z): Lamp => ({ at: [2.85 + x * 9.2, W + 2.4, 14 + z * 5.1], kind: 'pipe', power: 60 }))), ...[90, 150, 270].map((d): Lamp => ({ at: wellAt(d, 10, 2.365), kind: 'post', power: 24 }))]),
 ];
 export const ROOM = Object.fromEntries(ROOMS.map((r) => [r.id, r])) as Record<RoomId, Room>;
 export const ROOM_INDEX = Object.fromEntries(ROOMS.map((r, i) => [r.id, i])) as Record<RoomId, number>;
@@ -115,28 +115,28 @@ export const DOORS: Door[] = [
 /** Everything that can be picked up. Counts follow the ammunition budget of the GDD, room by room. */
 export interface Pickup { id: string; item: ItemId; n: number; room: RoomId; at: Vec3; turn?: number; after?: Flag }
 export const PICKUPS: Pickup[] = [
-  { id: 'lodge_lead', item: 'lead', n: 4, room: 'lodge', at: [16.95, .79, 6.95], turn: .4 },
-  { id: 'lodge_salts', item: 'salts', n: 1, room: 'lodge', at: [16.35, 1.52, 6.66] },
-  { id: 'lodge_bandage', item: 'bandage', n: 1, room: 'lodge', at: [17.75, .5, 7.6], turn: .7 },
-  { id: 'dining_lead', item: 'lead', n: 4, room: 'dining', at: [-9.6, .97, 5.62], turn: -.3 },
-  { id: 'dining_bandage', item: 'bandage', n: 1, room: 'dining', at: [-8.7, .97, 5.66], turn: .2 },
-  { id: 'kitchen_salts', item: 'salts', n: 1, room: 'kitchen', at: [-20.25, 1.42, 5.2] },
+  { id: 'lodge_lead', item: 'lead', n: 4, room: 'lodge', at: [16.38, .77, 7.06], turn: .4 },
+  { id: 'lodge_salts', item: 'salts', n: 1, room: 'lodge', at: [16.47, 1.62, 6.7] },
+  { id: 'lodge_bandage', item: 'bandage', n: 1, room: 'lodge', at: [18.04, .5, 7.35], turn: .7 },
+  { id: 'dining_lead', item: 'lead', n: 4, room: 'dining', at: [-9.3, .94, 5.52], turn: -.3 },
+  { id: 'dining_bandage', item: 'bandage', n: 1, room: 'dining', at: [-8.85, .94, 5.5], turn: .2 },
+  { id: 'kitchen_salts', item: 'salts', n: 1, room: 'kitchen', at: [-18.9, .76, 2.62] },
   { id: 'landing_lead', item: 'lead', n: 4, room: 'landing', at: [2.62, U + .02, -2.35], turn: 1.2 },
-  { id: 'landing_bandage', item: 'bandage', n: 1, room: 'landing', at: [9.95, U + .79, -3.02], turn: .4 },
-  { id: 'library_steel', item: 'steel', n: 4, room: 'library', at: [15.35, U + .79, -6.55], turn: .8 },
-  { id: 'library_tonic', item: 'tonic', n: 1, room: 'library', at: [21.4, U + 2.93, -4.1] },
-  { id: 'trophy_shells', item: 'buckshot', n: 4, room: 'trophy', at: [15.35, .47, 5.35], turn: .5 },
-  { id: 'cons_lead', item: 'lead', n: 4, room: 'conservatory', at: [-10.55, .93, 6.72], turn: .2 },
-  { id: 'cons_salts', item: 'salts', n: 1, room: 'conservatory', at: [-1.05, .52, 14.6] },
-  { id: 'eel_key', item: 'eel_key', n: 1, room: 'conservatory', at: [-7.05, .3, 11.75], turn: .9 },
-  { id: 'tobias_shells', item: 'phosphor', n: 2, room: 'tobias', at: [1.0, U + .73, -4.45], turn: .3 },
-  { id: 'tobias_loops', item: 'shell_loops', n: 1, room: 'tobias', at: [-2.62, U + .5, -.95], turn: .5 },
-  { id: 'cellar_lead', item: 'lead', n: 4, room: 'cellar', at: [-11.2, B + .67, -2.2], turn: .4 },
-  { id: 'cellar_bandage', item: 'bandage', n: 1, room: 'cellar', at: [-5.9, B + .67, -4.12], turn: -.5 },
-  { id: 'boiler_steel', item: 'steel', n: 4, room: 'boiler', at: [-9.55, B + .92, -5.5], turn: .2 },
-  { id: 'boiler_shells', item: 'buckshot', n: 2, room: 'boiler', at: [-9.6, B + .92, -6.15], turn: -.3 },
-  { id: 'boiler_salts', item: 'salts', n: 1, room: 'boiler', at: [-18.7, B + 1.22, -11.4] },
-  { id: 'boiler_tonic', item: 'tonic', n: 1, room: 'boiler', at: [-9.5, B + .92, -6.9] },
+  { id: 'landing_bandage', item: 'bandage', n: 1, room: 'landing', at: [10.28, U + .92, -2.98], turn: .4 },
+  { id: 'library_steel', item: 'steel', n: 4, room: 'library', at: [14.5, U + .77, -6.62], turn: .8 },
+  { id: 'library_tonic', item: 'tonic', n: 1, room: 'library', at: [22.12, U + 3.8, -3.55] },
+  { id: 'trophy_shells', item: 'buckshot', n: 4, room: 'trophy', at: [15.35, .43, 5.4], turn: .5 },
+  { id: 'cons_lead', item: 'lead', n: 4, room: 'conservatory', at: [-10.35, .9, 6.86], turn: .2 },
+  { id: 'cons_salts', item: 'salts', n: 1, room: 'conservatory', at: [-1.1, .48, 14.5] },
+  { id: 'eel_key', item: 'eel_key', n: 1, room: 'conservatory', at: [-7, .62, 12.36], turn: .9 },
+  { id: 'tobias_shells', item: 'phosphor', n: 2, room: 'tobias', at: [1.27, U + .5, -3.86], turn: .3 },
+  { id: 'tobias_loops', item: 'shell_loops', n: 1, room: 'tobias', at: [-2.9, U + .92, -.6], turn: .5 },
+  { id: 'cellar_lead', item: 'lead', n: 4, room: 'cellar', at: [-11.2, B + .56, -2.3], turn: .4 },
+  { id: 'cellar_bandage', item: 'bandage', n: 1, room: 'cellar', at: [-5.9, B + .56, -4.0], turn: -.5 },
+  { id: 'boiler_steel', item: 'steel', n: 4, room: 'boiler', at: [-9.42, B + .89, -5.98], turn: .2 },
+  { id: 'boiler_shells', item: 'buckshot', n: 2, room: 'boiler', at: [-9.42, B + .89, -6.32], turn: -.3 },
+  { id: 'boiler_salts', item: 'salts', n: 1, room: 'boiler', at: [-18.66, B + 1.38, -11.42] },
+  { id: 'boiler_tonic', item: 'tonic', n: 1, room: 'boiler', at: [-9.5, B + .89, -6.62] },
   // GDD: The Well holds 24 rounds (8 steel-core), 12 shells (4 phosphor), 1 salts, 1 bandage
   ...([['lead', 8, -58], ['lead', 8, 62], ['steel', 8, 158], ['buckshot', 4, -28], ['buckshot', 4, 118], ['phosphor', 4, -118], ['salts', 1, 30], ['bandage', 1, -150]] as [ItemId, number, number][])
     .map(([item, n, deg], i): Pickup => ({ id: `well_${i}`, item, n, room: 'well', at: wellAt(deg, 10.25, .52), turn: i * .7 })),
@@ -180,15 +180,14 @@ export const SPOTS = {
   hatch: { room: 'kitchen', at: [-17, .5, 5.6] as Vec3 },
   saltLine: { room: 'hall', at: [.03, 1.42, 6.75] as Vec3 },
   watch: { room: 'landing', at: [3.18, U + .33, -2.36] as Vec3 },
-  almanac: { room: 'library', at: [14.95, U + .785, -6.95] as Vec3 },
+  almanac: { room: 'library', at: [14.96, U + .8, -6.86] as Vec3 },
   globe: { room: 'library', at: [18.6, U, -5.6] as Vec3 },
   grip: { room: 'trophy', at: [17.55, 1.4, 5.43] as Vec3 },
   manifold: { room: 'conservatory', at: [-6.7, 1.15, 6.4] as Vec3 },
-  notes: { room: 'conservatory', at: [-9.95, .925, 6.72] as Vec3 },
+  notes: { room: 'conservatory', at: [-9.72, .885, 6.62] as Vec3 },
   flower: { room: 'conservatory', at: [-11.7, .42, 13.2] as Vec3 },
   /** Where cylinder 2 is taken once the petals are open: held out towards the path. */
   flowerMouth: { room: 'conservatory', at: [-11.35, 1.42, 13.2] as Vec3 },
-  pond: { room: 'conservatory', at: [-7.3, 0, 10.9] as Vec3 },
   boiler: { room: 'boiler', at: [-14, B, -9.3] as Vec3 },
   feed: { room: 'boiler', at: [-12.05, B + .85, -8.95] as Vec3 },
   cellRack: { room: 'boiler', at: [-15.36, B + 1.0, -9] as Vec3 },

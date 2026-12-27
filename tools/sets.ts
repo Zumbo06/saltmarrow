@@ -26,7 +26,7 @@ export function island(door: { x: number; w: number; h: number }): { node: strin
 }
 export const has = (name: string) => pieces.has(name), piece = (name: string) => pieces.get(name)!;
 
-const io = () => new NodeIO().setLogger(new Logger(Logger.Verbosity.ERROR)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+export const io = () => new NodeIO().setLogger(new Logger(Logger.Verbosity.ERROR)).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 /** Call once before any room is built. */
 export async function loadSets() {
   if (pieces.size || manor) return; await MeshoptDecoder.ready;
@@ -34,7 +34,7 @@ export async function loadSets() {
   const f = resolve(ROOT, `Assets/${MANOR.file}.glb`); if (existsSync(f)) { const d = await io().read(f); manor = d.getRoot().listNodes().filter((n) => n.getMesh()).flatMap((n) => n.getMesh()!.listPrimitives().map((p) => { const W = n.getWorldMatrix(), P = floats(p, 'POSITION', 3), N = floats(p, 'NORMAL', 3); place(P, N, W); return { node: n.getName(), material: p.getMaterial()!.getName(), P, N, UV: floats(p, 'TEXCOORD_0', 2), I: Uint32Array.from(p.getIndices()!.getArray()!) }; })); }
 }
 type Prim = ReturnType<NonNullable<ReturnType<Node['getMesh']>>['listPrimitives']>[number];
-function floats(p: Prim, name: string, k: number) { const a = p.getAttribute(name), n = p.getAttribute('POSITION')!.getCount(), o = new Float32Array(n * k), e = [0, 0, 0, 0]; if (a) for (let i = 0; i < n; i++) { a.getElement(i, e); for (let c = 0; c < k; c++) o[i * k + c] = e[c]; } return o; }
+export function floats(p: Prim, name: string, k: number) { const a = p.getAttribute(name), n = p.getAttribute('POSITION')!.getCount(), o = new Float32Array(n * k), e = [0, 0, 0, 0]; if (a) for (let i = 0; i < n; i++) { a.getElement(i, e); for (let c = 0; c < k; c++) o[i * k + c] = e[c]; } return o; }
 /** Moves points and directions. Scale is even in every model (quantised files carry one per node), so directions only need unit length. */
 export function place(P: Float32Array, N: Float32Array, m: M4) { for (let i = 0; i < P.length; i += 3) { const [x, y, z] = [P[i], P[i + 1], P[i + 2]], [a, b, c] = [N[i], N[i + 1], N[i + 2]], n = [0, 0, 0]; for (let k = 0; k < 3; k++) { P[i + k] = m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]; n[k] = m[k] * a + m[4 + k] * b + m[8 + k] * c; } const l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) N[i + k] = n[k] / l; } }
 
