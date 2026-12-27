@@ -13,6 +13,11 @@ export class Body {
     this.model = model; this.root = copy(model); this.pose = new Poser(this.root, model.clips); this.root.traverse((o) => { if ((o as THREE.Bone).isBone) this.bones.set(o.name, o); });
     this.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const n = m.name + ' ' + (m.parent?.name ?? ''), off = /loose-(\w+)/.exec(n); if (off) { this.loose.set(off[1], m); return; } (n.includes('_low') ? this.low : this.high).push(m); }); this.near(true); this.feet = Object.entries(feet).map(([n, r]) => [this.bone(n), r]);
   }
+  /** Leaves only the meshes with (or without) this in their name; the others never show again. */
+  keep(rx: RegExp, yes = true) { for (const l of ['high', 'low'] as const) this[l] = this[l].filter((o) => { if (rx.test(o.name + ' ' + o.parent?.name) === yes) return true; o.visible = false; return false; }); }
+  /** Makes a part of the model something that can come off. */
+  loosen(name: string) { const at = (o: THREE.Object3D) => (o.name + ' ' + o.parent?.name).includes(name); for (const o of this.low) if (at(o)) o.visible = false; const m = this.high.find(at); this.low = this.low.filter((o) => !at(o)); this.high = this.high.filter((o) => !at(o)); if (m) { m.visible = true; this.loose.set(name, m as THREE.SkinnedMesh); } }
+  /** Limbs that bullets pass by. */ ignore: ((region: string, bone: string) => boolean) | null = null;
   bone(n: string) { const b = this.bones.get(n); if (!b) throw new Error(`${this.model.name} has no bone ${n}`); return b; }
   has(n: string) { return this.bones.has(n); }
   at(n: string, out: THREE.Vector3) { return out.setFromMatrixPosition(this.bone(n).matrixWorld); }
@@ -30,7 +35,7 @@ export class Body {
   /** The first limb on a line. `from` and `dir` are in the world, and the limbs stand where the last pose put them. */
   hit(from: THREE.Vector3, dir: THREE.Vector3, max: number, reach = 1.7): Hit | null {
     const mid = this.at(this.centre, _c), along = _d.copy(mid).sub(from).dot(dir); if (along < -reach || along > max + reach || _d.copy(from).addScaledVector(dir, along).distanceTo(mid) > reach) return null; let best: Hit | null = null;
-    for (const l of this.model.limbs) { const m = _m.copy(this.bone(l.bone).matrixWorld).invert(), h = l.bvh.raycastFirst(_ray.set(_a.copy(from).applyMatrix4(m), _b.copy(dir).transformDirection(m)), THREE.DoubleSide, 0, best?.t ?? max); if (h && h.distance < (best?.t ?? max)) best = { t: h.distance, region: l.region, bone: l.bone }; }
+    for (const l of this.model.limbs) { if (this.ignore?.(l.region, l.bone)) continue; const m = _m.copy(this.bone(l.bone).matrixWorld).invert(), h = l.bvh.raycastFirst(_ray.set(_a.copy(from).applyMatrix4(m), _b.copy(dir).transformDirection(m)), THREE.DoubleSide, 0, best?.t ?? max); if (h && h.distance < (best?.t ?? max)) best = { t: h.distance, region: l.region, bone: l.bone }; }
     return best;
   }
   /** Bone in the middle of the body. */ centre = 'pelvis';

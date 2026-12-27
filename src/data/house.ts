@@ -150,7 +150,13 @@ export const LIFT = { at: [2.85, 0, 1.3] as Vec3, depth: 18 };
 /** Where the player starts, at the seaward end of the causeway. */
 export const START = { at: [5.75, -7.36, 58] as Vec3, yaw: -.03 };
 /** Point on the ring of the Well. 0 degrees is the lift (north), angles grow towards the west. */
-export const WELL = { centre: [2.85, W, 14] as Vec3, inner: 7, outer: 11, pillars: [60, 180, 300], pillarRadius: 9.1, valves: [32, 108, 212, 288], wheel: 225 }; // GDD: 22 m across, 4 m walkway, three pillars, four valves
+export const WELL = { centre: [2.85, W, 14] as Vec3, inner: 7, outer: 11, pillars: [60, 180, 300], pillarRadius: 9.1, valves: [32, 108, 212, 288], wheel: 225, /** what the Household hangs from */ anchors: [30, 90, 150, 210, 270, 330], anchorRadius: 6.3, engine: 258 }; // GDD: 22 m across, 4 m walkway, three pillars, four valves
+/** The grating in the walkway in front of the lift: metres from the middle of the shaft, and half its opening. */
+export const GRATE = { r: 8.9, half: 1.17 };
+/** GDD: one pale shape that takes nine seconds to pass under a grating. Metres long and thick, and how deep its middle lies. */
+export const DEEP = { long: 28, thick: 1.2, deep: 2.6, seconds: 9 };
+/** How far the water stands below the walkway. */
+export const WATER = 1.25;
 export function wellAt(deg: number, r: number, y = 0): Vec3 { const a = deg * Math.PI / 180; return [2.85 - Math.sin(a) * r, W + y, 14 - Math.cos(a) * r]; }
 
 export type EnemyKind = 'footman' | 'hound' | 'groom';
@@ -233,7 +239,11 @@ export const CLAMPS = [{ x: -.26, z: .12, holds: 'cylinder 3' }, { x: .06, z: .1
 export const CLAMP_ANSWER = 0;
 export const VOICE_ORDER: ItemId[] = ['cylinder1', 'cylinder3', 'cylinder2'];
 
-export type Clue = 'service' | 'chairs' | 'almanac' | 'watch' | 'salt_line' | 'gardener';
+/** GDD: the sea carvings upstairs. Each looks like something ordinary; all are the same shape from a different side. */
+export const CARVED: { side: 'fern' | 'shell' | 'whale' | 'wave'; room: 'landing' | 'library' | 'tobias'; wall: 'n' | 's' | 'e' | 'w'; at: number; /** above the floor */ y: number; w: number; h: number }[] = [
+  { side: 'wave', room: 'landing', wall: 'n', at: 10, y: 1.82, w: 1.16, h: .8 }, { side: 'shell', room: 'tobias', wall: 'n', at: -1.45, y: 1.85, w: .92, h: .92 }, { side: 'whale', room: 'library', wall: 'n', at: 17.2, y: 3.58, w: 1.4, h: .9 }, { side: 'fern', room: 'library', wall: 'w', at: -5.3, y: 3.7, w: .8, h: 1.15 },
+];
+export type Clue = 'carvings' | 'service' | 'chairs' | 'almanac' | 'watch' | 'salt_line' | 'gardener';
 export const CLUES: { id: Clue; room: RoomId }[] = [{ id: 'service', room: 'dining' }, { id: 'chairs', room: 'dining' }, { id: 'almanac', room: 'library' }, { id: 'watch', room: 'landing' }, { id: 'salt_line', room: 'hall' }, { id: 'gardener', room: 'conservatory' }];
 export interface Puzzle { id: string; room: RoomId; items: ItemId[]; flags: Flag[]; clues: Clue[]; gives: ItemId[]; sets: Flag[]; optional?: true }
 export const PUZZLES: Puzzle[] = [

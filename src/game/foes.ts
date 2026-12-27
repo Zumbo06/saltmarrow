@@ -20,11 +20,16 @@ export class Foes {
   g: Game; list: Creature[] = []; debris: Debris; stall: Stall; /** who has hold of Ines */ grip: Creature | null = null; /** off for tests that only walk through the puzzles */ on = true; hole = new THREE.MeshBasicMaterial({ color: 0x090303, side: THREE.DoubleSide });
   private waiting: Spawn[] = []; private models = new Map<string, ActorModel | null>(); private called = new Set<string>(); private age = 0; private depth = new Map<RoomId, number>(); private at: RoomId | null = null;
   constructor(g: Game) {
-    this.g = g; this.debris = new Debris(g); this.stall = new Stall(g); g.guns.targets = (from, dir, max) => this.list.map((c) => c.target(from, dir, max)).filter((h): h is Struck => !!h).sort((a, b) => a.t - b.t);
+    this.g = g; this.debris = new Debris(g); this.stall = new Stall(g); g.guns.targets = (from, dir, max) => [...this.list.map((c) => c.target(from, dir, max)), ...this.also.map((f) => f(from, dir, max))].filter((h): h is Struck => !!h).sort((a, b) => a.t - b.t);
     g.onWake = (id) => { if (id === 'boiler_half') { this.called.add('r1'); return; } const c = this.list.find((x) => x.id === id); if (c) { if (!c.dead) c.wake(); } else this.called.add(id); };
     g.onNoise = (at, metres) => this.noise(at, metres); g.onShove = () => { const p = g.player, dir = p.aimDir(new THREE.Vector3()).setY(0).normalize(); for (const c of this.list) { if (c.dead || c !== this.grip && (c.away > 1.5 || (c.at.x - p.feet.x) * dir.x + (c.at.z - p.feet.z) * dir.z < c.away * .4)) continue; c.shoved(dir); } };
     g.onFire = (at) => { for (const c of this.list) if (!c.dead && Math.abs(c.at.y - at.y) < 2) { const d = Math.hypot(c.at.x - at.x, c.at.z - at.z); if (d < .9) c.burning = Math.max(c.burning, 2); else if (d < 4 && c.kind === 'hound') { c.slip.set(c.at.x - at.x, 0, c.at.z - at.z).normalize().multiplyScalar(6); if (!c.act) c.do('yelp'); } } };
   }
+  /** More things that can be shot. */ also: ((from: THREE.Vector3, dir: THREE.Vector3, max: number) => Struck | null)[] = [];
+  private make(w: Spawn, m: ActorModel) { const c = w.kind === 'footman' ? new Footman(this, w, m) : w.kind === 'hound' ? new Hound(this, w, m) : new Groom(this, w, m); this.list.push(c); return c; }
+  /** Asks for a model that will be needed soon. */ call(name: string) { this.fetch(name); return !!this.models.get(name); }
+  /** Steps in at once and in full view: the two guests that pull free of the Household. */
+  bring(w: Spawn) { const m = this.models.get(this.name(w)); if (!m) return null; const c = this.make(w, m); c.stand(); c.notice(); c.feel('hunting'); return c; }
   private name(s: Spawn) { return s.model ?? s.kind; }
   private fetch(name: string) { if (this.models.has(name)) return; this.models.set(name, null); void loadActor(name, this.g.p.house.shared.reflections).then((m) => this.models.set(name, m)); }
   /** Everybody, now: for the tests, which never wait. */
@@ -36,7 +41,7 @@ export class Foes {
     const g = this.g, s = g.state; if (this.at !== g.room) { this.at = g.room; this.depth = new Map([[g.room, 0]]); const q: RoomId[] = [g.room]; for (const r of q) { const n = this.depth.get(r)! + 1; for (const d of DOORS) if (d.rooms.includes(r)) for (const o of d.rooms) if (!this.depth.has(o)) { this.depth.set(o, n); q.push(o); } } }
     for (let i = this.waiting.length - 1; i >= 0; i--) {
       const w = this.waiting[i], lies = s.dead[w.id], called = this.called.has(w.id); if ((this.depth.get(w.room) ?? 9) > 2) continue; const early = w.habit === 'mounted' || w.habit === 'fold'; if (!lies && !called && w.when && !s.is(w.when) && !early) continue; const m = this.models.get(this.name(w)); if (!m) { this.fetch(this.name(w)); continue; }
-      if (this.age > 1.5 && !early && this.sees(w)) continue; /* nothing appears in view */ this.waiting.splice(i, 1); const c = w.kind === 'footman' ? new Footman(this, w, m) : w.kind === 'hound' ? new Hound(this, w, m) : new Groom(this, w, m); this.list.push(c);
+      if (this.age > 1.5 && !early && this.sees(w)) continue; /* nothing appears in view */ this.waiting.splice(i, 1); const c = this.make(w, m);
       if (lies) { c.at.set(lies[0], lies[1], lies[2]); c.yaw = lies[3]; c.room = g.p.house.roomAt(_a.copy(c.at).setY(c.at.y + .5), w.room); g.actors.enter(c.lit, c.room); c.rest(); continue; }
       if (w.kind === 'groom' && s.is('groom_out') && !called) { c.at.set(STALL.at[0], STALL.at[1], STALL.at[2] + 2.3); c.last.copy(c.at); c.feel('searching'); } if (w.habit !== 'mounted' && w.habit !== 'fold') c.stand(); if (w.id === 'r1' && called) { const door = g.doors.get('cellar_boiler'); if (door.target < .5) { g.doors.set('cellar_boiler', true, c.at); g.onSound('door_iron', door.handle, .8); } c.last.set(-13.4, c.at.y, -8.4); c.feel('suspicious'); c.since = 2; } else if (called) c.wake();
     }

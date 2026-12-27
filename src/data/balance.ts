@@ -33,7 +33,7 @@ export const REGIONS: Record<EnemyKind | 'household', Record<RegionId, Region>> 
   footman: { head: { k: 2.8 }, governor: { k: 0, weak: true }, body: { k: 1 }, forearm: { k: 1, brass: true }, arm: { k: .5 }, legL: { k: .5 }, legR: { k: .5 } },
   hound: { plate: { k: 1, brass: true }, jaws: { k: 2 }, lung: { k: 2, weak: true }, body: { k: 1 }, foreleg: { k: 1, brass: true }, hind: { k: .5 } },
   groom: { man: { k: 2 }, horse: { k: 1 }, spine: { k: 1, brass: true, weak: true }, canister: { k: 1, brass: true }, armL: { k: .5 }, armR: { k: .5 }, hands: { k: .5 }, body: { k: 1 } },
-  household: { governor: { k: 1, brass: true }, arm: { k: .5 }, flesh: { k: 1 }, orrin: { k: 0 } },
+  household: { governor: { k: 1, brass: true, weak: true }, arm: { k: .5 }, flesh: { k: 1 }, orrin: { k: 0 }, iron: { k: 0, brass: true } },
 };
 /** Damage of one projectile, before distance. The spine of the Groom is only soft after a missed charge. */
 export function damage(kind: EnemyKind | 'household', region: RegionId, ammo: Ammo, exposed = false): number {
@@ -49,6 +49,10 @@ export const ENEMY = {
   hound: { health: 70, speed: 6, limp: 2.5, bite: 12 },
   groom: { health: 520, speed: 2.5, charge: 7, hurtCharge: 5, hit: 45, /* close by, not in the GDD */ stamp: 30, door: 3 },
 } as const;
-export const BOSS = { governor: 75, health: 900, armStop: 110, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, drive: 110, turns: 3, turnSeconds: 4 } as const;
+export const BOSS = {
+  governor: 75, health: 900, armStop: 110, armLimp: 3, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, drive: 110, turns: 3, turnSeconds: 4, /** share of the walkway the arms reach */ sweepTo: 2 / 3,
+  // not in the GDD, which only says that nothing kills from full health
+  sweep: 30, slam: 34, /** pause between two sweeps, shorter with every governor that is gone */ rest: [2.3, 3.6], /** health at which each guest pulls free */ leave: { guest_lisle: 600, guest_ashcombe: 300 }, /** seconds it stays out of the water when nobody drives it back */ stay: 14, sea: 15,
+} as const;
 export const MAX_ACTIVE = 5;
 export const NOISE = { crouch: 0, walk: 5, sprint: 12, shove: 6, provost: 30, huntsman: 40, steam: 24, clicks: 3 } as const; // metres; not in the GDD, tuned here

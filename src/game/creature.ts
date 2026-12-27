@@ -1,6 +1,6 @@
 // What every creature of the house has in common: a body, senses, a way to walk, wounds and a place to fall.
 import * as THREE from 'three/webgpu';
-import { AMMO, damage, HUNTSMAN, PROVOST, REGIONS, type Ammo } from '../data/balance.ts';
+import { AMMO, damage, REGIONS, type Ammo } from '../data/balance.ts';
 import type { EnemyKind, RoomId, Spawn } from '../data/house.ts';
 import type { ActorModel } from '../engine/actor.ts';
 import { Body, type Feet } from '../engine/body.ts';
@@ -11,11 +11,10 @@ import type { DoorView } from './doors.ts';
 import type { Foes } from './foes.ts';
 import type { Game, Sound } from './game.ts';
 import type { Struck } from './guns.ts';
+import { carry, hole, splatter, type Wound } from './wounds.ts';
 
 /** GDD: every enemy moves between five states. */
 export type Mood = 'habit' | 'suspicious' | 'hunting' | 'searching' | 'returning';
-/** One bullet or pellet that found a limb this frame. */
-export interface Wound { region: string; bone: string; ammo: Ammo; dir: THREE.Vector3; at: THREE.Vector3; far: number; harm: number }
 /** What a shot did as a whole: the limb that decides, how many pellets, and whether it was a blast from close by. */
 export interface Blow { region: string; bone: string; ammo: Ammo; dir: THREE.Vector3; n: number; blast: boolean }
 
@@ -23,9 +22,7 @@ export const ease = (r: number, dt: number) => 1 - Math.exp(-r * dt), smooth = (
 /** Up at `a`, held, and back down at `b`, with ramps of `r` seconds. */
 export const pulse = (t: number, a: number, b: number, r: number) => smooth((t - a) / r) * smooth((b - t) / r);
 export const UP = new THREE.Vector3(0, 1, 0);
-const HOLES = 7, HOLE = new THREE.CircleGeometry(.0085, 8);
-/** Distance takes the force out of a shot. Inside the useful range nothing is lost. */
-const carry = (a: Ammo, far: number) => AMMO[a].pellets > 1 || a === 'phosphor' ? far <= HUNTSMAN.range ? 1 : Math.max(.12, 1 - (far - HUNTSMAN.range) / (HUNTSMAN.farRange - HUNTSMAN.range) * .5) : far <= PROVOST.range ? 1 : .6;
+const HOLES = 7;
 
 export abstract class Creature {
   g: Game; foes: Foes; spawn: Spawn; kind: EnemyKind; body: Body; lit: Lit; room: RoomId; at = new THREE.Vector3(); yaw: number; /** how the whole body is tipped over */ lean = new THREE.Quaternion();
@@ -116,11 +113,8 @@ export abstract class Creature {
   /** The body has come to rest: remembers where. */
   protected finish() { this.still = true; this.g.state.dead[this.id] = [this.at.x, this.at.y, this.at.z, this.yaw]; }
   private burn(dt: number) { const b = AMMO.phosphor.burn!; this.burning -= dt; if (this.dead) return; this.health -= b.perSecond * dt; if (Math.random() < dt * 26) { this.body.at(this.body.centre, _a); _a.x += rand(-.2, .2); _a.y += rand(-.3, .5); _a.z += rand(-.2, .2); this.g.effects.puff('fire', _a, UP, 1, .5, 1.3, this.room); } if (this.health <= 0) this.kill(null); }
-  /** What a hit leaves behind: mist, salt, sparks or steam, and a hole that moves with the limb. */
   private splatter(w: Wound, loud: boolean, of: number) {
-    const fx = this.g.effects, back = _b.copy(w.dir).negate(), brass = !!REGIONS[this.kind][w.region].brass, weak = !!REGIONS[this.kind][w.region].weak, k = of > 1 ? 1 : 3; if (brass) { fx.puff('spark', w.at, back, k + 2, .9, 1, this.room); if (weak) fx.puff('steam', w.at, back, 3, .3, .8, this.room); } else if (weak) { fx.puff('steam', w.at, back, k + 3, .35, 1, this.room); fx.puff('spark', w.at, back, k, .9, .8, this.room); } else { const head = w.region === 'head' || w.region === 'man' || w.region === 'horse' || w.region === 'jaws'; fx.puff('mist', w.at, head ? w.dir : back, k + (head ? 4 : 1), .5, head ? 1.3 : .9, this.room); fx.puff(head ? 'mist' : 'dust', w.at, back, k, .6, .8, this.room); fx.puff('salt', w.at, back, k + 1, .8, 1, this.room); }
-    if (loud) this.g.onSound(brass ? 'ring' : weak ? 'whistle_short' : w.region === 'head' || w.region === 'man' || w.region === 'horse' ? 'bone' : /leg|arm|hind|hands/i.test(w.region) ? 'snap' : 'thud', w.at, of > 1 ? .4 : .8);
-    if (brass || weak || this.holes >= HOLES) return; this.holes++; const b = this.body.bone(w.bone), d = new THREE.Mesh(HOLE, this.foes.hole); b.add(d); d.position.copy(w.at).addScaledVector(w.dir, -.004); b.worldToLocal(d.position); d.quaternion.setFromUnitVectors(_f.set(0, 0, 1), back).premultiply(b.getWorldQuaternion(_q).invert());
+    const r = REGIONS[this.kind][w.region]; splatter(this.g, r, w, w.region === 'head' || w.region === 'man' || w.region === 'horse' || w.region === 'jaws', loud, of, this.room); if (r.brass || r.weak || this.holes >= HOLES) return; this.holes++; hole(this.body, w, this.foes.hole);
   }
   /** Which way can a body of this length fall? The wanted one first; null when there is room nowhere. */
   protected space(dir: THREE.Vector3, long: number): THREE.Vector3 | null { const phys = this.g.p.phys, a = Math.atan2(dir.x, dir.z); for (const k of [0, .7, -.7, 1.4, -1.4, 2.3, -2.3, Math.PI]) { const d = new THREE.Vector3(Math.sin(a + k), 0, Math.cos(a + k)); if (phys.cast(_a.copy(this.at).setY(this.at.y + .55), d, long, STATIC | DOOR) || phys.cast(_a.setY(this.at.y + 1.25), d, long * .85, STATIC | DOOR)) continue; const g = phys.cast(_a.copy(this.at).addScaledVector(d, long * .8).setY(this.at.y + .5), _b.set(0, -1, 0), .75, STATIC); if (g && Math.abs(.5 - g.t) < .16) return d; } return null; }

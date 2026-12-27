@@ -1,6 +1,7 @@
 // What no kit brings: salt, chains, loose paper, and the lamps, hung so that their flame is where the light was baked.
 import { Vector3 } from 'three';
 import { Kit, rand, type P3 } from './kit.ts';
+import { pressing, type Side } from './shape.ts';
 import type { Layer } from '../src/data/materials.ts';
 import { WELL, type Lamp } from '../src/data/house.ts';
 
@@ -15,6 +16,13 @@ export const lump = (x: number, y: number) => { const a = Math.floor(x), b = Mat
 const SALT = (): P3 => { const v = rand(.62, .92); return [v, v * .97, v * .92]; };
 /** Loose cube crystals; `at` gives the place of each one. Their light is read `clear` metres out, where no other crystal is in the way. */
 export function crystals(k: Kit, n: number, size: number, at: () => P3, out: P3 = [0, 1, 0], clear = 0) { const far = size * 1.7 + clear + .01; for (let i = 0; i < n; i++) { const [x, y, z] = at(), s = size * rand(.3, 1) ** 1.5; k.from = { p: new Vector3(x + out[0] * far, y + out[1] * far, z + out[2] * far).applyMatrix4(k.m), n: new Vector3(...out).transformDirection(k.m) }; k.box(x, y - s * .35, z, s * rand(.7, 1.3), s * rand(.6, 1.5), s * rand(.7, 1.3), 'salt', { ry: rand(0, 3), rx: rand(-.6, .6), rz: rand(-.6, .6), b: 0, v: true, t: SALT() }); } k.from = null; }
+/** A carved panel in its frame, its middle at the origin and its back against z = 0. All of them are pressings of one shape. */
+export function carving(k: Kit, side: Side, w: number, h: number) {
+  const nu = Math.round(w / .0095), nv = Math.round(h / .0095), H = pressing(side, nu + 1, nv + 1), at = (i: number, j: number) => H[Math.min(nv, Math.max(0, j)) * (nu + 1) + Math.min(nu, Math.max(0, i))], deep = .07, dx = w / nu, dy = h / nv, p = new Vector3(), n = new Vector3(), base = k.P.length / 3;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const z = at(i, j), up = Math.min(1, z * 5), t = Math.max(.12, (.42 + up * .62 + .3 * z) * (1 - Math.max(0, (at(i + 3, j) + at(i - 3, j) + at(i, j + 3) + at(i, j - 3) + at(i + 1, j) + at(i - 1, j) + at(i, j + 1) + at(i, j - 1)) / 8 - z) * 9)); p.set(i * dx - w / 2, j * dy - h / 2, .012 + z * deep); n.set((at(i - 1, j) - at(i + 1, j)) * deep / (2 * dx), (at(i, j - 1) - at(i, j + 1)) * deep / (2 * dy), 1).normalize(); k.vert(p, n, (p.y + 3) * .6, (p.x + 3) * .6, 'boards', { t: [t * (1.02 + .1 * up), t * (.86 + .16 * up), t * (.66 + .2 * up)] }, new Vector3(p.x * .97, p.y * .97, .09)); }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + nu + 1; k.tri(a, a + 1, b + 1); k.tri(a, b + 1, b); }
+  for (const s of [-1, 1]) { k.box(0, s * (h / 2 + .03) - .035, .03, w + .13, .07, .06, 'mahogany', { b: .014, t: [.62, .56, .5] }); k.box(s * (w / 2 + .03), -h / 2, .03, .07, h, .06, 'mahogany', { b: .014, v: true, t: [.62, .56, .5] }); } k.box(0, -h / 2 - .052, .062, .13, .03, .004, 'brass', { b: .001, t: [.8, .7, .5] });
+}
 export function saltHeap(k: Kit, r: number, h: number, n = 14) {
   const q = rand(0, 90), f = (a: number, v: number): P3 => { const rr = v * r * (.72 + .5 * lump(Math.cos(a) * 1.7 + q, Math.sin(a) * 1.7)), x = Math.cos(a) * rr, z = Math.sin(a) * rr; return [x, Math.max(0, h * (1 - v * v) * (.45 + .9 * lump(x / r * 4 + q, z / r * 4)) + .008 * (1 - v)) - .003 * v, z]; };
   k.sheet(Math.round(16 + r * 20), Math.round(5 + r * 8), (u, v) => f(-u * Math.PI * 2, v), r * 4, r, 'salt', { t: [.74, .72, .68] }); crystals(k, Math.round(n * (1 + r * 3)), .02 + Math.min(.05, r * .1), () => f(rand(0, 6.28), rand(.15, 1.12)), [0, 1, 0], h);

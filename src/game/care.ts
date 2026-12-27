@@ -24,7 +24,7 @@ export class Care {
   }
   update(dt: number) {
     const { input } = this.g.p, p = this.g.player; if (!this.doing && !p.frozen) { if (input.hold('heal')) this.start('salts'); else if (input.tap('heal')) this.start('bandage'); }
-    if (this.doing) { this.t += dt; if (this.t >= HEAL[this.doing].time) this.done(this.doing); } p.canSprint = !this.doing && !this.sewing; p.pace = this.doing ? .85 : 1;
+    if (this.doing) { this.t += dt; if (this.t >= HEAL[this.doing].time) this.done(this.doing); } p.canSprint = !this.doing && !this.sewing; p.pace = (this.doing ? .85 : 1) * this.g.wade;
     if (this.due > 0) { const n = Math.min(this.due, HEAL.bandage.amount / HEAL.bandage.over * dt); this.due -= n; p.health = Math.min(PLAYER.health, p.health + n); }
     const open = this.g.state.is('case_used') || this.sewing > 0 ? 1.9 : 0; this.door.rotation.y += (-open - this.door.rotation.y) * Math.min(1, dt * 5);
   }
