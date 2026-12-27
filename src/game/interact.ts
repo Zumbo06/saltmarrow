@@ -9,7 +9,7 @@ export interface Usable {
   /** thing sits inside a solid, so walls right behind or around it do not count as cover */ slack?: number; /** where to stand for it, when the nearest floor is the wrong side */ stand?: THREE.Vector3;
 }
 export class Interact {
-  list = new Map<string, Usable>(); near: Usable | null = null; /** the one being held */ grip: Usable | null = null; /** 0..1, how far the hand is out */ reach = 0; hand = new THREE.Vector3(); private phys: Physics;
+  list = new Map<string, Usable>(); near: Usable | null = null; /** the one being held */ grip: Usable | null = null; /** 0..1, how far the hand is out */ reach = 0; hand = new THREE.Vector3(); onUse: (u: Usable) => void = () => {}; private phys: Physics;
   constructor(p: Physics) { this.phys = p; }
   add(u: Usable) { this.list.set(u.id, u); return u; }
   remove(id: string) { this.list.delete(id); if (this.near?.id === id) this.near = null; if (this.grip?.id === id) this.drop(); }
@@ -25,7 +25,7 @@ export class Interact {
   }
   update(dt: number, eye: THREE.Vector3, yaw: number, pitch: number, room: RoomId, free: boolean, pressed: boolean, down: boolean) {
     this.near = free ? this.grip ?? this.find(eye, yaw, pitch, room) : null; if (this.grip && (!down || !free || this.grip.can && !this.grip.can() || Math.hypot(this.grip.at.x - eye.x, this.grip.at.z - eye.z) > PLAYER.reach + .35)) this.drop();
-    if (pressed && this.near && !this.grip) { const u = this.near; if (u.held) this.grip = u; u.use(); } if (this.grip) this.grip.held!(dt);
+    if (pressed && this.near && !this.grip) { const u = this.near; if (u.held) this.grip = u; this.onUse(u); u.use(); } if (this.grip) this.grip.held!(dt);
     this.reach += ((this.near ? 1 : 0) - this.reach) * (1 - Math.exp(-(this.near ? 9 : 6) * dt)); if (this.near) { if (this.reach < .05) this.hand.copy(this.near.at); else this.hand.lerp(this.near.at, 1 - Math.exp(-12 * dt)); }
   }
 }

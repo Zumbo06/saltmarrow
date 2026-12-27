@@ -11,25 +11,42 @@ export interface ActorModel { name: string; scene: THREE.Object3D; clips: Map<st
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<ActorModel>>(); let list: Promise<Set<string>> | null = null;
 /** Names of the models that have been built from Assets/. */
 export const present = () => list ??= fetch('models/built.txt').then((r) => r.ok ? r.text() : '').then((t) => new Set(t.split(/\s+/).filter(Boolean)));
-/** `lights` replaces the lamp for things that are held right in front of it. */
+interface Source { scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; maps: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture } }
+const files = new Map<string, Promise<Source>>();
+const read = (name: string) => { let f = files.get(name); if (!f) files.set(name, f = (async () => { const url = `models/${name}`, own = (as: string) => loadKTX(`${url}_${as}.ktx2`, { repeat: true, aniso: 8 }), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''); return { scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])), maps: { color, normal, orm } }; })()); return f; };
+/** `lights` replaces the lamp for things that are held right in front of it; both kinds share geometry and textures. */
 export function loadActor(name: string, reflections: THREE.Texture, lights?: THREE.Node): Promise<ActorModel> {
-  let m = cache.get(name); if (!m) cache.set(name, m = (async () => {
-    const url = `models/${name}`, own = (as: string) => loadKTX(`${url}_${as}.ktx2`, { repeat: true, aniso: 8 }), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''), body = new SetMaterial({ color, normal, orm }, reflections, true); body.name = name; if (lights) body.lightsNode = lights as never;
-    const mats = new Map<string, THREE.Material>(); g.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const src = mesh.material as THREE.MeshStandardMaterial, k = src.name; let mat: THREE.Material | undefined = k === name ? body : mats.get(k); if (!mat) { mat = /glow|phosphor/.test(k) ? glowMaterial('always', src.emissive.clone().multiplyScalar(k === 'phosphor' ? .12 : .5), null) : /glass|spectacles/.test(k) ? glassMaterial(reflections) : body; mats.set(k, mat); if (lights && mat instanceof THREE.MeshStandardNodeMaterial) mat.lightsNode = lights as never; } mesh.material = mat; mesh.castShadow = mat === body && !lights; mesh.receiveShadow = mat === body && !lights; mesh.frustumCulled = false; });
-    return { name, scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])) };
+  const key = name + (lights ? ' held' : ''); let m = cache.get(key); if (!m) cache.set(key, m = (async () => {
+    const src = await read(name), scene = clone(src.scene), body = new SetMaterial(src.maps, reflections, true); body.name = name; if (lights) body.lightsNode = lights as never;
+    const mats = new Map<string, THREE.Material>(); scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const from = mesh.material as THREE.MeshStandardMaterial, k = from.name; let mat = mats.get(k); if (!mat) { mat = /glow|phosphor|lamp/.test(k) ? glowMaterial('always', from.emissive.clone().multiplyScalar(k === 'phosphor' ? .12 : .5), null) : /glass|spectacles/.test(k) ? glassMaterial(reflections) : body; mats.set(k, mat); if (lights && mat instanceof THREE.MeshStandardNodeMaterial) mat.lightsNode = lights as never; } mesh.material = mat; mesh.castShadow = mat === body && !lights; mesh.receiveShadow = mat === body && !lights; if ((mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh) mesh.frustumCulled = false; });
+    return { name, scene, clips: src.clips };
   })()); return m;
 }
+/** One named part of a model that holds many, standing at the origin. */
+export function part(m: ActorModel, name: string): THREE.Object3D { const src = m.scene.getObjectByName(name); if (!src) throw new Error(`${m.name} has no ${name}`); const o = new THREE.Object3D(), c = clone(src); c.position.set(0, 0, 0); o.name = name; o.add(c); return o; }
 /** Another body from the same model, with its own bones. */
 export const copy = (m: ActorModel) => clone(m.scene);
 
-/** Poses the parts of a model by hand: any clip at any moment, later ones on top. Used for guns, where time belongs to the game. */
+type Prop = 'position' | 'quaternion'; type Side = 'l' | 'r' | '';
+interface Track { o: THREE.Object3D; prop: Prop; side: Side; at: THREE.Interpolant; zero: number[] }
+/** Poses a model by hand: any clip at any moment, later ones on top. Used where time belongs to the game: guns and hands. */
 export class Poser {
-  private tracks = new Map<string, { o: THREE.Object3D; prop: 'position' | 'quaternion' | 'scale'; at: THREE.Interpolant }[]>(); private rest: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }[] = []; root: THREE.Object3D; private len = new Map<string, number>();
-  constructor(root: THREE.Object3D, clips: Map<string, THREE.AnimationClip>) { this.root = root; root.traverse((o) => { this.rest.push({ o, p: o.position.clone(), q: o.quaternion.clone() }); }); for (const [n, c] of clips) { this.len.set(n, c.duration); this.tracks.set(n, c.tracks.flatMap((t) => { const i = t.name.lastIndexOf('.'), o = root.getObjectByName(t.name.slice(0, i)), prop = t.name.slice(i + 1) as 'position'; return o && (['position', 'quaternion', 'scale'] as string[]).includes(prop) ? [{ o, prop, at: (t as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant() }] : []; })); } }
+  private tracks = new Map<string, Track[]>(); private rest: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion }[] = []; root: THREE.Object3D; private len = new Map<string, number>();
+  constructor(root: THREE.Object3D, clips: Map<string, THREE.AnimationClip>) {
+    this.root = root; root.traverse((o) => { this.rest.push({ o, p: o.position.clone(), q: o.quaternion.clone() }); });
+    for (const [n, c] of clips) { this.len.set(n, c.duration); this.tracks.set(n, c.tracks.flatMap((t): Track[] => { const i = t.name.lastIndexOf('.'), o = root.getObjectByName(t.name.slice(0, i)), prop = t.name.slice(i + 1); if (!o || prop !== 'position' && prop !== 'quaternion') return []; const at = (t as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant(), side = /(_l|L)$/.test(o.name) ? 'l' : /(_r|R)$/.test(o.name) ? 'r' : ''; return [{ o, prop, side, at, zero: Array.from(at.evaluate(0) as unknown as number[]) }]; })); }
+  }
+  has(clip: string) { return this.len.has(clip); }
   length(clip: string) { return this.len.get(clip) ?? 0; }
   /** Back to how the model was built. */
   clear() { for (const r of this.rest) { if (r.o === this.root) continue; r.o.position.copy(r.p); r.o.quaternion.copy(r.q); } }
+  private value(k: Track, clip: string, t: number) { return k.at.evaluate(Math.max(0, Math.min(this.length(clip), t))) as unknown as number[]; }
   /** Sets a clip at `t` seconds. `only` limits it to some parts. */
-  at(clip: string, t: number, only?: RegExp) { const l = this.length(clip); for (const k of this.tracks.get(clip) ?? []) if (!only || only.test(k.o.name)) k.o[k.prop].fromArray(k.at.evaluate(Math.max(0, Math.min(l, t))) as unknown as number[]); }
+  at(clip: string, t: number, only?: RegExp) { for (const k of this.tracks.get(clip) ?? []) if (!only || only.test(k.o.name)) k.o[k.prop].fromArray(this.value(k, clip, t)); }
+  /** Moves the pose `w` of the way towards a clip; one side of the body, or `lr` for both arms and nothing else. */
+  mix(clip: string, t: number, w: number, side?: 'l' | 'r' | 'lr') { if (w <= 0) return; for (const k of this.tracks.get(clip) ?? []) { if (side && (!k.side || !side.includes(k.side))) continue; const v = this.value(k, clip, t); if (k.prop === 'position') k.o.position.lerp(_p.fromArray(v), w); else k.o.quaternion.slerp(_q.fromArray(v), w); } }
+  /** Lays what a clip changes since its first moment on top of the pose. */
+  add(clip: string, t: number) { for (const k of this.tracks.get(clip) ?? []) { const v = this.value(k, clip, t); if (k.prop === 'position') k.o.position.add(_p.fromArray(v)).sub(_p.fromArray(k.zero)); else k.o.quaternion.multiply(_q.fromArray(k.zero).invert()).multiply(_q.fromArray(v)); } }
   node(n: string) { return this.root.getObjectByName(n) ?? this.root; }
 }
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion();

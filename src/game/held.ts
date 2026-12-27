@@ -1,5 +1,4 @@
-// What Ines holds between her chest and the lens: papers, whatever she lifts up to read, the open satchel and the things
-// she treats herself with. One at a time; the game does not stop for any of it.
+// What Ines holds between her chest and the lens: papers, whatever she lifts up to read, and the open satchel. One at a time; the game does not stop for any of it.
 import * as THREE from 'three/webgpu';
 import { lights } from 'three/tsl';
 import type { ItemId, RoomId } from '../data/house.ts';
@@ -10,7 +9,7 @@ import { drawNotes, drawPlan, PAGE, PLAN, Sheet } from './sheets.ts';
 import { ROOM } from '../data/house.ts';
 import { SLOTS } from './state.ts';
 
-export type Holding = 'nothing' | 'plan' | 'notes' | 'paper' | 'satchel' | 'heal';
+export type Holding = 'nothing' | 'plan' | 'notes' | 'paper' | 'satchel';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), ease = (r: number, dt: number) => 1 - Math.exp(-r * dt), smooth = (t: number) => t * t * (3 - 2 * t);
 /** How far from the lens a thing is held, how it is turned, and its size against the real one. */
 const POSE: Record<string, { at: [number, number, number]; r: [number, number, number]; k?: number }> = {
@@ -19,9 +18,9 @@ const POSE: Record<string, { at: [number, number, number]; r: [number, number, n
 const BAG = { k: 1.35, at: [0, -.52, -.35] as const, cell: .108, row: .098 };
 
 export class Held {
-  g: Game; mode: Holding = 'nothing'; /** what comes up once the current thing is down */ next: Holding = 'nothing'; /** 0..1 */ up = 0; /** which cell of the satchel the hand is over */ over = 0; slots: (ItemId | null)[] = Array(SLOTS).fill(null); rig = new THREE.Group(); near = new THREE.SpotLight(0xffd3a0, 1.5, 0, 1.15, .6, 0); material: HouseMaterial; /** what lights things right in front of the lamp */ lights: ReturnType<typeof lights>; private lit: Lit; private sheets: Record<'plan' | 'notes', { sheet: Sheet; o: THREE.Object3D }>; private paper: { key: string; o: THREE.Object3D } | null = null; private wants: string | null = null; private bag = new THREE.Group(); private flap: THREE.Object3D; private inside = new Map<string, THREE.Object3D>(); private belt: THREE.Object3D[] = []; private hx = 0; private hy = 0; private treat: THREE.Object3D | null = null; private open = 0; private pool = new Map<string, THREE.Object3D>(); private reading: { near: THREE.Vector3; shut?: () => void } | null = null;
+  g: Game; mode: Holding = 'nothing'; /** what comes up once the current thing is down */ next: Holding = 'nothing'; /** 0..1 */ up = 0; /** which cell of the satchel the hand is over */ over = 0; slots: (ItemId | null)[] = Array(SLOTS).fill(null); rig = new THREE.Group(); near = new THREE.SpotLight(0xffd3a0, 1.5, 0, 1.15, .6, 0); /** the room's bounce light as it falls on held things: a muzzle flash a hand away would burn them out */ spill = new THREE.PointLight(0xffc489, 0, 6, 1.6); material: HouseMaterial; /** what lights things right in front of the lamp */ lights: ReturnType<typeof lights>; private lit: Lit; private sheets: Record<'plan' | 'notes', { sheet: Sheet; o: THREE.Object3D }>; private paper: { key: string; o: THREE.Object3D } | null = null; private wants: string | null = null; private bag = new THREE.Group(); private flap: THREE.Object3D; private inside = new Map<string, THREE.Object3D>(); private belt: THREE.Object3D[] = []; private hx = 0; private hy = 0; private open = 0; private pool = new Map<string, THREE.Object3D>(); private reading: { near: THREE.Vector3; shut?: () => void } | null = null;
   constructor(g: Game) {
-    this.g = g; this.lights = lights([this.near, g.p.bounce]); const own = this.lights as never; this.material = new HouseMaterial(g.p.house.shared, true); this.material.lightsNode = own; this.rig.name = 'held';
+    this.g = g; this.lights = lights([this.near, this.spill]); const own = this.lights as never; this.material = new HouseMaterial(g.p.house.shared, true); this.material.lightsNode = own; this.rig.name = 'held';
     const page = (size: readonly [number, number], w: number) => { const sheet = new Sheet(size), h = w * size[1] / size[0], geo = new THREE.PlaneGeometry(w, h, 14, 10), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / w * 2, y = p.getY(i) / h * 2; p.setZ(i, (-x * x * .035 + Math.sin(y * 2.2 + x) * .008) * w); } geo.computeVertexNormals(); const m = new ActorMaterial(g.p.house.shared.reflections, { map: sheet.texture, roughness: .9, side: THREE.DoubleSide }); m.name = 'sheet'; m.lightsNode = own; const o = new THREE.Object3D(); o.add(new THREE.Mesh(geo, m)); this.rig.add(o); return { sheet, o }; };
     this.sheets = { plan: page(PLAN, .43), notes: page(PAGE, .27) }; this.bag.scale.setScalar(BAG.k); this.bag.add(this.make('satchel')); this.flap = this.make('satchel_flap'); this.flap.position.set(0, .005, -.085); this.bag.add(this.flap); this.rig.add(this.bag); this.lit = g.actors.add(this.rig, 'hall', 0); this.lit.meshes.length = 0; this.hide();
   }
@@ -38,8 +37,7 @@ export class Held {
   /** Lifts something from the room or the satchel up to the lens. It goes back when she walks away or presses again. */
   read(key: string, near: THREE.Vector3, shut?: () => void) { if (this.reading) this.reading.shut?.(); this.wants = key; this.reading = { near: near.clone(), shut }; this.next = 'paper'; if (this.mode === 'paper' && this.paper?.key !== key) this.up = Math.min(this.up, .01); }
   close() { this.next = 'nothing'; }
-  reset() { this.mode = this.next = 'nothing'; this.up = this.open = 0; this.wants = null; this.reading?.shut?.(); this.reading = null; this.treat = null; this.slots.fill(null); this.hide(); }
-  show(name: string | null) { if (this.treat) this.treat.visible = false; this.treat = name ? this.get(name, 90) : null; if (this.treat) { this.rig.add(this.treat); this.next = 'heal'; } else if (this.next === 'heal') this.next = 'nothing'; }
+  reset() { this.mode = this.next = 'nothing'; this.up = this.open = 0; this.wants = null; this.reading?.shut?.(); this.reading = null; this.slots.fill(null); this.hide(); }
 
   private enter(m: Holding) {
     this.mode = m; this.hide(); const s = this.g.state, f = this.g.player.feet;
@@ -63,7 +61,7 @@ export class Held {
     const g = this.g, i = g.p.input, p = g.player, free = !p.frozen;
     if (free && !g.care.busy) { if (i.pressed('plan')) this.toggle('plan'); if (i.pressed('notes')) this.toggle('notes'); if (i.pressed('satchel')) this.toggle('satchel'); }
     if (this.mode === 'satchel' && this.next === 'satchel') { const [dx, dy] = p.stolen; this.choose(dx, dy); if (i.wheel) this.choose(i.wheel * .2, 0); if (this.still && (i.pressed('use') || i.pressed('fire'))) { const it = this.slots[this.over]; if (it) g.care.fromBag(it); } }
-    if ((p.sprinting || i.pressed('shove')) && this.next !== 'heal') this.next = 'nothing'; if (this.busy && this.mode !== 'satchel' && this.next !== 'heal' && (i.pressed('fire') || i.pressed('sights') || i.pressed('gun1') || i.pressed('gun2') || i.pressed('reload'))) this.next = 'nothing';
+    if (p.sprinting || i.pressed('shove')) this.next = 'nothing'; if (this.busy && this.mode !== 'satchel' && (i.pressed('fire') || i.pressed('sights') || i.pressed('gun1') || i.pressed('gun2') || i.pressed('reload'))) this.next = 'nothing';
     if (this.reading && this.next === 'paper' && Math.hypot(this.reading.near.x - p.feet.x, this.reading.near.z - p.feet.z) > 1.9) this.next = 'nothing';
     // one thing goes down before the next comes up
     const stay = this.next === this.mode && !(this.mode === 'paper' && this.wants !== this.paper?.key); this.up = Math.max(0, Math.min(1, this.up + (stay && this.mode !== 'nothing' ? dt / .32 : -dt / .24))); if (!stay && this.up <= 0) { if (this.mode === 'paper' && (this.next !== 'paper' || this.wants !== this.paper?.key)) { if (this.next !== 'paper') { this.reading?.shut?.(); this.reading = null; } } this.enter(this.next); } p.bag = this.mode === 'satchel' && this.next === 'satchel';
@@ -74,9 +72,9 @@ export class Held {
     if (this.mode === 'satchel') { this.rig.rotation.set(0, p.yaw, 0); this.bag.position.set(BAG.at[0], BAG.at[1] - (1 - e) * .35, BAG.at[2]); this.open += ((this.up > .7 ? 1 : 0) - this.open) * ease(9, dt); this.flap.rotation.x = -2.35 * this.open;
       this.slots.forEach((it, k) => { if (!it) return; for (let j = 0; j < 3; j++) { const o = this.inside.get(k + ':' + j); if (!o) continue; const cx = (k % 4 - 1.5) * BAG.cell, cz = (Math.floor(k / 4) - .5) * BAG.row, on = k === this.over ? 1 : 0, l = (o.userData.lift ?? 0) + (on - (o.userData.lift ?? 0)) * ease(14, dt); o.userData.lift = l; const cyl = it.startsWith('cylinder'), tall = cyl ? .09 : it === 'crank_handle' ? .0 : 0; o.position.set(cx + (j === 1 ? .012 : j === 2 ? -.01 : 0), this.bag.position.y - .135 * BAG.k + tall + j * (it === 'bandage' ? .064 : it === 'salts' ? .05 : .03) + l * .075, BAG.at[2] + cz + (j ? .012 : 0)); o.rotation.set(l * .35, j * .7 + (cyl ? 0 : .3), cyl ? Math.PI / 2 : 0); o.scale.setScalar(it === 'galvanic_cell' ? .8 : 1); } }); for (const o of this.belt) o.visible = this.up > .5; return; }
     this.rig.rotation.set(p.pitch, p.yaw, 0, 'YXZ'); const q = POSE[key]; if (q) { const o = this.mode === 'paper' ? this.paper!.o : this.sheets[this.mode as 'plan' | 'notes'].o; o.position.set(q.at[0], q.at[1] - (1 - e) * .34, q.at[2] + (1 - e) * .06); o.rotation.set(q.r[0] - (1 - e) * .9, q.r[1], q.r[2]); o.scale.setScalar(q.k ?? 1); } else if (this.mode === 'paper' && this.paper) { const o = this.paper.o; o.position.set(0, -.05 - (1 - e) * .3, -.19); o.rotation.set(.15, 0, 0); }
-    if (this.mode === 'heal' && this.treat) { const [x, y, z, rx, ry, rz] = this.g.care.pose(); this.treat.visible = true; this.treat.position.set(x, y - (1 - e) * .3, z); this.treat.rotation.set(rx, ry, rz); }
   }
   /** The lamp is a hand's breadth away from these things, far closer than the light of a room: they get its spill instead. */
   light(on: boolean, from: THREE.Vector3, dir: THREE.Vector3) { this.near.intensity = on ? this.mode === 'satchel' ? .5 : .7 : 0; this.near.position.copy(from); this.near.target.position.copy(from).add(dir); this.near.updateMatrixWorld(); this.near.target.updateMatrixWorld(); }
+  echo(b: THREE.PointLight, flash: boolean) { const s = this.spill; s.color.copy(b.color); s.position.copy(b.position); s.distance = flash ? 0 : b.distance; s.decay = flash ? 0 : b.decay; s.intensity = flash ? 1.1 : Math.min(4, b.intensity); s.updateMatrixWorld(); }
 }
 void V;
