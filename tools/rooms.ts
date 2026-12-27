@@ -4,11 +4,11 @@ import { bend, Kit, pick, rand, reseed, type Opt, type P3 } from './kit.ts';
 import { beams, dress, pipe, shell, stairs, wainscot, wheel, type Dir, type Look, type Wall } from './shell.ts';
 import type { Layer } from '../src/data/materials.ts';
 import * as F from './furniture.ts';
-import { DOORS, GUESTS, LIFT, PIPES, ROOM, ROOMS, SPOTS, WELL, wellAt, type RoomId } from '../src/data/house.ts';
+import { DOORS, GUESTS, LIFT, PIPES, ROOM, ROOMS, SPOTS, PLINTH, STALL, WELL, wellAt, type RoomId } from '../src/data/house.ts';
 import { island } from './sets.ts';
 import { stock } from './stock.ts';
 
-const { put } = F, T = (r: number, g = r, b = g): P3 => [r, g, b], X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Zn = new Vector3(0, 0, -1), PI = Math.PI;
+const { put } = F, T = (r: number, g = r, b = g): P3 => [r, g, b], X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1), Zn = new Vector3(0, 0, -1), PI = Math.PI;
 type Walls = Record<Dir, Wall>;
 const on = (k: Kit, w: Wall, world: number, y: number, z: number, fn: () => void, ry = 0) => w.in(() => k.at(w.a(world), y, z, ry, fn));
 /** A kit part with its back to a wall. `ry` turns it about its own middle line. */
@@ -88,7 +88,7 @@ const BUILD: Record<RoomId, (k: Kit) => void> = {
     const W = shell(k, 'trophy', { floor: ['parquet', T(.85)], ceil: ['mahogany', T(.7)], trim: 'grand', bands: [{ to: 1.7, layer: 'mahogany' }, { to: 3.15, layer: 'paper_green', t: T(.95, .9, .85) }, { to: 3.6, layer: 'plaster_pale', t: T(.9) }] });
     for (const w of Object.values(W)) wainscot(k, w, 1.7); beams(k, 'trophy', 'x', 3); put(k, 17.7, 0, 3, 0, () => k.part('Rug', { s: 1.3 })); drapes(k, W);
     put(k, 17.5, 0, 5.95, PI, () => k.model('steamarm'));
-    put(k, 20.2, 0, 4.7, -2.3 + PI / 2, () => { k.box(0, 0, 0, 1.5, .06, .85, 'mahogany', { b: .012 }); k.box(0, .06, 0, 1.4, .22, .76, 'mahogany', { b: .01, c: true }); k.box(0, .28, 0, 1.46, .04, .82, 'mahogany', { b: .012 }); });
+    put(k, PLINTH.at[0], 0, PLINTH.at[2], PLINTH.face + PI / 2, () => { k.lathe(-.47, .32, 0, [[.001, 0], [.07, 0], [.072, .012], [.03, .024], [.022, .05], [.014, .07]], 'brass', { seg: 14 }); k.cyl([-.47, .36, 0], [-.47, 1.06, 0], .013, .011, 'brass', { seg: 10 }); k.box(0, 0, 0, 1.5, .06, .85, 'mahogany', { b: .012 }); k.box(0, .06, 0, 1.4, .22, .76, 'mahogany', { b: .01, c: true }); k.box(0, .28, 0, 1.46, .04, .82, 'mahogany', { b: .012 }); });
     for (const [w, at, y, s] of [[W.n, 17.55, 2.65, 1.1], [W.w, .95, 2.3, .9], [W.w, 4.75, 2.45, 1], [W.n, 15, 2.6, .85], [W.s, 20.1, 2.35, 1.05]] as [Wall, number, number, number][]) against(k, w, 'AntlerTrophy', at, y, { s }); against(k, W.s, 'MountedPike', 15.3, 2.3); on(k, W.w, 2.4, 0, .1, () => k.part('ValveShutterFrame', { c: false })); against(k, W.n, 'GunRack', 17.55, 1.55); against(k, W.n, 'SpecimenCase', 17.55, 0, { gap: .06 }); against(k, W.w, 'SpecimenCase', 4.75, 0, { gap: .06 });
     put(k, 15.35, 0, 5.4, .3, () => k.part('LeatherOttoman')); put(k, 16.25, 0, 2.35, 1.2, () => k.part('LeatherArmchair')); put(k, 18.95, 0, 2.1, -1.9, () => k.part('LeatherArmchair')); put(k, 17.6, 0, 2.05, 0, () => k.part('SideTableRound')); drip(k, 'trophy', 6); lamps(k, 'trophy');
   },
@@ -164,10 +164,12 @@ const BUILD: Record<RoomId, (k: Kit) => void> = {
     put(k, -16.15, y, -12.35, -.3, () => { k.cyl([0, .1, .1], [0, 1.25, -.2], .017, .017, 'boards'); k.box(0, 0, .16, .24, .02, .3, 'iron', { rx: -.3 }); }); put(k, -18.4, y, -5.55, .2, () => k.part('Barrel')); put(k, -17.5, y, -5.25, 0, () => k.part('Crate')); put(k, -10, y, -12.25, 0, () => k.part('Crate')); put(k, -10.1, y + .54, -12.3, .3, () => k.part('Crate', { s: .7 })); pipe(k, [[-18.85, y + .3, -12], [-18.85, y + .3, -5]], .06); pipe(k, [[-9.15, y + 2.6, -12.5], [-9.15, y + 2.6, -4.9]], .05); wheel(k, -18.72, y + .3, -7, .14, 'iron', { ry: PI / 2 }); drip(k, 'boiler', 7); lamps(k, 'boiler');
   },
   theatre(k) {
-    const W = shell(k, 'theatre', { floor: ['tiles', T(.62, .66, .64), .5], ceil: ['plaster_pale', T(.62, .62, .58)], trim: 'none', lean: 2, bands: [{ to: .12, layer: 'marble' }, { to: 2.4, layer: 'tiles', wet: .3 }, { to: 3.4, layer: 'plaster_green', t: T(1.1, 1.1, 1) }] }), y = -3.6;
+    const W = shell(k, 'theatre', { gaps: [['n', STALL.at[0], STALL.w, STALL.h]], floor: ['tiles', T(.62, .66, .64), .5], ceil: ['plaster_pale', T(.62, .62, .58)], trim: 'none', lean: 2, bands: [{ to: .12, layer: 'marble' }, { to: 2.4, layer: 'tiles', wet: .3 }, { to: 3.4, layer: 'plaster_green', t: T(1.1, 1.1, 1) }] }), y = -3.6;
     for (const w of Object.values(W)) { dress(k, w, 'WallTheatre_1m', 0, .121); dress(k, w, 'WallTheatre_1m', 2.39, 2.45); dress(k, w, 'WallTheatre_1m', 3.095, 3.2, { y: (v) => v + .2 }); } beams(k, 'theatre', 'x', 3, .16, .2, 'iron');
     put(k, ...SPOTS.table.at.map((v, i) => i === 1 ? y : v) as P3, 0, () => { k.model('operatingtable'); k.part('TobiasOrrin'); }); k.at(-3, y + .002, -7.9, 0, () => k.cast('FloorTileDrain_2x2', (p) => { p.x *= 1.5; p.z *= 1.5; }, { only: ['brass', 'iron'] }));
-    on(k, W.n, -5.4, 0, 0, () => { for (const s of [-1, 1]) { k.box(s * 1.28, 0, .06, .24, 3.05, .14, 'iron', { b: .012 }); k.box(s * .59, .02, .03, 1.14, 2.9, .06, 'iron', { b: .012, t: T(1.4, 1.3, 1.15) }); for (const h of [.3, 1.45, 2.6]) { k.box(s * .6, h, .07, 1.1, .11, .03, 'iron', { b: .006 }); for (let i = 0; i < 6; i++) k.ball(s * (.12 + i * .19), h + .055, .088, .015, 'iron', { seg: 6 }); } } k.box(0, 2.93, .06, 2.8, .2, .14, 'iron', { b: .012 }); k.tube(bend([[.1, 1.2, .08], [.1, 1.2, .16], [.1, 1.7, .16], [.1, 1.7, .08]], .03, 3), .016, 'brass', { seg: 8 }); });
+    // the stall the Groom breaks out of; its doors are movable props
+    on(k, W.n, STALL.at[0], 0, 0, () => { const w = STALL.w / 2, h = STALL.h, d = STALL.deep, t = T(.5, .48, .45); for (const s of [-1, 1]) k.box(s * (w + .12), 0, .06, .24, h + .13, .14, 'iron', { b: .012 }); k.box(0, h + .01, .06, 2 * w + .44, .2, .14, 'iron', { b: .012 });
+      k.rect(new Vector3(-w, 0, 0), X, Zn, 2 * w, d, 'soil', { t: T(.8, .75, .6) }); k.rect(new Vector3(-w, h, -d), X, Z, 2 * w, d, 'blocks', { t }); k.rect(new Vector3(-w, 0, -d), X, Y, 2 * w, h, 'blocks', { t }); k.rect(new Vector3(-w, 0, 0), Zn, Y, d, h, 'blocks', { t }); k.rect(new Vector3(w, 0, -d), Z, Y, d, h, 'blocks', { t }); k.solid(0, -.3, -d / 2, 2 * w, .3, d, 6); for (const s of [-1, 1]) k.solid(s * (w + .1), 0, -d / 2, .2, h, d); k.solid(0, 0, -d - .1, 2 * w, h, .2); k.solid(0, h, -d / 2, 2 * w, .1, d); for (let i = 0; i < 3; i++) k.box(0, .5 + i * .55, -d + .05, 2 * w, .16, .04, 'mahogany', { b: .006, t: T(.6) }); });
     against(k, W.w, 'InstrumentCabinet', -9.8); against(k, W.w, 'SpecimenShelf', -11.3, 1.15); against(k, W.w, 'InstrumentCabinet', -12.7); against(k, W.e, 'SpecimenShelf', -9.85, 1.15); against(k, W.e, 'ScrubSink', -5.75); put(k, -5.9, y, -8.3, 1.9, () => k.part('GasTrolley')); put(k, -1.1, y, -12.2, .12, () => k.part('Stretcher')); put(k, -1.75, y, -8.5, 0, () => k.part('TheatreStool'));
     against(k, W.s, 'ObservationBench_2m', -6.2); put(k, -6.35, y, -5.95, 0, () => k.part('GalleryRail_2m')); against(k, W.s, 'ObservationBench_2m', -.45);
     pipe(k, [[-7.35, y + 2.75, -4.9], [-7.35, y + 2.75, -13.5]], .05); pipe(k, [[1.35, y + 2.85, -4.9], [1.35, y + 2.85, -13.5]], .04, 'brass', { t: T(.7, .6, .5) }); on(k, W.n, -1, 0, .02, () => F.crust(k, 2.6, 1.2, .1)); on(k, W.w, -13, 0, .02, () => F.crust(k, 1.2, 1.6, .12)); drip(k, 'theatre', 8); lamps(k, 'theatre');

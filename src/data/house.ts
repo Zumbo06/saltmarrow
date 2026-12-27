@@ -154,13 +154,17 @@ export const WELL = { centre: [2.85, W, 14] as Vec3, inner: 7, outer: 11, pillar
 export function wellAt(deg: number, r: number, y = 0): Vec3 { const a = deg * Math.PI / 180; return [2.85 - Math.sin(a) * r, W + y, 14 - Math.cos(a) * r]; }
 
 export type EnemyKind = 'footman' | 'hound' | 'groom';
-export interface Spawn { id: string; kind: EnemyKind; room: RoomId; at: Vec3; face: number; habit: 'tray' | 'lamp' | 'dust' | 'stand' | 'sleep' | 'mounted' | 'pace' | 'fold'; to?: Vec3; when?: Flag }
+export interface Spawn { id: string; kind: EnemyKind; room: RoomId; at: Vec3; face: number; habit: 'tray' | 'lamp' | 'dust' | 'stand' | 'sleep' | 'mounted' | 'pace' | 'fold'; to?: Vec3; when?: Flag; /** another body on the same bones */ model?: string; /** share of the usual health */ health?: number }
+/** The Groom's stall behind the north wall of the theatre: middle of its doors, their width and height, and how deep it goes. */
+export const STALL = { at: [-5.4, B, -13.7] as Vec3, w: 2.36, h: 2.92, deep: 3.1 };
+/** The plinth of the mounted Hound in the trophy room, and which way the Hound looks. */
+export const PLINTH = { at: [20.2, G, 4.7] as Vec3, face: -2.3, long: 1.5, wide: .85, top: .32 };
 /** GDD: 10 Footmen, 5 Hounds and 1 Groom before the boss. `when` marks those that arrive later. */
 export const SPAWNS: Spawn[] = [
   { id: 'k1', kind: 'footman', room: 'kitchen', at: [-17.9, G, 1.75], face: Math.PI, habit: 'tray', to: [-15.2, G, 4.35] },
   { id: 'l1', kind: 'footman', room: 'landing', at: [9.3, U, -1.6], face: -1.2, habit: 'lamp', to: [5.4, U, -1.7] },
   { id: 'b1', kind: 'footman', room: 'library', at: [20.5, U, -6.9], face: 1.9, habit: 'dust', to: [20.6, U, -3.2] },
-  { id: 't1', kind: 'hound', room: 'trophy', at: [20.2, .32, 4.7], face: -2.3, habit: 'mounted', when: 'grip_failed' },
+  { id: 't1', kind: 'hound', room: 'trophy', at: [PLINTH.at[0], PLINTH.top, PLINTH.at[2]], face: PLINTH.face, habit: 'mounted', when: 'grip_failed' },
   { id: 'c1', kind: 'hound', room: 'conservatory', at: [-12.95, G, 10.9], face: 1.4, habit: 'sleep' },
   { id: 'c2', kind: 'hound', room: 'conservatory', at: [-3.4, G, 14.2], face: 2.8, habit: 'sleep' },
   { id: 'c3', kind: 'hound', room: 'conservatory', at: [-3.45, G, 9.35], face: -1.7, habit: 'sleep' },
@@ -168,11 +172,11 @@ export const SPAWNS: Spawn[] = [
   { id: 'p1', kind: 'footman', room: 'cellar', at: [-10.2, B, -3.3], face: -1.57, habit: 'pace', to: [-16.8, B, -3.1] },
   { id: 'p2', kind: 'footman', room: 'cellar', at: [-4.6, B, -2.9], face: 1.57, habit: 'pace', to: [.2, B, -3.1] },
   { id: 'r1', kind: 'footman', room: 'cellar', at: [-15.6, B, -3.4], face: 0, habit: 'stand', when: 'boiler_lit' },
-  { id: 'g1', kind: 'groom', room: 'theatre', at: [-5.4, B, -12.9], face: 0, habit: 'fold', when: 'groom_out' },
-  { id: 'h1', kind: 'footman', room: 'hall', at: [2.4, G, 6.9], face: 1.2, habit: 'pace', to: [4.4, G, 8.9], when: 'boiler_lit' },
-  { id: 'h2', kind: 'footman', room: 'hall', at: [11.8, G, 6.6], face: -1.4, habit: 'pace', to: [10.6, G, 3], when: 'boiler_lit' },
-  { id: 'h3', kind: 'footman', room: 'hall', at: [4.4, G, 5.1], face: 0, habit: 'tray', to: [1.7, G, 4.3], when: 'boiler_lit' },
-  { id: 'd1', kind: 'footman', room: 'dining', at: [-3.2, G, 1.2], face: 1.57, habit: 'tray', to: [-8, G, 1.2], when: 'boiler_lit' },
+  { id: 'g1', kind: 'groom', room: 'theatre', at: [-5.4, B, -15.05], face: 0, habit: 'fold', when: 'groom_out' },
+  { id: 'h1', kind: 'footman', room: 'hall', at: [2.4, G, 6.9], face: 1.2, habit: 'pace', to: [4.4, G, 8.9], when: 'boiler_lit', model: 'guest_thole' },
+  { id: 'h2', kind: 'footman', room: 'hall', at: [11.8, G, 6.6], face: -1.4, habit: 'pace', to: [10.6, G, 3], when: 'boiler_lit', model: 'guest_merrow' },
+  { id: 'h3', kind: 'footman', room: 'hall', at: [4.4, G, 5.1], face: 0, habit: 'tray', to: [1.7, G, 4.3], when: 'boiler_lit', model: 'guest_vane' },
+  { id: 'd1', kind: 'footman', room: 'dining', at: [-3.2, G, 1.2], face: 1.57, habit: 'tray', to: [-8, G, 1.2], when: 'boiler_lit', model: 'guest_pryce' },
 ];
 
 /** Fixed interactive places. `face` is the direction the object looks. */

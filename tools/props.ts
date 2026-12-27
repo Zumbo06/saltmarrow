@@ -1,7 +1,7 @@
 // The few moving parts that no finished model has, each around its own origin. Names are used by the game code.
 import { bend, Kit, reseed, type P3 } from './kit.ts';
 import { wheel } from './shell.ts';
-import { DOORS } from '../src/data/house.ts';
+import { DOORS, STALL } from '../src/data/house.ts';
 
 const T = (r: number, g = r, b = g): P3 => [r, g, b], PI = Math.PI;
 /** The iron door of the boiler room with its hinge at x = 0, reaching towards +x. All other leaves come from the kits. */
@@ -14,5 +14,7 @@ export function buildProps(): { kit: Kit; ranges: Record<string, [number, number
   const k = new Kit(), ranges: Record<string, [number, number]> = {}; reseed(7); const prop = (name: string, fn: () => void) => { const a = k.I.length; fn(); ranges[name] = [a, k.I.length - a]; };
   for (const d of DOORS) if (d.kind === 'iron' && !d.set) prop(`door:${d.id}`, () => leaf(k, d.w - .008, d.h - .008));
   prop('valve', () => { wheel(k, 0, 0, .05, .06, 'enamel'); k.cyl([0, 0, -.01], [0, 0, .05], .012, .012, 'brass'); }); // on the hot pipes of the conservatory
+  // the two leaves of the stall in the theatre, hinges at x = 0
+  for (const [name, s] of [['stall_l', 1], ['stall_r', -1]] as [string, number][]) prop(name, () => { const w = STALL.w / 2 - .01, c = s * w / 2; k.box(c, .02, 0, w, STALL.h - .03, .06, 'iron', { b: .012, t: T(1.4, 1.3, 1.15) }); for (const f of [1, -1]) { for (const h of [.3, 1.45, 2.6]) { k.box(c, h, f * .04, w - .05, .11, .03, 'iron', { b: .006 }); for (let i = 0; i < 6; i++) k.ball(s * (.1 + i * .19), h + .055, f * .058, .015, 'iron', { seg: 6 }); } k.at(s * (w - .09), 0, f * .03, f < 0 ? PI : 0, () => k.tube(bend([[0, 1.2, 0], [0, 1.2, .08], [0, 1.7, .08], [0, 1.7, 0]], .03, 3), .016, 'brass', { seg: 8 })); } });
   return { kit: k, ranges };
 }

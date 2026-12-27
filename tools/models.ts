@@ -10,6 +10,7 @@ import sharp from 'sharp';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { cutLoose, hitShapes, planFor } from './creatures.ts';
 import { append, cut, type Verts } from './mesh.ts';
 import { KITS, SET_MODELS, type SetModel } from '../src/data/models.ts';
 
@@ -32,7 +33,7 @@ const MODELS: Actor[] = [
   { name: 'ines_hands', orm: 2048 }, { name: 'ines_wounded_hand' }, { name: 'items' }, { name: 'items_large' }, { name: 'papers' },
 ];
 
-const time = (f: string) => existsSync(f) ? statSync(f).mtimeMs : 0, SELF = resolve(ROOT, 'tools/models.ts');
+const time = (f: string) => existsSync(f) ? statSync(f).mtimeMs : 0, SELF = resolve(ROOT, 'tools/models.ts'), BODY = resolve(ROOT, 'tools/creatures.ts');
 type Send = (t: Texture | null, kind: Kind, size: number, as?: string) => void;
 
 export async function buildModels(force = false) {
@@ -41,7 +42,7 @@ export async function buildModels(force = false) {
   let before = 0, after = 0;
   for (const name of new Set([...MODELS.map((m) => m.name), ...sets, ...KITS])) {
     const src = resolve(ROOT, 'Assets', `${name}.glb`), file = resolve(OUT, name + (kits.has(name) && !MODELS.some((m) => m.name === name) ? '_color.jpg' : '.glb')); if (!existsSync(src)) { missing.push(name); continue; }
-    if (!force && time(file) > Math.max(time(src), time(SELF))) continue;
+    if (!force && time(file) > Math.max(time(src), time(SELF), planFor(name) ? time(BODY) : 0)) continue;
     const doc = await io.read(src), mine: Promise<unknown>[] = []; before += statSync(src).size; built.push(name);
     const send: Send = (t, kind, size, as = kind) => { if (t) mine.push(image(t.getImage()!, resolve(OUT, `${name}_${as}.jpg`), size).then((n) => { after += n; })); };
     if (kits.has(name) && !MODELS.some((m) => m.name === name)) { await buildKit(doc, name, send); jobs.push(...mine); continue; }
@@ -62,14 +63,15 @@ async function buildKit(doc: Document, name: string, send: Send) {
 }
 
 /** Creatures, guns, hands and small things: one texture set, and for creatures a low version of every mesh. */
-async function buildActor(doc: Document, { lod, normal = 2048, orm = 1024 }: Actor, send: Send) {
+async function buildActor(doc: Document, { name, lod, normal = 2048, orm = 1024 }: Actor, send: Send) {
   const m = doc.getRoot().listMaterials().find((x) => x.getBaseColorTexture())!;
   send(m.getBaseColorTexture(), 'color', 4096); send(m.getNormalTexture() ?? await plain(doc, 128, 128, 255), 'normal', normal); send(m.getMetallicRoughnessTexture() ?? await plain(doc, 255, 225, 0), 'orm', orm);
   doc.getRoot().listTextures().forEach((t) => t.dispose()); // the images live beside the GLB, so `prune` below must keep the coordinates
   for (const a of doc.getRoot().listAnimations()) for (const c of a.listChannels()) if (c.getTargetPath() === 'scale' && flat(c)) { c.getSampler()?.dispose(); c.dispose(); } // nothing here ever grows
   for (const n of doc.getRoot().listNodes()) if (n.getMesh() && !n.getSkin()) n.setExtras({ ...n.getExtras(), at: n.getTranslation() }); // packing shifts the nodes, and `part` in src/engine/actor.ts needs their true origin
+  const plan = planFor(name); if (plan) { cutLoose(doc, plan); hitShapes(doc, plan); }
   if (lod) for (const node of doc.getRoot().listNodes()) {
-    const mesh = node.getMesh(); if (!mesh) continue;
+    const mesh = node.getMesh(); if (!mesh || !node.getSkin() || node.getName().startsWith('loose-')) continue;
     const low = doc.createMesh(mesh.getName() + '_low');
     for (const p of mesh.listPrimitives()) { const c = p.clone(); weldPrimitive(c); simplifyPrimitive(c, { simplifier: MeshoptSimplifier, ratio: lod, error: .012 }); low.addPrimitive(c); }
     const n = doc.createNode(node.getName() + '_low').setMesh(low).setSkin(node.getSkin()); (node.getParentNode() ?? doc.getRoot().getDefaultScene()!).addChild(n);

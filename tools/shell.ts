@@ -7,9 +7,9 @@ import { DOORS, ROOM, type Door, type RoomId, type Window } from '../src/data/ho
 
 export type Dir = 'n' | 's' | 'e' | 'w';
 export interface Band { to: number; layer: Layer; t?: P3; wet?: number }
-export interface Hole { x: number; w: number; y: number; h: number; door?: Door; win?: Window }
+export interface Hole { x: number; w: number; y: number; h: number; door?: Door; win?: Window; bare?: true }
 export interface Wall { dir: Dir; L: number; H: number; chart: Chart; holes: Hole[]; /** run a builder in the wall's own frame: x along, y up, z into the room */ in: (fn: () => void) => void; /** world x or z to the wall's own x */ a: (world: number) => number }
-export interface Look { bands: Band[]; floor: [Layer, P3?, number?] | null; ceil: [Layer, P3?] | null; walls?: Partial<Record<Dir, Band[]>>; skip?: Dir[]; joinery?: Layer; /** grand: picture rail, frieze and cornice; plain: skirting and a small cornice */ trim?: 'grand' | 'plain' | 'none'; lean?: number; /** x0, z0, x1, z1 left out of the floor */ pit?: [number, number, number, number] }
+export interface Look { bands: Band[]; floor: [Layer, P3?, number?] | null; ceil: [Layer, P3?] | null; walls?: Partial<Record<Dir, Band[]>>; skip?: Dir[]; joinery?: Layer; /** grand: picture rail, frieze and cornice; plain: skirting and a small cornice */ trim?: 'grand' | 'plain' | 'none'; lean?: number; /** x0, z0, x1, z1 left out of the floor */ pit?: [number, number, number, number]; /** openings that are no doors: wall, world x or z of the middle, width, height */ gaps?: [Dir, number, number, number][] }
 const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1);
 
 export function shell(k: Kit, id: RoomId, look: Look): Record<Dir, Wall> {
@@ -22,15 +22,15 @@ export function shell(k: Kit, id: RoomId, look: Look): Record<Dir, Wall> {
     if (look.skip?.includes(dir)) continue;
     const [ox, oz, ry, L, a] = F[dir], holes: Hole[] = [], plane = dir === 'n' ? z0 : dir === 's' ? z1 : dir === 'e' ? x1 : x0;
     for (const d of DOORS) if (d.rooms.includes(id) && (d.along === 'x') === (dir === 'n' || dir === 's') && Math.abs((d.along === 'x' ? d.at[2] : d.at[0]) - plane) < (d.id === 'lift_well' ? .7 : .2) /* the gates of the lift stand back from the wall of the shaft */) holes.push({ x: a(d.along === 'x' ? d.at[0] : d.at[2]), w: d.w + (d.frame ? .1 : 0), y: d.at[1] - y0, h: (d.top ?? d.h) + (d.frame ? .05 : 0), door: d }); // behind a frame the wall stands back a little
-    for (const w of ROOM[id].windows) if (w.wall === dir) holes.push({ x: a(w.at), w: w.w, y: w.sill, h: w.h, win: w });
+    for (const w of ROOM[id].windows) if (w.wall === dir) holes.push({ x: a(w.at), w: w.w, y: w.sill, h: w.h, win: w }); for (const [d, at, w, h] of look.gaps ?? []) if (d === dir) holes.push({ x: a(at), w, y: 0, h, bare: true });
     const run = (fn: () => void) => k.at(ox, y0, oz, ry, fn);
     run(() => {
       const chart = k.chart(new Vector3(), X, Y, L, H), bands = [...(look.walls?.[dir] ?? look.bands)], w: Wall = { dir, L, H, chart, holes, in: run, a };
       const cx = cuts([0, L, ...holes.flatMap((h) => [h.x - h.w / 2, h.x + h.w / 2])], L), cy = cuts([0, H, ...bands.map((b) => Math.min(H, b.to)), ...holes.flatMap((h) => [h.y, h.y + h.h])], H);
       for (let i = 0; i < cx.length - 1; i++) for (let j = 0; j < cy.length - 1; j++) { const mx = (cx[i] + cx[i + 1]) / 2, my = (cy[j] + cy[j + 1]) / 2; if (holes.some((h) => Math.abs(mx - h.x) < h.w / 2 && my > h.y && my < h.y + h.h)) continue; const b = bands.find((q) => my < q.to) ?? bands.at(-1)!; k.rect(new Vector3(cx[i], cy[j], 0), X, Y, cx[i + 1] - cx[i], cy[j + 1] - cy[j], b.layer, { t: b.t, wet: b.wet }, chart, [cx[i] + ox + oz, cy[j]]); }
-      const doors = holes.filter((h) => h.door), dx = cuts([0, L, ...doors.flatMap((h) => [h.x - h.w / 2, h.x + h.w / 2])], L);
+      const doors = holes.filter((h) => h.door || h.bare), dx = cuts([0, L, ...doors.flatMap((h) => [h.x - h.w / 2, h.x + h.w / 2])], L);
       for (let i = 0; i < dx.length - 1; i++) { const mx = (dx[i] + dx[i + 1]) / 2, w0 = dx[i + 1] - dx[i]; let y = 0; for (const h of doors.filter((q) => Math.abs(mx - q.x) < q.w / 2).sort((p, q) => p.y - q.y)) { if (h.y > y + .01) k.solid(mx, y, -.075, w0, h.y - y, .15); y = h.y + h.h; } if (H > y + .01) k.solid(mx, y, -.075, w0 + (w0 > 1 ? .28 : 0), H - y, .15); }
-      for (const h of holes) if (h.door) doorway(k, h, chart, wood, id); else if (!h.win!.shutter) window(k, h, chart, wood);
+      for (const h of holes) if (h.door) doorway(k, h, chart, wood, id); else if (h.win && !h.win.shutter) window(k, h, chart, wood);
       if (look.trim === 'grand') dress(k, w, 'WallGreen_1m', 2.695, 3.2, { y: (y) => y + H - 3.2 }); if (look.trim === 'plain') { dress(k, w, 'WallGreen_1m', 0, .216); dress(k, w, 'WallKitchen_1m', 3.095, 3.2, { y: (y) => y + H - 3.2 }); }
       out[dir] = w;
     });

@@ -47,7 +47,7 @@ export function damage(kind: EnemyKind | 'household', region: RegionId, ammo: Am
 export const ENEMY = {
   footman: { health: 130, speed: 1.2, lunge: 3, swing: 20, grab: 30, sight: 12 },
   hound: { health: 70, speed: 6, limp: 2.5, bite: 12 },
-  groom: { health: 520, speed: 2.5, charge: 7, hurtCharge: 5, hit: 45, door: 3 },
+  groom: { health: 520, speed: 2.5, charge: 7, hurtCharge: 5, hit: 45, /* close by, not in the GDD */ stamp: 30, door: 3 },
 } as const;
 export const BOSS = { governor: 75, health: 900, armStop: 110, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, drive: 110, turns: 3, turnSeconds: 4 } as const;
 export const MAX_ACTIVE = 5;

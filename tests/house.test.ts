@@ -1,7 +1,7 @@
 // The automatic lock test: from every state a player can reach, the demo can still be finished.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BELL_ORDER, CLAMPS, CLUES, DOORS, GRIP, GUESTS, PICKUPS, PUZZLES, ROOM, ROOMS, SPAWNS, SPOTS, WELL, type RoomId } from '../src/data/house.ts';
+import { BELL_ORDER, CLAMPS, CLUES, DOORS, GRIP, GUESTS, PICKUPS, PUZZLES, ROOM, ROOMS, SPAWNS, SPOTS, STALL, WELL, type RoomId } from '../src/data/house.ts';
 import { damage, AMMO, ENEMY } from '../src/data/balance.ts';
 
 // Facts (items, flags, clues, and the few doors that open from one side only) are bits. Ordinary doors need no bit:
@@ -63,7 +63,7 @@ test('rooms match the sizes in the design document', () => {
 test('rooms do not overlap and doors sit between their two rooms', () => {
   for (const a of ROOMS) for (const b of ROOMS) if (a.id < b.id) { const o = [0, 1, 2].every((k) => Math.min(a.box[k + 3], b.box[k + 3]) - Math.max(a.box[k], b.box[k]) > .01); assert.ok(!o, `${a.id} overlaps ${b.id}`); }
   for (const d of DOORS) if (d.set !== 'voicelift') /* the lift is a cabin of its own that stands free in the hall */ for (const r of d.rooms) { const b = ROOM[r].box, half = d.w / 2, [x, y, z] = d.at; assert.ok(y >= b[1] - .01 && y + d.h <= b[4] + .01, `${d.id} height in ${r}`); if (d.along === 'x') { assert.ok(x - half >= b[0] - .01 && x + half <= b[3] + .01, `${d.id} width in ${r}`); assert.ok(Math.min(Math.abs(z - b[2]), Math.abs(z - b[5])) < .2, `${d.id} on a wall of ${r}`); } else { assert.ok(z - half >= b[2] - .01 && z + half <= b[5] + .01, `${d.id} width in ${r}`); assert.ok(Math.min(Math.abs(x - b[0]), Math.abs(x - b[3])) < .2, `${d.id} on a wall of ${r}`); } }
-  for (const p of [...PICKUPS, ...SPAWNS, ...Object.entries(SPOTS).map(([id, s]) => ({ id, ...s }))]) { const b = ROOM[p.room].box; assert.ok([0, 1, 2].every((k) => p.at[k] >= b[k] - .01 && p.at[k] <= b[k + 3] + .01), `${p.id} is inside ${p.room}`); }
+  for (const p of [...PICKUPS, ...SPAWNS, ...Object.entries(SPOTS).map(([id, s]) => ({ id, ...s }))]) { if ('habit' in p && p.habit === 'fold') { assert.ok(Math.abs(p.at[0] - STALL.at[0]) < STALL.w / 2 && p.at[2] < STALL.at[2] && p.at[2] > STALL.at[2] - STALL.deep, 'the Groom is in the stall'); continue; } const b = ROOM[p.room].box; assert.ok([0, 1, 2].every((k) => p.at[k] >= b[k] - .01 && p.at[k] <= b[k + 3] + .01), `${p.id} is inside ${p.room}`); }
 });
 
 test('supplies match the ammunition budget', () => {

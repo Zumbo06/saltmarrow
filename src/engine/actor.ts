@@ -4,17 +4,26 @@ import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { MeshBVH } from 'three-mesh-bvh';
 import { glassMaterial, glowMaterial, SetMaterial } from './material.ts';
 import { loadPicture, type Kind } from './pictures.ts';
 import { bytes } from './textures.ts';
 
-export interface ActorModel { name: string; scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip> }
+/** One limb as bullets see it: a plain shape in the space of its bone. Made by tools/creatures.ts. */
+export interface Limb { region: string; bone: string; bvh: MeshBVH }
+export interface ActorModel { name: string; scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; limbs: Limb[] }
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<ActorModel>>(); let list: Promise<Set<string>> | null = null;
 /** Names of the models that have been built from Assets/. */
 export const present = () => list ??= fetch('models/built.txt').then((r) => r.ok ? r.text() : '').then((t) => new Set(t.split(/\s+/).filter(Boolean)));
-interface Source { scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; maps: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture } }
+interface Source { scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; limbs: Limb[]; maps: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture } }
 const files = new Map<string, Promise<Source>>();
-const read = (name: string) => { let f = files.get(name); if (!f) files.set(name, f = (async () => { const url = `models/${name}`, own = (as: Kind) => loadPicture(`${url}_${as}.jpg`, as), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''); return { scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])), maps: { color, normal, orm } }; })()); return f; };
+/** Takes the shapes for the bullets out of a model that has them. */
+function limbs(scene: THREE.Object3D): Limb[] {
+  const out: Limb[] = [], all: THREE.Mesh[] = []; scene.updateMatrixWorld(true); scene.traverse((o) => { if (o.name.startsWith('hit-') && (o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh); });
+  for (const m of all) { const [, region, bone] = m.name.split('-'), from = m.geometry.attributes.position, to = new Float32Array(from.count * 3); for (let i = 0; i < from.count; i++) _p.fromBufferAttribute(from, i).applyMatrix4(m.matrixWorld).toArray(to, i * 3); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(to, 3)); g.setIndex(m.geometry.index); out.push({ region, bone, bvh: new MeshBVH(g) }); m.removeFromParent(); }
+  return out;
+}
+const read = (name: string) => { let f = files.get(name); if (!f) files.set(name, f = (async () => { const url = `models/${name}`, own = (as: Kind) => loadPicture(`${url}_${as}.jpg`, as), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''); return { limbs: limbs(g.scene), scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])), maps: { color, normal, orm } }; })()); return f; };
 /** Starts the downloads early, before there is a room to light the models with. */
 export const fetchModels = (names: string[]) => { for (const n of names) void read(n); };
 /** `lights` replaces the lamp for things that are held right in front of it; both kinds share geometry and textures. */
@@ -22,7 +31,7 @@ export function loadActor(name: string, reflections: THREE.Texture, lights?: THR
   const key = name + (lights ? ' held' : ''); let m = cache.get(key); if (!m) cache.set(key, m = (async () => {
     const src = await read(name), scene = clone(src.scene), body = new SetMaterial(src.maps, reflections, true); body.name = name; if (lights) body.lightsNode = lights as never;
     const mats = new Map<string, THREE.Material>(); scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const from = mesh.material as THREE.MeshStandardMaterial, k = from.name; let mat = mats.get(k); if (!mat) { mat = /glow|phosphor|lamp/.test(k) ? glowMaterial('always', from.emissive.clone().multiplyScalar(k === 'phosphor' ? .12 : .5), null) : /glass|spectacles/.test(k) ? glassMaterial(reflections) : body; mats.set(k, mat); if (lights && mat instanceof THREE.MeshStandardNodeMaterial) mat.lightsNode = lights as never; } mesh.material = mat; mesh.castShadow = mat === body && !lights; mesh.receiveShadow = mat === body && !lights; if ((mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh) mesh.frustumCulled = false; });
-    return { name, scene, clips: src.clips };
+    return { name, scene, clips: src.clips, limbs: src.limbs };
   })()); return m;
 }
 /** One named part of a model that holds many, standing at the origin. */

@@ -17,7 +17,10 @@ export class Witness {
   hit(pitch: number, yaw = 0, roll = 0) { const k = this.reduced ? .4 : 1; this.kv.x += pitch * rad * 34 * k; this.kv.y += yaw * rad * 34 * k; this.kv.z += roll * rad * 16 * k; }
   shake(a: number) { this.shakeAmp = Math.max(this.shakeAmp, a); }
   push(v: THREE.Vector3) { this.ov.add(v); }
-  snap() { this.first = true; }
+  snap() { this.first = true; this.down = null; }
+  /** GDD: the camera tears off, lands on its side and keeps recording. */
+  drop(floor: number) { this.down ??= { floor: floor + .11, y: this.position.y, v: .6, k: 0 }; }
+  private down: { floor: number; y: number; v: number; k: number } | null = null;
   update(dt: number, i: WitnessInput) {
     this.t += dt; const S = STABILISER, t = this.t, calm = i.steady ? 1 : 0, hurt = Math.max(0, 1 - i.health / 30) * (1 - calm), fail = this.failing = this.reduced ? 0 : Math.min(1, hurt * 1.3), str = this.strength * (1 - fail * .75);
     // the chest itself
@@ -35,7 +38,7 @@ export class Witness {
     const lim = 6 * rad * 1.6; const yy = i.yaw + Math.max(-lim, Math.min(lim, y - i.yaw)), pp = i.pitch + Math.max(-lim, Math.min(lim, p - i.pitch)); const Y = yy + ry * rad + this.kick.y, P = Math.max(-1.45, Math.min(1.45, pp + rp * rad + this.kick.x)), R = (this.reduced ? 0 : this.sr.x) + rr * rad + this.kick.z * (this.reduced ? 0 : 1) + this.tilt;
     if (!this.first && dt > 0) { const f = Math.min(1, dt * 30); this.rate.x += ((Y - this.yaw) / dt - this.rate.x) * f; this.rate.y += ((P - this.pitch) / dt - this.rate.y) * f; this.rate.z += ((R - this.roll) / dt - this.rate.z) * f; } this.yaw = Y; this.pitch = P; this.roll = R;
     const bob = (Math.abs(Math.sin(a)) - .5) * (i.sprint ? .035 : i.crouch ? .004 : S.bob) * move * k - this.stepJolt * (i.onStairs ? .022 : .004) * k; this.position.copy(i.eye); if (this.first) this.last.copy(i.eye); const q = 1 - Math.exp(-dt / .045); this.last.x = i.eye.x; this.last.z = i.eye.z; this.last.y += (i.eye.y - this.last.y) * q; if (Math.abs(this.last.y - i.eye.y) > .25) this.last.y = i.eye.y - Math.sign(i.eye.y - this.last.y) * .25; this.position.copy(this.last).add(this.off); this.position.y += bob; this.position.x += Math.cos(Y) * Math.sin(a) * .007 * move * k; this.position.z -= Math.sin(Y) * Math.sin(a) * .007 * move * k;
-    this.camera.position.copy(this.position); this.camera.rotation.set(P, Y, R, 'YXZ'); this.camera.updateMatrixWorld(); this.first = false;
+    this.camera.position.copy(this.position); this.camera.rotation.set(P, Y, R, 'YXZ'); const f = this.down; if (f) { f.v -= 9.81 * dt; f.y += f.v * dt; if (f.y < f.floor) { f.y = f.floor; f.v = f.v < -1 ? f.v * -.22 : 0; } f.k = Math.min(1, f.k + dt * 1.9); const k = f.k * f.k * (3 - 2 * f.k); this.position.y = f.y; this.camera.position.y = f.y; this.camera.rotation.set(P * (1 - k) + .03 * k, Y + .45 * k, R * (1 - k) + 1.43 * k, 'YXZ'); } this.camera.updateMatrixWorld(); this.first = false;
   }
   /** Horizontal half-angle tangent the straight render needs so that the bent picture has no empty corners. */
   lens(aspect: number) { const h = this.fov / 2 * rad, c = this.curve * (this.reduced ? .5 : 1), r = Math.hypot(1, 1 / aspect), th = Math.atan(r * Math.tan(h)) * (1 - c) + r * h * c, tx = Math.tan(th) / r * 1.004; this.camera.fov = 2 * Math.atan(tx / aspect) / rad; this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); return { h, c, tx }; }

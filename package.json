@@ -11,6 +11,7 @@
     "check": "tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",
     "play": "node tools/play.ts",
+    "foes": "node tools/foes.ts",
     "assets": "node tools/assets.ts"
   },
   "engines": {

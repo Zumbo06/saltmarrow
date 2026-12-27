@@ -4,7 +4,7 @@ const script = `
 const b = bot, g = game, out = []; const T = performance.now(); let bad = 0; const R = (n, v) => { if (v) bad++; out.push((v ? 'FAIL ' : 'ok   ') + n + (v ? ': ' + v : '') + ' [' + b.at() + '] ' + g.time.toFixed(0) + ' s'); }, want = (n, v) => R(n, v ? null : 'no');
 const take = (...ids) => { for (const id of ids) { const e = b.use('take:' + id); b.wait(.6); R('take ' + id, e ?? (g.state.taken.has(id) ? null : 'still there')); } };
 const shut = (...ids) => { for (const id of ids) { const v = g.doors.get(id), e = b.use('door:' + id); b.wait(.6); R('locked ' + id, e ?? (v.target < .5 && v.amount === 0 ? null : 'it opened')); } };
-await g.guns.load('huntsman'); await Promise.all([...g.p.house.rooms.keys()].map((r) => g.p.house.ensure(r))); // the bot never pauses, so everything has to be there before it starts
+g.foes.on = false; /* tools/foes.ts sees to them */ await g.guns.load('huntsman'); await Promise.all([...g.p.house.rooms.keys()].map((r) => g.p.house.ensure(r))); // the bot never pauses, so everything has to be there before it starts
 R('front door', b.use('door:front')); b.wait(1.2); R('hall', b.to(b.vec(7, 0, 7.6))); want('storm shutters fall', g.has('shutters_down')); b.wait(2);
 take('lodge_lead', 'lodge_salts', 'lodge_bandage', 'dining_lead', 'dining_bandage', 'kitchen_salts', 'landing_lead', 'landing_bandage');
 // papers: what she reads is written down, and nothing is known before that

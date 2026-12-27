@@ -26,6 +26,7 @@ import { Held } from './held.ts';
 import { Glass } from './glass.ts';
 import { Guns } from './guns.ts';
 import { Effects } from '../engine/effects.ts';
+import { Foes } from './foes.ts';
 
 /** When the boiler is lit the gas reaches the rooms one after another; seconds after the flame catches. */
 const GAS_DELAY: Partial<Record<RoomId, number>> = { boiler: 0, cellar: 2.5, theatre: 5, cellarstair: 4, barstair: 5.5, barlobby: 7, kitchen: 7, dining: 9, hall: 10, trophy: 12, conservatory: 11, landing: 13, library: 15, hiddenstair: 15, tobias: 17 };
@@ -33,17 +34,18 @@ export interface Parts { house: House; things: Things; phys: Physics; nav: Nav; 
 export type Sound = 'door' | 'door_iron' | 'locked' | 'bar' | 'cage' | 'shutter' | 'crank' | 'take' | 'step' | 'land' | 'lamp' | 'thunder' | 'gas' | 'bookcase' | 'breath'
   | 'bell' | 'bell_far' | 'dumbwaiter' | 'ratchet' | 'case' | 'grind' | 'water_below' | 'valve' | 'steam' | 'flower' | 'pressure_lost' | 'boiler' | 'fit' | 'clamp' | 'scream' | `voice${number}` | 'horn_ines' | 'lift' | 'lift_stop' | 'recorder'
   | 'paper' | 'pencil' | 'satchel' | 'touch' | 'linen' | 'jar' | 'cork' | 'salts' | 'stitch' | 'cloth'
-  | 'shot' | 'shot_high' | 'blast' | 'phosphor' | 'dry' | 'mag_half' | 'mag_out' | 'mag_in' | 'slide' | 'break' | 'eject' | 'shell_in' | 'close' | 'click' | 'tap' | 'draw' | 'shove' | 'case_brass' | 'case_shell' | `hit_${(typeof SOUND)[number]}`;
+  | 'shot' | 'shot_high' | 'blast' | 'phosphor' | 'dry' | 'hurt' | 'grabbed' | 'torn_off' | 'servo' | 'servo_step' | 'hiss' | 'swing' | 'piston' | 'grip' | 'knock' | 'bone' | 'thud' | 'snap' | 'ring' | 'whistle' | 'whistle_short' | 'fall' | 'wig' | 'ball'
+  | 'growl' | 'snore' | 'sniff' | 'teeth' | 'teeth_click' | 'claws' | 'leap' | 'bite' | 'yelp' | 'bellows_torn' | 'rod' | 'neigh' | 'snort' | 'rear' | 'gallop' | 'slap' | 'bones' | 'stamp' | 'crash' | 'burst' | 'man_scream' | 'stall' | 'stall_open' | 'mag_half' | 'mag_out' | 'mag_in' | 'slide' | 'break' | 'eject' | 'shell_in' | 'close' | 'click' | 'tap' | 'draw' | 'shove' | 'case_brass' | 'case_shell' | `hit_${(typeof SOUND)[number]}`;
 
 export class Game {
-  p: Parts; state = new GameState(); player: Player; actors: Actors; doors: Doors; interact: Interact; supplies: Supplies; puzzles: Puzzles; lift: Lift; held: Held; care: Care; clues: Clues; glass: Glass; guns: Guns; effects: Effects; outside = new Outside(); room: RoomId = 'outside'; time = 0; over = false; lampOn = true;
+  p: Parts; state = new GameState(); player: Player; actors: Actors; doors: Doors; interact: Interact; supplies: Supplies; puzzles: Puzzles; lift: Lift; held: Held; care: Care; clues: Clues; glass: Glass; guns: Guns; foes: Foes; effects: Effects; outside = new Outside(); room: RoomId = 'outside'; time = 0; over = false; lampOn = true;
   onSound: (s: Sound, at: THREE.Vector3 | null, level: number) => void = () => {}; onSay: (text: string, seconds?: number) => void = () => {}; onOver: (won: boolean) => void = () => {}; /** a creature, or an event that calls one, by its id in src/data/house.ts */ onWake: (id: string) => void = () => {}; /** Ines pushes whatever is in front of her */ onShove: () => void = () => {}; /** burning phosphor lies here */ onFire: (at: THREE.Vector3) => void = () => {}; /** something loud, heard this many metres away */ onNoise: (at: THREE.Vector3, metres: number) => void = () => {};
   /** hands, guns and everything she holds */ get ready() { return Promise.all([this.guns.ready, this.held.ready]); }
   private boilerAt = -1; private bolt = 6; private strike = 0; private sway = new THREE.Vector3();
   constructor(p: Parts) {
     this.p = p; this.player = new Player(p.phys, p.input, p.witness); this.actors = new Actors(p.house); this.doors = new Doors(p.house, p.phys, this.actors); this.interact = new Interact(p.phys); this.supplies = new Supplies(p.house, p.things, this.actors, this.state, this.interact); p.scene.add(this.actors.group, this.outside.group);
     this.player.onStep = (_s, loud) => this.onSound('step', this.player.feet, loud); this.player.onLand = (v) => this.onSound('land', this.player.feet, Math.min(1, v / 8)); this.supplies.onTake = (_i, _n, _id) => this.onSound('take', this.player.eye, .5); this.interact.onUse = () => this.guns.hands.tap(); this.doorways(); this.puzzles = new Puzzles(this); this.lift = new Lift(this); this.held = new Held(this); this.care = new Care(this); this.clues = new Clues(this); this.glass = new Glass(this); this.effects = new Effects(p.house); p.scene.add(this.effects.group); this.guns = new Guns(this); this.effects.onTinkle = (at, shell) => this.onSound(shell ? 'case_shell' : 'case_brass', at, .3);
-    this.effects.stock(() => { const o = new THREE.Object3D().add(p.things.get('Casing38'), p.things.get('ShellSpent')), l = this.actors.add(o, 'hall', .05); return { o, enter: (r) => this.actors.enter(l, r) }; });
+    this.effects.stock(() => { const o = new THREE.Object3D().add(p.things.get('Casing38'), p.things.get('ShellSpent')), l = this.actors.add(o, 'hall', .05); return { o, enter: (r) => this.actors.enter(l, r) }; }); this.foes = new Foes(this);
   }
   private doorways() {
     for (const d of DOORS) {
@@ -61,11 +63,23 @@ export class Game {
 
   // ---- starting, saving, loading
   begin(save?: Save | null) {
-    const s = this.state; if (save) s.load(save); else s.load(new GameState().save({ room: 'outside', feet: START.at, yaw: START.yaw, health: PLAYER.health, tonic: 0, lamp: true, ajar: [] })); this.over = false; this.time = 0; this.p.input.clear(); this.player.reset(save?.health ?? PLAYER.health, save?.tonic ?? 0); this.lampOn = save?.lamp ?? true; this.boilerAt = s.is('boiler_lit') ? 1e3 : -1;
-    this.doors.restore(s.opened, save?.ajar ?? []); this.machines(); this.puzzles.restore(); this.lift.restore(); this.held.reset(); this.guns.reset(); this.glass.reset(); this.effects.clear(); this.care.reset(); this.clues.reset(); this.supplies.reset(); this.interact.drop(); this.player.place(new THREE.Vector3(...(save?.feet ?? START.at)), save?.yaw ?? START.yaw); this.room = this.p.house.roomAt(this.player.eye, save?.room ?? 'outside'); this.p.pipeline.u.snap.value = 1; this.light(0, true);
+    const s = this.state; if (save) s.load(save); else s.load(new GameState().save({ room: 'outside', feet: START.at, yaw: START.yaw, health: PLAYER.health, tonic: 0, lamp: true, ajar: [] })); this.over = false; this.ending = 0; this.guns.hands.rig.userData.hidden = false; this.time = 0; this.p.input.clear(); this.player.reset(save?.health ?? PLAYER.health, save?.tonic ?? 0); this.lampOn = save?.lamp ?? true; this.boilerAt = s.is('boiler_lit') ? 1e3 : -1;
+    this.doors.restore(s.opened, save?.ajar ?? []); this.machines(); this.puzzles.restore(); this.lift.restore(); this.held.reset(); this.guns.reset(); this.glass.reset(); this.effects.clear(); this.care.reset(); this.clues.reset(); this.supplies.reset(); this.foes.reset(); this.interact.drop(); this.player.place(new THREE.Vector3(...(save?.feet ?? START.at)), save?.yaw ?? START.yaw); this.room = this.p.house.roomAt(this.player.eye, save?.room ?? 'outside'); this.p.pipeline.u.snap.value = 1; this.light(0, true);
   }
   /** Sets every machine as the state says it stands. */
   private machines() { for (const n of [0, 1]) this.p.house.set('stormwindow', n)?.pose('Shut', this.state.is('shutters_down') ? 1e9 : 0); }
+  // ---- what is done to Ines
+  /** GDD: the gyroscope slips, blood on the glass, and whatever her hands were doing is over. */
+  hurt(n: number, from: THREE.Vector3 | null) {
+    const p = this.player; if (this.over || p.health <= 0) return; const side = from ? Math.sign((from.x - p.feet.x) * Math.cos(p.yaw) - (from.z - p.feet.z) * Math.sin(p.yaw)) || 1 : Math.random() < .5 ? 1 : -1, k = Math.min(1.3, n / 25); p.health = Math.max(0, p.health - n); this.p.witness.hit(-3.5 * k, side * 4 * k, side * 11 * k); this.p.witness.shake(.5 * k); this.glass.splash('blood', Math.ceil(n / 7), 1.1); this.glass.tear(.1); this.letGo(); this.onSound('hurt', null, .5 + .4 * k); if (p.health <= 0) this.die();
+  }
+  /** Something has hold of her: she can only shove. */
+  grabbed() { this.letGo(); this.p.witness.hit(4, 0, 5); this.onSound('grabbed', null, 1); }
+  private letGo() { this.care.stop(); this.guns.interrupt(); this.held.close(); this.interact.drop(); }
+  private ending = 0;
+  /** The camera falls and records until the spool runs out. */
+  private die() { this.over = true; this.ending = 0; this.player.frozen = true; this.guns.hands.rig.userData.hidden = true; this.p.witness.drop(this.player.feet.y); this.glass.tear(.35); this.onSound('torn_off', this.player.feet, 1); }
+  private dying(dt: number) { if (!this.over || this.player.health > 0) return; const was = this.ending; this.ending += dt; this.glass.dead = Math.min(1, this.ending / 2.5); this.glass.dark = Math.max(0, Math.min(1, (this.ending - 4.5) / 1.6)); if (this.ending >= 6.4 && was < 6.4) this.onOver(false); }
   wake(id: string) { this.onWake(id); } noise(at: THREE.Vector3, metres: number) { this.onNoise(at, metres); }
   async save(k: Spool, at?: Partial<Save>): Promise<boolean> { try { await spools.write(k, { ...this.spool(), ...at }); return true; } catch { return false; } }
   spool(): Save { const f = this.player.feet; return this.state.save({ room: this.room, feet: [f.x, f.y, f.z], yaw: this.player.yaw, health: this.player.health, tonic: this.player.tonic, lamp: this.lampOn, ajar: [...this.doors.all.values()].filter((d) => d.target > .5 && d.def.kind !== 'open').map((d) => d.def.id) }); }
@@ -83,8 +97,8 @@ export class Game {
   private story() { const s = this.state, p = this.player.feet; s.seen.add(this.room); if (this.room === 'hall' && p.z < 7.9 && !s.is('shutters_down')) { s.set('shutters_down'); this.doors.set('front', false); for (const n of [0, 1]) this.p.house.set('stormwindow', n)?.play('Shut', { speed: 1 + n * .12 }); this.onSound('shutter', _a.set(7, 2, 10), 1); this.p.witness.shake(.5); } }
 
   tick(dt: number) {
-    const { input, phys, witness, house, lamp, bounce } = this.p, pl = this.player; this.time += dt; this.state.seconds += dt; input.poll(dt); pl.update(dt); this.doors.update(dt, this.room, (d) => this.doors.touches(d, pl.feet, phys.radius + .06)); pl.drift.copy(this.doors.shove); phys.step(dt); pl.late(dt); this.room = house.roomAt(pl.eye, this.room); this.story();
-    this.interact.update(dt, pl.eye, pl.yaw, pl.pitch, this.room, !pl.frozen && !pl.sprinting, input.pressed('use'), input.down('use')); if (input.pressed('lamp')) { this.lampOn = !this.lampOn; this.onSound('lamp', pl.eye, .4); } for (const w of this.winches) w(); this.puzzles.update(dt); this.lift.update(dt); this.care.update(dt); this.held.update(dt); this.guns.update(dt); this.clues.update(dt); this.glass.update(dt); this.effects.update(dt);
+    const { input, phys, witness, house, lamp, bounce } = this.p, pl = this.player; this.time += dt; this.state.seconds += dt; input.poll(dt); pl.update(dt); this.doors.update(dt, this.room, (d) => this.doors.touches(d, pl.feet, phys.radius + .06)); pl.drift.copy(this.doors.shove).addScaledVector(pl.knock, dt); phys.step(dt); pl.late(dt); this.room = house.roomAt(pl.eye, this.room); this.story();
+    this.interact.update(dt, pl.eye, pl.yaw, pl.pitch, this.room, !pl.frozen && !pl.sprinting, input.pressed('use'), input.down('use')); if (input.pressed('lamp')) { this.lampOn = !this.lampOn; this.onSound('lamp', pl.eye, .4); } for (const w of this.winches) w(); this.puzzles.update(dt); this.lift.update(dt); this.care.update(dt); this.held.update(dt); this.guns.update(dt); this.foes.update(dt); this.dying(dt); this.clues.update(dt); this.glass.update(dt); this.effects.update(dt);
     // the lamp is fixed to the chest: it follows the body, not the gun
     const cp = Math.cos(pl.pitch), D = _d.set(-Math.sin(pl.yaw) * cp, Math.sin(pl.pitch), -Math.cos(pl.yaw) * cp), R = _r.set(Math.cos(pl.yaw), 0, -Math.sin(pl.yaw)); this.sway.x += ((Math.sin(pl.stride * Math.PI) * .012 * Math.min(1, pl.speed)) - this.sway.x) * Math.min(1, dt * 9); D.addScaledVector(R, this.sway.x).normalize(); lamp.visible = this.lampOn; lamp.position.copy(witness.position).addScaledVector(R, .11).addScaledVector(D, .06); lamp.position.y -= .13; lamp.target.position.copy(lamp.position).add(D); this.held.light(this.lampOn, lamp.position, D); this.effects.lamp(this.lampOn, lamp.position, D);
     const hit = this.lampOn ? phys.cast(lamp.position, D, 12, 1 | 2, _n) : null; bounce.intensity = hit ? lamp.intensity * .05 / (1 + hit.t * .5) : 0; if (hit) bounce.position.copy(lamp.position).addScaledVector(D, hit.t).addScaledVector(_n, .35); this.guns.light(bounce); this.held.echo(bounce, this.guns.flashing);
