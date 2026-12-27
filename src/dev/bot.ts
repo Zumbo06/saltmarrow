@@ -9,7 +9,7 @@ export class Bot {
   g: Game; log: string[] = []; dt = 1 / 60;
   constructor(g: Game) { this.g = g; g.p.input.enabled = true; g.onSay = (t) => this.log.push('say: ' + t); }
   key(code: string, on: boolean) { dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code })); }
-  tick(n = 1) { for (let i = 0; i < n; i++) this.g.tick(this.dt); }
+  ticks = 0; tick(n = 1) { for (let i = 0; i < n; i++) { this.g.tick(this.dt); this.ticks++; } }
   wait(s: number) { this.tick(Math.round(s / this.dt)); }
   press(a: Action, s = .1) { this.g.p.input.set(a, true); this.wait(s); this.g.p.input.set(a, false); this.tick(); }
   /** Turns gun and body towards a point the way a hand on a mouse would. */

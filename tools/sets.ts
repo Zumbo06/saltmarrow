@@ -45,7 +45,7 @@ async function read(name: string, doc: Document, src: Document): Promise<Part[]>
   const main = src.getRoot().listMaterials().find((m) => m.getNormalTexture())!, S = 256, get = async (b: Uint8Array | null) => new Uint8Array(await sharp(b!).resize(S, S, { kernel: 'cubic' }).ensureAlpha().raw().toBuffer()), col = await get(main.getBaseColorTexture()!.getImage()), orm = await get(main.getMetallicRoughnessTexture()!.getImage());
   const parts: Part[] = []; nodes.forEach((n, node) => { if (!n.getMesh()) return; const W = n.getSkin() ? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] : n.getWorldMatrix();
     for (const p of n.getMesh()!.listPrimitives()) {
-      const m = p.getMaterial()!, P = floats(p, 'POSITION', 3), N = floats(p, 'NORMAL', 3), UV = floats(p, 'TEXCOORD_0', 2), C = new Float32Array(P.length), own = m.getName() === main.getName(); place(P, N, W);
+      const m = p.getMaterial()!, P = floats(p, 'POSITION', 3), N = floats(p, 'NORMAL', 3), UV = floats(p, 'TEXCOORD_0', 2), C = new Float32Array(P.length), own = m.getName() === name; place(P, N, W);
       for (let i = 0; i < P.length / 3; i++) { const f = (v: number) => Math.min(S - 1, ((v % 1 + 1) % 1) * S | 0), o = (f(UV[i * 2 + 1]) * S + f(UV[i * 2])) * 4; for (let c = 0; c < 3; c++) C[i * 3 + c] = own ? Math.min(.85, (col[o + c] / 255) ** 2.2 * (1 - .4 * orm[o + 2] / 255)) : m.getBaseColorFactor()[c] * .5; }
       parts.push({ node, lit: own && !n.getSkin(), blocks: m.getAlphaMode() !== 'BLEND' && !n.getSkin(), P, N, C, I: Uint32Array.from(p.getIndices()!.getArray()!) });
     } });

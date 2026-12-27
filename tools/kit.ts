@@ -28,7 +28,7 @@ export const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
 export class Kit {
   P: number[] = []; N: number[] = []; UV: number[] = []; C: number[] = []; D: number[] = []; S: number[] = []; Q: number[] = []; // S: where a vertex samples light, Q: chart index and position in it
   I: number[] = []; T: Tri[] = []; charts: Chart[] = []; colliders: Collider[] = []; placed: { name: string; m: number[] }[] = []; parts: { name: string; m: number[] }[] = []; m = new Matrix4();
-  relief: Chart | null = null; bakeOnly = false; plain = false;
+  relief: Chart | null = null; bakeOnly = false; plain = false; /** pieces too small to have a light of their own take the light of this point, facing this way */ from: { p: Vector3; n: Vector3 } | null = null; L = new Map<number, P3>();
   private stack: Matrix4[] = []; private a = new Vector3(); private b = new Vector3(); private nm = new Vector3();
 
   at(x: number, y: number, z: number, ry: number, fn: () => void, sx = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx, ry, rz, 'YXZ')), new Vector3(sx, 1, 1))); fn(); this.m = this.stack.pop()!; }
@@ -40,6 +40,7 @@ export class Kit {
     this.C.push(t[0], t[1], t[2], o.wet ?? 0); this.D.push(LAYER[layer], o.e ?? 0);
     const c = chart ?? this.relief;
     if (c) { const d = this.b.copy(w).sub(c.o); this.Q.push(this.charts.indexOf(c), Math.min(1, Math.max(0, d.dot(c.u) / c.U)), Math.min(1, Math.max(0, d.dot(c.v) / c.V))); this.S.push(0, 0, 0); }
+    else if (this.from) { const { p: q, n: up } = this.from, l = new Vector3().copy(nn).multiplyScalar(.55).add(up).normalize(); this.Q.push(-1, 0, 0); this.S.push(q.x, q.y, q.z); this.L.set(i, [l.x, l.y, l.z]); }
     else { const q = this.b.copy(sample ?? p).applyMatrix4(this.m).addScaledVector(nn, .012); this.Q.push(-1, 0, 0); this.S.push(q.x, q.y, q.z); }
     return i;
   }

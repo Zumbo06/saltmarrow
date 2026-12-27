@@ -84,30 +84,33 @@ export interface Door {
   /** Side of the hinge along the wall: -1 (default) towards smaller x or z. A leaf must never swing across a narrow stair. */
   hinge?: 1;
   /** The leaf is part of a model from src/data/models.ts. */ set?: string;
+  /** Loose part that swings here, and the frame around it, from the kits. Double doors add Left and Right to the name if they have two different leaves. */ leaf?: string; frame?: string; /** height of the opening where a window sits above the door */ top?: number;
   /** The side a shortcut can be opened from the first time. GDD: every shortcut opens from its far side. */
   opensFrom?: RoomId; shortcut?: true; onOpen?: string[];
 }
 
+/** The bookcase in front of the hidden stair: its width and depth, how far its back lies behind its origin, how far its middle stands before the hinge line, and how far it swings. */
+export const CASE = { w: 1.52, back: .43, deep: .49, off: .405, swing: 1.2 } as const;
 export const DOORS: Door[] = [
-  { id: 'front', rooms: ['outside', 'hall'], at: [7, G, 10.15], along: 'x', w: 1.8, h: 2.8, kind: 'front' },
-  { id: 'hall_lodge', rooms: ['hall', 'lodge'], at: [14.15, G, 8], along: 'z', w: .95, h: 2.1, kind: 'panel' },
-  { id: 'hall_dining', rooms: ['hall', 'dining'], at: [-.15, G, 3], along: 'z', w: 1.5, h: 2.4, kind: 'double' },
-  { id: 'dining_kitchen', rooms: ['dining', 'kitchen'], at: [-11.45, G, 1.5], along: 'z', w: 1, h: 2.1, kind: 'panel' },
-  { id: 'hall_trophy', rooms: ['hall', 'trophy'], at: [14.15, G, 2.4], along: 'z', w: 1.05, h: 2.2, kind: 'panel', lock: { type: 'item', item: 'heron_key', consumed: false } },
-  { id: 'hall_conservatory', rooms: ['hall', 'conservatory'], at: [-.15, G, 8.2], along: 'z', w: 1.4, h: 2.3, kind: 'shutter', lock: { type: 'item', item: 'crank_handle', consumed: false }, opensFrom: 'hall', onOpen: ['play:shutter_steam', 'wake:none'] },
-  { id: 'garden', rooms: ['kitchen', 'conservatory'], at: [-12.95, G, 6.15], along: 'x', w: 1, h: 2.1, kind: 'barred', opensFrom: 'conservatory', shortcut: true },
+  { id: 'front', rooms: ['outside', 'hall'], at: [7, G, 10.15], along: 'x', w: 2, h: 2.62, top: 3.27, kind: 'front', leaf: 'FrontDoor', frame: 'FrontDoorFrame' },
+  { id: 'hall_lodge', rooms: ['hall', 'lodge'], at: [14.15, G, 8], along: 'z', w: .98, h: 2.17, kind: 'panel', leaf: 'DoorHouse', frame: 'DoorFrame' },
+  { id: 'hall_dining', rooms: ['hall', 'dining'], at: [-.15, G, 3], along: 'z', w: 1.96, h: 2.17, kind: 'double', leaf: 'DoorHouse', frame: 'DoorFrameWide' },
+  { id: 'dining_kitchen', rooms: ['dining', 'kitchen'], at: [-11.45, G, 1.5], along: 'z', w: .98, h: 2.17, kind: 'panel', leaf: 'DoorService', frame: 'DoorFrame' },
+  { id: 'hall_trophy', rooms: ['hall', 'trophy'], at: [14.15, G, 2.4], along: 'z', w: .98, h: 2.17, kind: 'panel', leaf: 'DoorHeronLock', frame: 'DoorFrame', lock: { type: 'item', item: 'heron_key', consumed: false } },
+  { id: 'hall_conservatory', rooms: ['hall', 'conservatory'], at: [-.15, G, 8.2], along: 'z', w: 2, h: 2.45, kind: 'shutter', leaf: 'ShutterCurtain', lock: { type: 'item', item: 'crank_handle', consumed: false }, opensFrom: 'hall', onOpen: ['play:shutter_steam', 'wake:none'] },
+  { id: 'garden', rooms: ['kitchen', 'conservatory'], at: [-12.95, G, 6.15], along: 'x', w: .98, h: 2.17, kind: 'barred', leaf: 'DoorConservatory', frame: 'ConservatoryDoorFrame', opensFrom: 'conservatory', shortcut: true },
   { id: 'kitchen_cellar', rooms: ['kitchen', 'cellarstair'], at: [-13.2, G, -.15], along: 'x', w: 1.4, h: 2.1, kind: 'iron', set: 'cellardoor', lock: { type: 'item', item: 'eel_key', consumed: false } },
   { id: 'cellarstair_cellar', rooms: ['cellarstair', 'cellar'], at: [-19, B, -1.75], along: 'x', w: 1.1, h: 2.05, kind: 'open' },
   { id: 'cellar_boiler', rooms: ['cellar', 'boiler'], at: [-14, B, -4.55], along: 'x', w: 1.25, h: 2.15, kind: 'iron' },
-  { id: 'cellar_theatre', rooms: ['cellar', 'theatre'], at: [-3, B, -4.55], along: 'x', w: 1.7, h: 2.2, kind: 'double' },
+  { id: 'cellar_theatre', rooms: ['cellar', 'theatre'], at: [-3, B, -4.55], along: 'x', w: 1.8, h: 2.24, kind: 'double', leaf: 'TheatreDoor', frame: 'TheatreDoorFrame' },
   { id: 'cellar_barstair', rooms: ['cellar', 'barstair'], at: [1.55, B, -3.25], along: 'z', w: 1.2, h: 2.05, kind: 'open' },
   { id: 'barstair_barlobby', rooms: ['barstair', 'barlobby'], at: [9.25, G, -3.25], along: 'z', w: 1.2, h: 2.1, kind: 'open' },
-  { id: 'barred', rooms: ['barlobby', 'hall'], at: [10.2, G, -.15], along: 'x', w: 1.05, h: 2.1, kind: 'barred', opensFrom: 'barlobby', shortcut: true },
+  { id: 'barred', rooms: ['barlobby', 'hall'], at: [10.2, G, -.15], along: 'x', w: .98, h: 2.17, kind: 'barred', leaf: 'DoorBarred', frame: 'DoorFrameDark', opensFrom: 'barlobby', shortcut: true },
   { id: 'main_stairs', rooms: ['hall', 'landing'], at: [7, U, -.15], along: 'x', w: 9.4, h: 2.9, kind: 'open' },
-  { id: 'landing_library', rooms: ['landing', 'library'], at: [12.15, U, -2.6], along: 'z', w: 1, h: 2.15, kind: 'panel', lock: { type: 'item', item: 'heron_key', consumed: false } },
-  { id: 'landing_tobias', rooms: ['landing', 'tobias'], at: [1.85, U, -1.8], along: 'z', w: .95, h: 2.1, kind: 'panel', lock: { type: 'item', item: 'eel_key', consumed: false } },
-  { id: 'library_hidden', rooms: ['library', 'hiddenstair'], at: [13.5, U, -1.75], along: 'x', w: 1, h: 2.1, kind: 'bookcase', lock: { type: 'flag', flag: 'globe_done' }, opensFrom: 'library', shortcut: true },
-  { id: 'hidden_trophy', rooms: ['hiddenstair', 'trophy'], at: [20.5, G, -.15], along: 'x', w: 1, h: 2.1, hinge: 1, kind: 'panel', opensFrom: 'hiddenstair', shortcut: true },
+  { id: 'landing_library', rooms: ['landing', 'library'], at: [12.15, U, -2.6], along: 'z', w: .98, h: 2.17, kind: 'panel', leaf: 'DoorHeronLock', frame: 'DoorFrame', lock: { type: 'item', item: 'heron_key', consumed: false } },
+  { id: 'landing_tobias', rooms: ['landing', 'tobias'], at: [1.85, U, -1.8], along: 'z', w: .98, h: 2.17, hinge: 1, kind: 'panel', leaf: 'DoorEelLock', frame: 'DoorFrame', lock: { type: 'item', item: 'eel_key', consumed: false } },
+  { id: 'library_hidden', rooms: ['library', 'hiddenstair'], at: [13.5, U, -1.75], along: 'x', w: 1, h: 2.1, hinge: 1, kind: 'bookcase', leaf: 'BookcaseTall', lock: { type: 'flag', flag: 'globe_done' }, opensFrom: 'library', shortcut: true },
+  { id: 'hidden_trophy', rooms: ['hiddenstair', 'trophy'], at: [20.5, G, -.15], along: 'x', w: .98, h: 2.17, hinge: 1, kind: 'panel', leaf: 'DoorHouse', frame: 'DoorFrame', opensFrom: 'hiddenstair', shortcut: true },
   { id: 'hall_lift', rooms: ['hall', 'lift'], at: [2.85, G + .2, 2.24], along: 'x', w: 2, h: 2.35, kind: 'cage', set: 'voicelift', lock: { type: 'flag', flag: 'voices_done' } },
   { id: 'lift_well', rooms: ['lift', 'well'], at: [2.85, W + .2, 2.24], along: 'x', w: 2, h: 2.35, kind: 'cage', set: 'voicelift', lock: { type: 'flag', flag: 'lift_down' } },
 ];
@@ -128,7 +131,7 @@ export const PICKUPS: Pickup[] = [
   { id: 'trophy_shells', item: 'buckshot', n: 4, room: 'trophy', at: [15.35, .43, 5.4], turn: .5 },
   { id: 'cons_lead', item: 'lead', n: 4, room: 'conservatory', at: [-10.35, .9, 6.86], turn: .2 },
   { id: 'cons_salts', item: 'salts', n: 1, room: 'conservatory', at: [-1.1, .48, 14.5] },
-  { id: 'eel_key', item: 'eel_key', n: 1, room: 'conservatory', at: [-7, .62, 12.36], turn: .9 },
+  { id: 'eel_key', item: 'eel_key', n: 1, room: 'conservatory', at: [-7.23, .5, 11.98], turn: .9 },
   { id: 'tobias_shells', item: 'phosphor', n: 2, room: 'tobias', at: [1.27, U + .5, -3.86], turn: .3 },
   { id: 'tobias_loops', item: 'shell_loops', n: 1, room: 'tobias', at: [-2.9, U + .92, -.6], turn: .5 },
   { id: 'cellar_lead', item: 'lead', n: 4, room: 'cellar', at: [-11.2, B + .56, -2.3], turn: .4 },
@@ -160,7 +163,7 @@ export const SPAWNS: Spawn[] = [
   { id: 't1', kind: 'hound', room: 'trophy', at: [20.2, .32, 4.7], face: -2.3, habit: 'mounted', when: 'grip_failed' },
   { id: 'c1', kind: 'hound', room: 'conservatory', at: [-12.95, G, 10.9], face: 1.4, habit: 'sleep' },
   { id: 'c2', kind: 'hound', room: 'conservatory', at: [-3.4, G, 14.2], face: 2.8, habit: 'sleep' },
-  { id: 'c3', kind: 'hound', room: 'conservatory', at: [-4.2, G, 9.05], face: -1.7, habit: 'sleep' },
+  { id: 'c3', kind: 'hound', room: 'conservatory', at: [-3.45, G, 9.35], face: -1.7, habit: 'sleep' },
   { id: 'o1', kind: 'hound', room: 'tobias', at: [-1.1, U, -2.05], face: 1.1, habit: 'sleep' },
   { id: 'p1', kind: 'footman', room: 'cellar', at: [-10.2, B, -3.3], face: -1.57, habit: 'pace', to: [-16.8, B, -3.1] },
   { id: 'p2', kind: 'footman', room: 'cellar', at: [-4.6, B, -2.9], face: 1.57, habit: 'pace', to: [.2, B, -3.1] },
@@ -179,7 +182,7 @@ export const SPOTS = {
   bellBoard: { room: 'kitchen', at: [-17, 1.6, 5.35] as Vec3 },
   hatch: { room: 'kitchen', at: [-17, .5, 5.6] as Vec3 },
   saltLine: { room: 'hall', at: [.03, 1.42, 6.75] as Vec3 },
-  watch: { room: 'landing', at: [3.18, U + .33, -2.36] as Vec3 },
+  watch: { room: 'landing', at: [4.45, U + .12, -2.83] as Vec3 },
   almanac: { room: 'library', at: [14.96, U + .8, -6.86] as Vec3 },
   globe: { room: 'library', at: [18.6, U, -5.6] as Vec3 },
   grip: { room: 'trophy', at: [17.55, 1.4, 5.43] as Vec3 },
@@ -204,12 +207,12 @@ export const BIRDS = ['heron', 'owl', 'swan', 'crow', 'gull', 'cormorant'] as co
 export type Bird = (typeof BIRDS)[number];
 /** Seats of the dinner in the order of the chairs in the model: south side west to east, then north side. The seventh chair is empty and its medal blank. */
 export const GUESTS: { name: string; bird: Bird; seat: Vec3; face: number; /** middle of the place card, x and z */ card: [number, number] }[] = [
-  { name: 'Lady Marchmont', bird: 'heron', seat: [-7.05, 0, 3.86], face: Math.PI, card: [-7.05, 3.236] },
-  { name: 'Dr Vane', bird: 'owl', seat: [-5.8, 0, 3.88], face: Math.PI, card: [-5.831, 3.256] },
-  { name: 'Mrs Lowther', bird: 'swan', seat: [-4.55, 0, 3.86], face: Math.PI, card: [-4.525, 3.236] },
-  { name: 'Colonel Pryce', bird: 'crow', seat: [-7.05, 0, 2.14], face: 0, card: [-7.031, 2.764] },
-  { name: 'Mr Keel', bird: 'gull', seat: [-5.8, 0, 2.13], face: 0, card: [-5.8, 2.754] },
-  { name: 'Miss Ashdown', bird: 'cormorant', seat: [-4.55, 0, 2.14], face: 0, card: [-4.587, 2.763] },
+  { name: 'Mrs Pryce', bird: 'heron', seat: [-7.05, 0, 3.86], face: Math.PI, card: [-7.05, 3.236] },
+  { name: 'Captain Thole', bird: 'owl', seat: [-5.8, 0, 3.88], face: Math.PI, card: [-5.831, 3.256] },
+  { name: 'Lady Ashcombe', bird: 'swan', seat: [-4.55, 0, 3.86], face: Math.PI, card: [-4.525, 3.236] },
+  { name: 'Judge Merrow', bird: 'crow', seat: [-7.05, 0, 2.14], face: 0, card: [-7.031, 2.764] },
+  { name: 'Dr Lisle', bird: 'gull', seat: [-5.8, 0, 2.13], face: 0, card: [-5.8, 2.754] },
+  { name: 'Miss Vane', bird: 'cormorant', seat: [-4.55, 0, 2.14], face: 0, card: [-4.587, 2.763] },
 ];
 export const BELL_ORDER: Bird[] = ['swan', 'crow', 'cormorant', 'owl'];
 export const MOONS = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'] as const;
@@ -217,9 +220,9 @@ export const MOONS = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous
 export const TIDE = { moon: 5, hour: 4, water: 7 };
 /** GDD: arm and door start at 50; the arm must reach 0 while the door stays above 25. */
 export const GRIP = { start: 50, floor: 25, valves: { A: { arm: -30, door: -10 }, B: { arm: -20, door: -30 }, C: { arm: 0, door: 20 } } } as const;
-/** Pipe number to bed. Cooling the flower's bed wakes only the hound that sleeps on it. */
-export const PIPES: { n: string; bed: string; hound?: string }[] = [{ n: 'I', bed: 'orchids', hound: 'c3' }, { n: 'II', bed: 'pond' }, { n: 'III', bed: 'the pale flower', hound: 'c1' }, { n: 'IV', bed: 'ferns', hound: 'c2' }];
-export const FLOWER_PIPE = 2;
+/** Valve to bed, as the gardener drew it. Cooling the flower's bed wakes only the hound that sleeps on it. */
+export const PIPES: { n: string; bed: string; hound?: string }[] = [{ n: 'A', bed: 'ferns', hound: 'c2' }, { n: 'B', bed: 'the flower', hound: 'c1' }, { n: 'C', bed: 'orchids', hound: 'c3' }];
+export const FLOWER_PIPE = 1;
 /** The clamps over Tobias's chest, numbered as on the model, in its own metres: his head lies at -x. The plate stands upright,
  * head up, and says that it shows the patient reversed: what it shows on the right is on the +z side of the table. */
 export const CLAMPS = [{ x: -.26, z: .12, holds: 'cylinder 3' }, { x: .06, z: .12, holds: 'a cog' }, { x: -.26, z: -.12, holds: 'a ring' }, { x: .06, z: -.12, holds: 'a hook' }] as const;

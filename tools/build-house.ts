@@ -19,7 +19,7 @@ import { buildRoom } from './rooms.ts';
 import { loadSets, piece, place } from './sets.ts';
 import { loadStock, stock, type Kind } from './stock.ts';
 import { ground } from './mesh.ts';
-import { SET_MODELS } from '../src/data/models.ts';
+import { LOOSE, SET_MODELS } from '../src/data/models.ts';
 
 const ROOT = resolve(import.meta.dirname, '..'), BAKE = resolve(ROOT, '.cache/bake'), OUT = resolve(ROOT, 'public/house');
 const TILE = 1024, COLS = 5, SW = 2048; // lightmap atlas of the bake, and the width of the sample strip
@@ -53,7 +53,7 @@ function bakeInput(rooms: Built[], sets: Placed[]) {
   rooms.forEach((r) => {
     const k = r.kit, base = new Map<number, number>(), used = (v: number) => { let i = base.get(v); if (i === undefined) { i = P.length / 3; base.set(v, i); P.push(k.P[v * 3] + shift(r.id), k.P[v * 3 + 1], k.P[v * 3 + 2]); const a = k.D[v * 2] === DECAL ? [.6, .55, .45] : albedo[k.D[v * 2]], m = k.D[v * 2] === LAYER.brass || k.D[v * 2] === LAYER.silver ? .6 : 1; for (let c = 0; c < 3; c++) C.push(Math.min(.85, a[c] * k.C[v * 4 + c] * m)); const lm = k.Q[v * 3] >= 0; UV.push(lm ? (r.tile[0] * TILE + r.uv1[v * 2] * r.size) / aw : 0, lm ? (r.tile[1] * TILE + r.uv1[v * 2 + 1] * r.size) / ah : 0); } return i; };
     for (let t = 0; t < k.T.length; t++) { const a = k.I[t * 3], e = k.D[a * 2 + 1]; if (k.T[t] === Tri.Relief || e || k.D[a * 2] === DECAL) continue; for (let j = 0; j < 3; j++) I.push(used(k.I[t * 3 + j])); M.push(k.Q[a * 3] >= 0 ? 1 : 0); }
-    for (let v = 0; v < r.sample.length; v++) { if (k.Q[v * 3] >= 0) continue; const s = k.S.slice(v * 3, v * 3 + 3), n = k.N.slice(v * 3, v * 3 + 3), key = s.map((x) => Math.round(x * 60)).join() + ':' + n.map((x) => Math.round(x * 5)).join(); let i = seen.get(key); if (i === undefined) { i = SP.length / 3; seen.set(key, i); SP.push(s[0] + shift(r.id), s[1], s[2]); SN.push(...n); } r.sample[v] = i; }
+    for (let v = 0; v < r.sample.length; v++) { if (k.Q[v * 3] >= 0) continue; const s = k.S.slice(v * 3, v * 3 + 3), n = k.L.get(v) ?? k.N.slice(v * 3, v * 3 + 3), key = s.map((x) => Math.round(x * 60)).join() + ':' + n.map((x) => Math.round(x * 5)).join(); let i = seen.get(key); if (i === undefined) { i = SP.length / 3; seen.set(key, i); SP.push(s[0] + shift(r.id), s[1], s[2]); SN.push(...n); } r.sample[v] = i; }
     seen.clear();
   });
   // finished models throw shadows and coloured light, and are lit per vertex like the small things
@@ -139,6 +139,7 @@ export async function buildHouse(pool: Pool, mode: 'full' | 'quick' | 'none' = '
     const chunks: Uint8Array[] = [], parts: Record<number, number[]> = {}; let off = 0; for (const { node, count, sample } of s.parts) { const at = [count]; for (const src of [sa, sb]) { const o = new Uint8Array(count * 4); for (let v = 0; v < count; v++) light(o, v * 4, src, sample[v] * 4); const e = MeshoptEncoder.encodeGltfBuffer(o, count, 4, 'ATTRIBUTES'); at.push(off, e.byteLength); off += e.byteLength; chunks.push(e); } parts[node] = at; }
     const file = `set_${n}.bin`; writeFileSync(resolve(OUT, file), Buffer.concat(chunks)); lit += off; return { name: s.name, rooms: SET_MODELS[s.name].rooms ?? [s.room], m: s.m.map((v) => +v.toFixed(6)), file, parts };
   });
+  { const things: Uint8Array[] = []; let end = 0; index.loose = Object.fromEntries(LOOSE.map((name) => { const k = new Kit(); k.part(name, { c: false }); return [name, join(k).map((f) => { const e = encodeFurniture(f, () => {}, end); end = e.from; things.push(...e.parts); return e.head; })]; })); writeFileSync(resolve(OUT, 'loose.bin'), Buffer.concat(things)); }
   const p = buildProps(), pm = encodeMesh(p.kit, null, null, p.ranges); writeFileSync(resolve(OUT, 'props.bin'), pm.bytes); index.props = pm.head;
   index.pickups = Object.fromEntries(PICKUPS.map((q) => { const r = rooms.find((x) => x.id === q.room)!, y = Math.max(...[[0, 0], [.035, 0], [-.035, 0], [0, .035], [0, -.035]].map(([a, b]) => drop(r, q.at[0] + a, q.at[1], q.at[2] + b))); // a lid may have gaps between its planks
     return [q.id, Number.isFinite(y) ? +y.toFixed(3) : q.at[1]]; }));

@@ -15,6 +15,8 @@ export const present = () => list ??= fetch('models/built.txt').then((r) => r.ok
 interface Source { scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; maps: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture } }
 const files = new Map<string, Promise<Source>>();
 const read = (name: string) => { let f = files.get(name); if (!f) files.set(name, f = (async () => { const url = `models/${name}`, own = (as: Kind) => loadPicture(`${url}_${as}.jpg`, as), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''); return { scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])), maps: { color, normal, orm } }; })()); return f; };
+/** Starts the downloads early, before there is a room to light the models with. */
+export const fetchModels = (names: string[]) => { for (const n of names) void read(n); };
 /** `lights` replaces the lamp for things that are held right in front of it; both kinds share geometry and textures. */
 export function loadActor(name: string, reflections: THREE.Texture, lights?: THREE.Node): Promise<ActorModel> {
   const key = name + (lights ? ' held' : ''); let m = cache.get(key); if (!m) cache.set(key, m = (async () => {
@@ -24,7 +26,7 @@ export function loadActor(name: string, reflections: THREE.Texture, lights?: THR
   })()); return m;
 }
 /** One named part of a model that holds many, standing at the origin. */
-export function part(m: ActorModel, name: string): THREE.Object3D { const src = m.scene.getObjectByName(name); if (!src) throw new Error(`${m.name} has no ${name}`); const o = new THREE.Object3D(), c = clone(src); c.position.set(0, 0, 0); o.name = name; o.add(c); return o; }
+export function part(m: ActorModel, name: string): THREE.Object3D { const src = m.scene.getObjectByName(name); if (!src) throw new Error(`${m.name} has no ${name}`); const o = new THREE.Object3D(), c = clone(src), at = src.userData.at as number[] | undefined; if (at) c.position.sub(_p.fromArray(at)); else c.position.set(0, 0, 0); o.name = name; o.add(c); return o; }
 /** Another body from the same model, with its own bones. */
 export const copy = (m: ActorModel) => clone(m.scene);
 

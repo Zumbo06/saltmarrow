@@ -4,12 +4,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DOORS, ROOM, ROOMS, ROOM_INDEX, type Door, type RoomId } from '../data/house.ts';
 import { bytes, loadKTX, sharpen } from './textures.ts';
 import { SetPiece, type PlacedSet } from './sets.ts';
-import { furnish, type Furniture } from './kits.ts';
+import { furnish, loose, type Furniture } from './kits.ts';
 import { HouseMaterial, type ProbeData, type RoomData, type Shared } from './material.ts';
 
 interface Head { nv: number; ni: number; min: number[]; scale: number; at: Record<string, [number, number, number]>; ranges?: Record<string, [number, number]> }
 interface RoomHead extends Head { light: number; grid: { n: number[]; o: number[]; s: number[] }; sh: string; colliders: number[][]; furniture: Furniture[] }
-export interface HouseIndex { rooms: Record<RoomId, RoomHead>; props: Head; pickups: Record<string, number>; sets: PlacedSet[]; baked: boolean }
+export interface HouseIndex { rooms: Record<RoomId, RoomHead>; props: Head; pickups: Record<string, number>; sets: PlacedSet[]; /** parts of the kits that move */ loose: Record<string, Furniture[]>; baked: boolean }
 const half = (h: number) => { const s = h & 0x8000 ? -1 : 1, e = h >> 10 & 31, m = h & 1023; return s * (e === 0 ? m * 2 ** -24 : (1 + m / 1024) * 2 ** (e - 15)); };
 
 function geometry(b: Uint8Array, h: Head): THREE.BufferGeometry {
@@ -26,12 +26,13 @@ export class RoomView {
 
 export class House {
   group = new THREE.Group(); rooms = new Map<RoomId, RoomView>(); index!: HouseIndex; shared!: Shared; material!: HouseMaterial; propMaterial!: HouseMaterial; props!: THREE.BufferGeometry; base = ''; /** the finished models that stand in the rooms */ sets: SetPiece[] = [];
+  /** another copy of a part that moves */ loose!: (name: string) => THREE.Object3D;
   /** how far each door is open, 0..1; anything above 0 can be seen through */
   open = new Map<string, number>();
   async load(first: RoomId[], base = 'house/') {
-    this.base = base; await MeshoptDecoder.ready; const json = fetch(base + 'house.json').then((r) => r.json()), [index, color, normal, atlas, reflections, propBytes] = await Promise.all([json as Promise<HouseIndex>, loadKTX(base + 'surface_color.ktx2', { repeat: true, aniso: 8, keep: true }), loadKTX(base + 'surface_normal.ktx2', { repeat: true, aniso: 4, keep: true }), loadKTX(base + 'atlas.ktx2', { aniso: 8 }), loadKTX(base + 'reflections.ktx2'), bytes(base + 'props.bin')]);
+    this.base = base; await MeshoptDecoder.ready; const json = fetch(base + 'house.json').then((r) => r.json()), [index, color, normal, atlas, reflections, propBytes, looseBytes] = await Promise.all([json as Promise<HouseIndex>, loadKTX(base + 'surface_color.ktx2', { repeat: true, aniso: 8, keep: true }), loadKTX(base + 'surface_normal.ktx2', { repeat: true, aniso: 4, keep: true }), loadKTX(base + 'atlas.ktx2', { aniso: 8 }), loadKTX(base + 'reflections.ktx2'), bytes(base + 'props.bin'), bytes(base + 'loose.bin')]);
     reflections.wrapS = THREE.RepeatWrapping; const blank = new THREE.DataArrayTexture(new Uint8Array(8).fill(20), 1, 1, 2); blank.needsUpdate = true; this.index = index; this.shared = { color, normal, atlas, reflections, blank }; this.material = new HouseMaterial(this.shared); this.propMaterial = new HouseMaterial(this.shared, true); this.props = geometry(propBytes, index.props);
-    for (const r of ROOMS) this.rooms.set(r.id, new RoomView(r.id, index.rooms[r.id], blank)); this.sets = index.sets.map((d) => new SetPiece(d)); for (const p of this.sets) this.group.add(p.root); for (const d of DOORS) this.open.set(d.id, d.kind === 'open' ? 1 : 0); await Promise.all(first.map((r) => this.ensure(r)));
+    for (const r of ROOMS) this.rooms.set(r.id, new RoomView(r.id, index.rooms[r.id], blank)); this.sets = index.sets.map((d) => new SetPiece(d)); for (const p of this.sets) this.group.add(p.root); for (const d of DOORS) this.open.set(d.id, d.kind === 'open' ? 1 : 0); [this.loose] = await Promise.all([loose(index.loose, looseBytes, reflections), ...first.map((r) => this.ensure(r))]);
   }
   /** Fetches the sharpest level of the wall and floor pictures, after the game has started. */
   sharp: Promise<void> | null = null; sharpen() { return this.sharp ??= (async () => { for (const k of ['color', 'normal'] as const) await sharpen(this.shared[k] as THREE.CompressedArrayTexture, `${this.base}surface_${k}_top.ktx2`); })(); }

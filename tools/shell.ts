@@ -21,7 +21,7 @@ export function shell(k: Kit, id: RoomId, look: Look): Record<Dir, Wall> {
   for (const dir of ['n', 's', 'e', 'w'] as Dir[]) {
     if (look.skip?.includes(dir)) continue;
     const [ox, oz, ry, L, a] = F[dir], holes: Hole[] = [], plane = dir === 'n' ? z0 : dir === 's' ? z1 : dir === 'e' ? x1 : x0;
-    for (const d of DOORS) if (d.rooms.includes(id) && (d.along === 'x') === (dir === 'n' || dir === 's') && Math.abs((d.along === 'x' ? d.at[2] : d.at[0]) - plane) < (d.id === 'lift_well' ? .7 : .2) /* the gates of the lift stand back from the wall of the shaft */) holes.push({ x: a(d.along === 'x' ? d.at[0] : d.at[2]), w: d.w, y: d.at[1] - y0, h: d.h, door: d });
+    for (const d of DOORS) if (d.rooms.includes(id) && (d.along === 'x') === (dir === 'n' || dir === 's') && Math.abs((d.along === 'x' ? d.at[2] : d.at[0]) - plane) < (d.id === 'lift_well' ? .7 : .2) /* the gates of the lift stand back from the wall of the shaft */) holes.push({ x: a(d.along === 'x' ? d.at[0] : d.at[2]), w: d.w + (d.frame ? .1 : 0), y: d.at[1] - y0, h: (d.top ?? d.h) + (d.frame ? .05 : 0), door: d }); // behind a frame the wall stands back a little
     for (const w of ROOM[id].windows) if (w.wall === dir) holes.push({ x: a(w.at), w: w.w, y: w.sill, h: w.h, win: w });
     const run = (fn: () => void) => k.at(ox, y0, oz, ry, fn);
     run(() => {
@@ -45,10 +45,11 @@ export function gaps(L: number, holes: Hole[], pad: number): [number, number][] 
 function doorway(k: Kit, h: Hole, chart: Chart, wood: Layer, id: RoomId) {
   const { x, w, y, h: H } = h, d = h.door!, big = d.id === 'main_stairs', machine = d.kind === 'cage' || d.kind === 'shutter' || d.kind === 'iron' || d.kind === 'barred', stone = d.kind === 'open' && !big || id === 'cellar', j: Layer = big ? 'mahogany' : machine ? 'iron' : stone ? 'blocks' : wood, o: Opt = { v: true, t: machine ? [1.3, 1.25, 1.15] : undefined };
   const e = .15, L = x - w / 2, R = x + w / 2; // each room builds its half of the opening
+  if (d.frame) { k.plain = true; k.rect(new Vector3(L, y, 0), X, Z.clone().negate(), w, e, 'mahogany', { v: true }); k.plain = false; k.solid(x, y - .3, -.075, w, .3, .15, 1); k.at(x, y, 0, 0, () => { k.part(d.frame! + (d.kind === 'front' ? 'In' : ''), { c: false }); if (d.kind === 'front') k.quad([-1, 2.66, -.17], [1, 2.66, -.17], [1, 3.26, -.17], [-1, 3.26, -.17], 'enamel', { e: 2 }); for (const m of [-1, 1]) k.solid(m * (w / 2 - .02), 0, -.055, .08, d.h, .19, 1); }); return; }
   k.plain = true;
   k.rect(new Vector3(L, y, 0), Z.clone().negate(), Y, e, H, j, o); k.rect(new Vector3(R, y, -e), Z, Y, e, H, j, o); k.rect(new Vector3(L, y + H, -e), X, Z, w, e, j, o);
   k.rect(new Vector3(L, y, 0), X, Z.clone().negate(), w, e, big ? 'carpet' : stone || machine ? 'flagstone' : 'mahogany', { v: true }); k.plain = false; k.solid(x, y - .3, -.075, w, .3, .15, stone || machine ? 0 : 1);
-  if (d.kind === 'open' && !big) { if (id !== 'cellar') return; }
+  if (d.kind === 'open' && !big && id !== 'cellar' || d.kind === 'bookcase' && id === 'library' || d.kind === 'shutter') return;
   k.on(chart, () => k.at(x, y, 0, 0, () => {
     const s = w / 2;
     if (stone) { for (const m of [-1, 1]) for (let i = 0; i < 5; i++) k.box(m * (s + (i % 2 ? .13 : .18)), i * H / 5 + .004, .02, i % 2 ? .26 : .36, H / 5 - .008, .05, 'blocks', { b: .012, uv: [i * .7, m * .4] }); k.box(0, H, .03, w + .5, .34, .07, 'blocks', { b: .015 }); return; }
@@ -66,7 +67,7 @@ export function window(k: Kit, h: Hole, chart: Chart, wood: Layer) {
 /** What stands out from a wall piece of the building kit between two of its heights, repeated along a wall and left out where the wall is open. `y` moves its heights. */
 export function dress(k: Kit, w: Wall, name: string, lo: number, hi: number, o: { y?: (y: number) => number; half?: boolean; t?: P3; runs?: [number, number][] } = {}) {
   const up = o.y ?? ((v: number) => v), b = raised(name, lo, hi, o.half), all = [...block(name).values()].flatMap((v) => v.p.filter((_, i) => i % 3 === 0)), W = all.reduce((m, v) => Math.max(m, v), 0), unit = o.half ? W : W * 2, top = up(hi), low = up(lo);
-  w.in(() => k.on(w.chart, () => { for (const [a, c] of o.runs ?? gaps(w.L, w.holes.filter((h) => h.y < top - .02 && h.y + h.h > low + .02), .13)) { const n = Math.max(1, Math.round((c - a) / unit)), s = (c - a) / n; for (let i = 0; i < n; i++) k.cast(b, (p) => { p.x = a + (i + (p.x + W) / unit) * s; p.y = up(p.y); }, { t: o.t }); } }));
+  w.in(() => k.on(w.chart, () => { for (const [a, c] of o.runs ?? gaps(w.L, w.holes.filter((h) => h.y < top - .02 && h.y + h.h > low + .02), .11)) { const n = Math.max(1, Math.round((c - a) / unit)), s = (c - a) / n; for (let i = 0; i < n; i++) k.cast(b, (p) => { p.x = a + (i + (p.x + W) / unit) * s; p.y = up(p.y); }, { t: o.t }); } }));
 }
 /** Panelling with skirting and dado rail, drawn out to the height `top`; lower under windows. */
 export function wainscot(k: Kit, w: Wall, top = 1.15, t?: P3) {

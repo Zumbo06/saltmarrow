@@ -7,6 +7,7 @@ export type Solid = [number, number, number, number, number, number, number];
 export interface SetModel {
   /** Nodes that never move and are drawn in one go. `Body` always is. */ still?: RegExp;
   /** Clip whose last frame is how the piece stands when the light is baked. */ pose?: string;
+  /** Puts named parts elsewhere than the file has them: x, z and turn. */ place?: Record<string, [number, number, number]>;
   /** Rooms it can be seen from, when that is more than the room it stands in. */ rooms?: RoomId[];
   solids: Solid[];
 }
@@ -23,6 +24,8 @@ export const SET_MODELS: Record<string, SetModel> = {
     [-1.5, .1, .7, -1.06, 2.8, 1.15, 2], [1.06, .1, .7, 1.5, 2.8, 1.15, 2], [-1.42, 2.7, -1.25, 1.42, 2.95, 1.15, 1], [1.52, .1, -.12, 2.38, 1.2, .8, 1]] },
   operatingtable: { solids: [[-1.08, .62, -.4, 1.12, .98, .4, 2], [-.4, 0, -.35, .45, .62, .35, 2], [-1.6, 0, .1, -1, .85, .58, 2], [.42, 0, -.92, .82, .6, -.52, 2], [1.2, 0, -.5, 1.66, 1.75, .12, 2]] },
   diningtable: { still: /^(Setting\d|Chair[1-6]|Candelabra)/, solids: [[-2.2, 0, -.68, 2.15, .8, .68, 1], ...[-1.25, 0, 1.25].flatMap((x): Solid[] => [[x - .27, 0, .6, x + .27, 1.2, 1.12, 1], [x - .27, 0, -1.12, x + .27, 1.2, -.6, 1]]), [2.45, 0, -.12, 3, 1.2, .44, 1]] },
+  // on the chairs of the table, each under the bird of its place
+  dinner_guests: { place: { GuestPryce: [-1.25, .86, 0], GuestThole: [0, .88, .04], GuestAshcombe: [1.25, .86, -.04], GuestMerrow: [-1.25, -.86, Math.PI], GuestLisle: [0, -.87, Math.PI], GuestVane: [1.25, -.86, Math.PI - .06] }, solids: [[-1.6, 0, -1, 1.6, .7, 1, 1]] },
   sickbed: { solids: [[-1.1, 0, -.6, 1.1, .72, .6, 3], [-1.12, .6, -.6, -.98, 1.25, .6, 2], [1.28, 0, -.38, 1.98, 1.45, .36, 1], [-1.3, 0, .62, -.72, .72, 1.02, 1], [-.95, 0, -.95, -.7, 1.7, -.7, 2]] },
   sluice: { solids: [[-1.66, 0, -.75, 1.72, 3.34, .12, 2], [-.8, 0, .1, -.4, 1.6, .62, 2], [1.6, 0, .1, 1.9, 2.2, .5, 2]] },
   boiler: { solids: [[-1.62, 0, -3.4, 1.62, 1.3, .1, 0], [-1.3, 1.3, -3.3, 1.3, 2.75, .1, 2], [-2.1, 0, -.1, -1.55, .5, .2, 6], [1.62, 0, -.02, 2.44, 1.05, .5, 2]] },
@@ -30,6 +33,8 @@ export const SET_MODELS: Record<string, SetModel> = {
 /** Furniture in named parts, each kit with one set of textures. tools/rooms.ts places the parts. */
 /** Walls, floors, windows and railings in pieces, with tiling textures. */
 export const BUILDING = 'building_kit';
-export const KITS = ['furniture_hall_lodge', 'furniture_dining_kitchen', 'furniture_library_trophy', 'furniture_conservatory', 'furniture_bedroom_landing', 'furniture_cellar_boiler', 'furniture_theatre_well'] as const;
+export const KITS = ['furniture_hall_lodge', 'furniture_dining_kitchen', 'furniture_library_trophy', 'furniture_conservatory', 'furniture_bedroom_landing', 'furniture_cellar_boiler', 'furniture_theatre_well', 'doors', 'papers', 'story_bodies'] as const;
+/** Parts of the kits that move. They are kept apart from the rooms and take their light from the probes. */
+export const LOOSE = ['DoorHouse', 'DoorService', 'DoorHeronLock', 'DoorEelLock', 'DoorConservatory', 'DoorBarred', 'DoorBar', 'FrontDoorLeft', 'FrontDoorRight', 'TheatreDoorLeft', 'TheatreDoorRight', 'ShutterCurtain', 'ValveShutterPanel', 'BookcaseTall'];
 /** The island with the house on it is not a set piece: its walls become part of the `outside` room. Metres to move it by. */
 export const MANOR = { file: 'manor', at: [7, -1, -.25] as const };
