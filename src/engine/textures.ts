@@ -6,10 +6,12 @@ const FORMAT: Record<number, [THREE.CompressedPixelFormat, THREE.TextureDataType
 export let downloaded = 0;
 export async function bytes(url: string): Promise<Uint8Array<ArrayBuffer>> { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const b = new Uint8Array(await r.arrayBuffer()); downloaded += b.byteLength; return b; }
 
-const waiting = new Map<number, { ok: (p: Picture) => void; no: (e: Error) => void }>(); let next = 0;
-const crew = Array.from({ length: 3 }, () => { const w = new Worker(new URL('./unpack.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = ({ data }: MessageEvent<{ id: number; p?: Picture; error?: string }>) => { const j = waiting.get(data.id)!; waiting.delete(data.id); if (data.p) { downloaded += data.p.size; j.ok(data.p); } else j.no(new Error(data.error)); }; return w; });
+const waiting = new Map<number, { ok: (p: Picture & { bitmap?: ImageBitmap }) => void; no: (e: Error) => void }>(); let next = 0;
+const crew = Array.from({ length: 3 }, () => { const w = new Worker(new URL('./unpack.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = ({ data }: MessageEvent<{ id: number; p?: Picture & { bitmap?: ImageBitmap }; error?: string }>) => { const j = waiting.get(data.id)!; waiting.delete(data.id); if (data.p) { downloaded += data.p.size; j.ok(data.p); } else j.no(new Error(data.error)); }; return w; });
 /** Paths are relative to the page, but a worker resolves them from its own address. */
-const unpack = (url: string) => new Promise<Picture>((ok, no) => { const id = next++; waiting.set(id, { ok, no }); crew[id % crew.length].postMessage({ id, url: new URL(url, document.baseURI).href }); });
+const unpack = (url: string) => new Promise<Picture & { bitmap?: ImageBitmap }>((ok, no) => { const id = next++; waiting.set(id, { ok, no }); crew[id % crew.length].postMessage({ id, url: new URL(url, document.baseURI).href }); });
+/** An ordinary picture, unpacked beside the game. */
+export const decoded = async (url: string) => (await unpack(url)).bitmap!;
 type Mip = { data: Uint8Array<ArrayBuffer>; width: number; height: number };
 const levels = (p: Picture): Mip[] => p.mips.map((data, i) => ({ data, width: Math.max(1, p.w >> i), height: Math.max(1, p.h >> i) }));
 /** Once the graphics card has a picture, the copy in memory is let go. */

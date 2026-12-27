@@ -5,7 +5,6 @@ import type { RoomId } from './house.ts';
 /** x0, y0, z0, x1, y1, z1 and what it sounds like: 0 stone, 1 wood, 2 metal, 3 soft, 4 glass. */
 export type Solid = [number, number, number, number, number, number, number];
 export interface SetModel {
-  /** Edge length of the colour texture. 4096 only where a hand's breadth of it fills the screen. */ colour?: 2048 | 4096;
   /** Nodes that never move and are drawn in one go. `Body` always is. */ still?: RegExp;
   /** Clip whose last frame is how the piece stands when the light is baked. */ pose?: string;
   /** Rooms it can be seen from, when that is more than the room it stands in. */ rooms?: RoomId[];
@@ -17,16 +16,16 @@ export const SET_MODELS: Record<string, SetModel> = {
   tideglobe: { solids: [[-.62, 0, -.45, .62, .9, .45, 1], [-.45, 0, -.6, .45, .9, .6, 1], [-.48, .9, -.42, .48, 1.95, .42, 2]] },
   steamarm: { solids: [[-1.03, 0, -.05, 1.03, 2.68, .16, 1], [-.95, .5, .1, .95, 1.75, .3, 2]] },
   flower: { solids: [[-.95, 0, -.42, .95, .46, .42, 0], [-.42, 0, -.95, .42, .46, .95, 0], [-.7, 0, -.7, .7, .46, .7, 0], [-.35, .46, -.35, .35, 1.3, .35, 6]] },
-  cellardoor: { colour: 4096, rooms: ['kitchen', 'cellarstair'], solids: [[-1.56, 0, -.45, -.76, 2.96, .02, 0], [.76, 0, -.45, 1.56, 2.96, .02, 0], [-.76, 2.12, -.45, .76, 2.96, .02, 0], [-.76, -.1, -.45, .76, .1, .4, 0]] },
-  stormwindow: { colour: 4096, pose: 'Shut', solids: [[-1.5, 0, 0, 1.5, .52, .47, 1], [-1.5, .52, -.29, 1.5, 4.3, .06, 2]] },
-  voicelift: { colour: 4096, rooms: ['hall', 'lift', 'well'], solids: [
+  cellardoor: { rooms: ['kitchen', 'cellarstair'], solids: [[-1.56, 0, -.45, -.76, 2.96, .02, 0], [.76, 0, -.45, 1.56, 2.96, .02, 0], [-.76, 2.12, -.45, .76, 2.96, .02, 0], [-.76, -.1, -.45, .76, .1, .4, 0]] },
+  stormwindow: { pose: 'Shut', solids: [[-1.5, 0, 0, 1.5, .52, .47, 1], [-1.5, .52, -.29, 1.5, 4.3, .06, 2]] },
+  voicelift: { rooms: ['hall', 'lift', 'well'], solids: [
     [-1.6, -.2, -1.3, 2.5, .1, 1.56, 0], [-1.42, .1, -1.25, 1.42, .2, 1.2, 1], [-1.42, .2, -1.25, 1.42, 2.8, -1.05, 1], [-1.44, .2, -1.05, -1.28, 2.8, .7, 2], [1.28, .2, -1.05, 1.44, 2.8, .7, 2],
     [-1.5, .1, .7, -1.06, 2.8, 1.15, 2], [1.06, .1, .7, 1.5, 2.8, 1.15, 2], [-1.42, 2.7, -1.25, 1.42, 2.95, 1.15, 1], [1.52, .1, -.12, 2.38, 1.2, .8, 1]] },
-  operatingtable: { colour: 4096, solids: [[-1.08, .62, -.4, 1.12, .98, .4, 2], [-.4, 0, -.35, .45, .62, .35, 2], [-1.6, 0, .1, -1, .85, .58, 2], [.42, 0, -.92, .82, .6, -.52, 2], [1.2, 0, -.5, 1.66, 1.75, .12, 2]] },
-  diningtable: { colour: 4096, still: /^(Setting\d|Chair[1-6]|Candelabra)/, solids: [[-2.2, 0, -.68, 2.15, .8, .68, 1], ...[-1.25, 0, 1.25].flatMap((x): Solid[] => [[x - .27, 0, .6, x + .27, 1.2, 1.12, 1], [x - .27, 0, -1.12, x + .27, 1.2, -.6, 1]]), [2.45, 0, -.12, 3, 1.2, .44, 1]] },
+  operatingtable: { solids: [[-1.08, .62, -.4, 1.12, .98, .4, 2], [-.4, 0, -.35, .45, .62, .35, 2], [-1.6, 0, .1, -1, .85, .58, 2], [.42, 0, -.92, .82, .6, -.52, 2], [1.2, 0, -.5, 1.66, 1.75, .12, 2]] },
+  diningtable: { still: /^(Setting\d|Chair[1-6]|Candelabra)/, solids: [[-2.2, 0, -.68, 2.15, .8, .68, 1], ...[-1.25, 0, 1.25].flatMap((x): Solid[] => [[x - .27, 0, .6, x + .27, 1.2, 1.12, 1], [x - .27, 0, -1.12, x + .27, 1.2, -.6, 1]]), [2.45, 0, -.12, 3, 1.2, .44, 1]] },
   sickbed: { solids: [[-1.1, 0, -.6, 1.1, .72, .6, 3], [-1.12, .6, -.6, -.98, 1.25, .6, 2], [1.28, 0, -.38, 1.98, 1.45, .36, 1], [-1.3, 0, .62, -.72, .72, 1.02, 1], [-.95, 0, -.95, -.7, 1.7, -.7, 2]] },
-  sluice: { colour: 4096, solids: [[-1.66, 0, -.75, 1.72, 3.34, .12, 2], [-.8, 0, .1, -.4, 1.6, .62, 2], [1.6, 0, .1, 1.9, 2.2, .5, 2]] },
-  boiler: { colour: 4096, solids: [[-1.62, 0, -3.4, 1.62, 1.3, .1, 0], [-1.3, 1.3, -3.3, 1.3, 2.75, .1, 2], [-2.1, 0, -.1, -1.55, .5, .2, 6], [1.62, 0, -.02, 2.44, 1.05, .5, 2]] },
+  sluice: { solids: [[-1.66, 0, -.75, 1.72, 3.34, .12, 2], [-.8, 0, .1, -.4, 1.6, .62, 2], [1.6, 0, .1, 1.9, 2.2, .5, 2]] },
+  boiler: { solids: [[-1.62, 0, -3.4, 1.62, 1.3, .1, 0], [-1.3, 1.3, -3.3, 1.3, 2.75, .1, 2], [-2.1, 0, -.1, -1.55, .5, .2, 6], [1.62, 0, -.02, 2.44, 1.05, .5, 2]] },
 };
 /** The island with the house on it is not a set piece: its walls become part of the `outside` room. Metres to move it by. */
 export const MANOR = { file: 'manor', at: [7, -1, -.25] as const };

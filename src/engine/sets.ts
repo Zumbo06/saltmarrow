@@ -6,7 +6,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { SET_MODELS } from '../data/models.ts';
 import type { RoomId } from '../data/house.ts';
 import { glassMaterial, glowMaterial, SetMaterial, type Glow, type ProbeData, type RoomData } from './material.ts';
-import { bytes, loadKTX } from './textures.ts';
+import { loadPicture } from './pictures.ts';
+import { bytes } from './textures.ts';
 
 /** One line of house.json: where a model stands and where the light of its meshes lies in `file` (by node: count, offset, length, offset, length). */
 export interface PlacedSet { name: string; rooms: RoomId[]; m: number[]; file: string; parts: Record<string, [number, number, number, number, number]> }
@@ -17,7 +18,7 @@ const GLOWS: Record<string, Glow> = { lamp: 'gas', glow: 'always', ember: 'hot',
 /** Reads a model once, however often it stands in the house. */
 function model(name: string, reflections: THREE.Texture): Promise<Model> {
   let m = models.get(name); if (!m) models.set(name, m = (async () => {
-    const url = `models/${name}`, own = (as: string) => loadKTX(`${url}_${as}.ktx2`, { repeat: true, aniso: 8 }), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''), map = { color, normal, orm };
+    const url = `models/${name}`, own = (as: string) => loadPicture(`${url}_${as}.jpg`, as === 'normal' || as === 'orm' ? as : 'color'), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''), map = { color, normal, orm };
     const mats = new Map<string, THREE.Material>(), get = async (key: string, make: () => THREE.Material | Promise<THREE.Material>) => mats.get(key) ?? mats.set(key, await make()).get(key)!, node = new Map<THREE.Object3D, number>(), meshes: THREE.Mesh[] = []; g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
     for (const o of meshes) {
       const src = o.material as THREE.MeshStandardMaterial, kind = src.name, glow = GLOWS[kind], skin = !!(o as unknown as THREE.SkinnedMesh).isSkinnedMesh; for (let p: THREE.Object3D | null = o; p; p = p.parent) { const n = g.parser.associations.get(p)?.nodes; if (n !== undefined) { node.set(o, n); break; } }

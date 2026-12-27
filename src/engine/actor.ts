@@ -5,7 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { glassMaterial, glowMaterial, SetMaterial } from './material.ts';
-import { bytes, loadKTX } from './textures.ts';
+import { loadPicture, type Kind } from './pictures.ts';
+import { bytes } from './textures.ts';
 
 export interface ActorModel { name: string; scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip> }
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new Map<string, Promise<ActorModel>>(); let list: Promise<Set<string>> | null = null;
@@ -13,7 +14,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), cache = new M
 export const present = () => list ??= fetch('models/built.txt').then((r) => r.ok ? r.text() : '').then((t) => new Set(t.split(/\s+/).filter(Boolean)));
 interface Source { scene: THREE.Object3D; clips: Map<string, THREE.AnimationClip>; maps: { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture } }
 const files = new Map<string, Promise<Source>>();
-const read = (name: string) => { let f = files.get(name); if (!f) files.set(name, f = (async () => { const url = `models/${name}`, own = (as: string) => loadKTX(`${url}_${as}.ktx2`, { repeat: true, aniso: 8 }), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''); return { scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])), maps: { color, normal, orm } }; })()); return f; };
+const read = (name: string) => { let f = files.get(name); if (!f) files.set(name, f = (async () => { const url = `models/${name}`, own = (as: Kind) => loadPicture(`${url}_${as}.jpg`, as), [file, color, normal, orm] = await Promise.all([bytes(url + '.glb'), own('color'), own('normal'), own('orm')]), g = await loader.parseAsync(file.buffer, ''); return { scene: g.scene, clips: new Map(g.animations.map((c) => [c.name, c])), maps: { color, normal, orm } }; })()); return f; };
 /** `lights` replaces the lamp for things that are held right in front of it; both kinds share geometry and textures. */
 export function loadActor(name: string, reflections: THREE.Texture, lights?: THREE.Node): Promise<ActorModel> {
   const key = name + (lights ? ' held' : ''); let m = cache.get(key); if (!m) cache.set(key, m = (async () => {

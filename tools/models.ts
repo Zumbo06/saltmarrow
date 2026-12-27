@@ -1,4 +1,5 @@
-// Assets/*.glb -> public/models: quantized meshopt geometry with a low LOD, trimmed animation, block-compressed textures.
+// Assets/*.glb -> public/models: quantized meshopt geometry with a low LOD, trimmed animation, and the pictures
+// as they are (src/engine/pictures.ts packs them on the graphics card).
 // The set pieces of src/data/models.ts keep their named moving parts; everything that stands still becomes one mesh, cut fine
 // enough to carry baked light per vertex. Files that have not changed are skipped.
 import { type AnimationChannel, Document, Logger, NodeIO, type Primitive, type Texture } from '@gltf-transform/core';
@@ -6,12 +7,10 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, resample, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { encodeBC5, encodeBC7, mips } from './bc.ts';
-import { writeKTX2 } from './ktx.ts';
 import { append, cut, type Verts } from './mesh.ts';
-import { Pool } from './pool.ts';
 import { SET_MODELS, type SetModel } from '../src/data/models.ts';
 
 const ROOT = resolve(import.meta.dirname, '..'), OUT = resolve(ROOT, 'public/models');
@@ -19,46 +18,45 @@ await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier
 const quiet = new Logger(Logger.Verbosity.ERROR);
 const io = new NodeIO().setLogger(quiet).registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
-/** Worker job: one source image to one KTX2 file. */
-export async function image(bytes: Uint8Array, file: string, kind: 'color' | 'normal' | 'orm', size: number): Promise<number> {
-  const { data, info } = await sharp(bytes).resize(size, size, { kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const m = mips(new Uint8Array(data), info.width, info.height, kind === 'color' ? 'srgb' : kind === 'normal' ? 'normal' : 'linear');
-  return writeKTX2(file, kind === 'normal' ? 'BC5' : kind === 'color' ? 'BC7_SRGB' : 'BC7', size, size, m.map((l) => [kind === 'normal' ? encodeBC5(l.data, l.w, l.h) : encodeBC7(l.data, l.w, l.h)]));
+type Kind = 'color' | 'normal' | 'orm';
+/** Pictures stay the JPEGs they came as, unless the game needs them smaller. The game packs them for the graphics card itself. */
+async function image(bytes: Uint8Array, file: string, max: number): Promise<number> {
+  const s = sharp(bytes), { width, format } = await s.metadata(), out = width! <= max && format === 'jpeg' ? bytes : await s.resize(Math.min(max, width!), null, { kernel: 'lanczos3' }).jpeg({ quality: 90, chromaSubsampling: '4:4:4', mozjpeg: true }).toBuffer(); await writeFile(file, out); return out.byteLength;
 }
 
-interface Actor { name: string; /** size of the low version against the full one */ lod?: number; /** edge length of the textures, 2048 when left out */ colour?: number; normal?: number; orm?: number }
+interface Actor { name: string; /** size of the low version against the full one */ lod?: number; /** largest edge length of the textures */ normal?: number; orm?: number }
 const GUESTS = ['ashcombe', 'lisle', 'merrow', 'pryce', 'thole', 'vane'];
 const MODELS: Actor[] = [
-  { name: 'footman', lod: .28, orm: 1024 }, { name: 'hound', lod: .3, orm: 1024 }, { name: 'groom', lod: .35, orm: 1024 }, { name: 'household', lod: .4, orm: 1024 }, { name: 'provost38' }, { name: 'huntsman12' },
-  ...GUESTS.map((g): Actor => ({ name: 'guest_' + g, lod: .3, normal: 1024, orm: 1024 })),
-  { name: 'ines_hands', orm: 1024 }, { name: 'ines_wounded_hand', colour: 4096, orm: 1024 }, { name: 'items', orm: 1024 }, { name: 'items_large', orm: 1024 },
+  { name: 'footman', lod: .28 }, { name: 'hound', lod: .3 }, { name: 'groom', lod: .35 }, { name: 'household', lod: .4 }, { name: 'provost38', orm: 2048 }, { name: 'huntsman12', orm: 2048 },
+  ...GUESTS.map((g): Actor => ({ name: 'guest_' + g, lod: .3, normal: 1024 })),
+  { name: 'ines_hands', orm: 2048 }, { name: 'ines_wounded_hand' }, { name: 'items' }, { name: 'items_large' },
 ];
 
 const time = (f: string) => existsSync(f) ? statSync(f).mtimeMs : 0, SELF = resolve(ROOT, 'tools/models.ts');
-type Send = (t: Texture | null, kind: 'color' | 'normal' | 'orm', size: number, as?: string) => void;
+type Send = (t: Texture | null, kind: Kind, size: number, as?: string) => void;
 
-export async function buildModels(pool: Pool, force = false) {
-  mkdirSync(OUT, { recursive: true });
+export async function buildModels(force = false) {
+  mkdirSync(OUT, { recursive: true }); for (const f of readdirSync(OUT)) if (f.endsWith('.ktx2')) rmSync(resolve(OUT, f)); // left over from when the blocks were made here
   const jobs: Promise<unknown>[] = [], built: string[] = [], missing: string[] = [], sets = Object.keys(SET_MODELS);
   let before = 0, after = 0;
   for (const name of [...MODELS.map((m) => m.name), ...sets]) {
     const src = resolve(ROOT, 'Assets', `${name}.glb`), file = resolve(OUT, `${name}.glb`); if (!existsSync(src)) { missing.push(name); continue; }
     if (!force && time(file) > Math.max(time(src), time(SELF))) continue;
     const doc = await io.read(src), mine: Promise<unknown>[] = []; before += statSync(src).size; built.push(name);
-    const send: Send = (t, kind, size, as = kind) => { if (t) mine.push(pool.run<number>('image', t.getImage()!, resolve(OUT, `${name}_${as}.ktx2`), kind, size).then((n) => { after += n; })); };
+    const send: Send = (t, kind, size, as = kind) => { if (t) mine.push(image(t.getImage()!, resolve(OUT, `${name}_${as}.jpg`), size).then((n) => { after += n; })); };
     if (SET_MODELS[name]) await buildSet(doc, SET_MODELS[name], send); else await buildActor(doc, MODELS.find((m) => m.name === name)!, send);
     jobs.push(Promise.all(mine).then(async () => { // the GLB is written last: its date says that everything beside it is complete
       await io.write(file, doc); after += statSync(file).size;
     }));
   }
   await Promise.all(jobs); writeFileSync(resolve(OUT, 'built.txt'), [...MODELS.map((m) => m.name), ...sets].filter((n) => !missing.includes(n)).join('\n')); if (missing.length) console.log(`models: not here yet, stand-ins are used: ${missing.join(', ')}`);
-  console.log(built.length ? `models: ${built.join(', ')}: ${(before / 1048576).toFixed(1)} MB of GLB -> ${(after / 1048576).toFixed(1)} MB, GPU-ready` : 'models: up to date');
+  console.log(built.length ? `models: ${built.join(', ')}: ${(before / 1048576).toFixed(1)} MB of GLB -> ${(after / 1048576).toFixed(1)} MB` : 'models: up to date');
 }
 
 /** Creatures, guns, hands and small things: one texture set, and for creatures a low version of every mesh. */
-async function buildActor(doc: Document, { lod, colour = 2048, normal = 2048, orm = 2048 }: Actor, send: Send) {
+async function buildActor(doc: Document, { lod, normal = 2048, orm = 1024 }: Actor, send: Send) {
   const m = doc.getRoot().listMaterials().find((x) => x.getBaseColorTexture())!;
-  send(m.getBaseColorTexture(), 'color', colour); send(m.getNormalTexture(), 'normal', normal); send(m.getMetallicRoughnessTexture(), 'orm', orm);
+  send(m.getBaseColorTexture(), 'color', 4096); send(m.getNormalTexture(), 'normal', normal); send(m.getMetallicRoughnessTexture(), 'orm', orm);
   doc.getRoot().listTextures().forEach((t) => t.dispose()); // the images live beside the GLB, so `prune` below must keep the coordinates
   for (const a of doc.getRoot().listAnimations()) for (const c of a.listChannels()) if (c.getTargetPath() === 'scale' && flat(c)) { c.getSampler()?.dispose(); c.dispose(); } // nothing here ever grows
   if (lod) for (const node of doc.getRoot().listNodes()) {
@@ -75,7 +73,7 @@ const flat = (c: AnimationChannel) => { const o = c.getSampler()!.getOutput()!, 
 /** A set piece: still parts are joined per material, long triangles are cut, and parts never share data (each has its own light). */
 async function buildSet(doc: Document, def: SetModel, send: Send) {
   const root = doc.getRoot(), main = root.listMaterials().find((m) => m.getNormalTexture())!;
-  send(main.getBaseColorTexture(), 'color', def.colour ?? 2048); send(main.getNormalTexture(), 'normal', 2048); send(main.getMetallicRoughnessTexture(), 'orm', 1024);
+  send(main.getBaseColorTexture(), 'color', 4096); send(main.getNormalTexture(), 'normal', 2048); send(main.getMetallicRoughnessTexture(), 'orm', 1024);
   for (const m of root.listMaterials()) if (m !== main && m.getEmissiveTexture()) send(m.getEmissiveTexture(), 'color', 1024, m.getName().toLowerCase());
   root.listTextures().forEach((t) => t.dispose());
   const moved = new Set(root.listAnimations().flatMap((a) => a.listChannels().map((c) => c.getTargetNode())));
@@ -90,4 +88,4 @@ function verts(p: Primitive): Verts { const read = (s: string, k: number) => { c
 function write(doc: Document, buf: ReturnType<ReturnType<Document['getRoot']>['listBuffers']>[number], v: Verts, m: ReturnType<Primitive['getMaterial']>) { const acc = (a: Float32Array | Uint32Array, t: 'VEC3' | 'VEC2' | 'SCALAR') => doc.createAccessor().setArray(a as Float32Array<ArrayBuffer>).setType(t).setBuffer(buf), p = doc.createPrimitive().setMaterial(m).setAttribute('POSITION', acc(new Float32Array(v.p), 'VEC3')).setAttribute('NORMAL', acc(new Float32Array(v.n), 'VEC3')).setIndices(acc(new Uint32Array(v.i), 'SCALAR')); if (m?.getName() !== 'glass' && m?.getName() !== 'glassware') p.setAttribute('TEXCOORD_0', acc(new Float32Array(v.uv), 'VEC2')); return p; }
 
 import { isMainThread } from 'node:worker_threads';
-if (isMainThread && process.argv[1]?.endsWith('models.ts')) { const pool = new Pool(import.meta.url); await buildModels(pool, process.argv.includes('--force')); await pool.close(); }
+if (isMainThread && process.argv[1]?.endsWith('models.ts')) await buildModels(process.argv.includes('--force'));
