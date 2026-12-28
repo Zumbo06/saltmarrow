@@ -27,6 +27,8 @@ export class Hands {
   }
   /** Bones stand on end next to what hangs on them. */
   private hang(n: string, bone: string, key: string) { const o = part(this.items, n), pivot = new THREE.Object3D(); pivot.rotation.x = Math.PI / 2; o.visible = false; pivot.add(o); this.pose.node(bone).add(pivot); this.own(pivot); this.props.set(key, o); return o; }
+  /** Where the sights of a gun lie while she aims, beside and above the line from her eye. */
+  line(k: Grip, sight: THREE.Object3D): [number, number] { this.pose.at(k + '_Aim', 0); this.rig.updateMatrixWorld(true); const p = this.rig.worldToLocal(sight.getWorldPosition(new THREE.Vector3())); return [p.x, p.y]; }
   hold(gun: THREE.Object3D) { gun.rotation.x = Math.PI / 2; this.gun.add(this.own(gun)); }
   /** Lights a mesh like everything else that is held. */
   own(o: THREE.Object3D) { o.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || this.lit.meshes.includes(m)) return; m.userData.probe = this.lit.probe; m.userData.room = this.g.p.house.rooms.get(this.lit.room)!.data; m.frustumCulled = false; this.lit.meshes.push(m); }); return o; }
