@@ -100,11 +100,12 @@ export function panorama(file: string, w: number, h: number) {
 
 const RANGE = 16, LOW = -12; // shared exponent of the vertex light: 2^-12 .. 2^4
 function lightCode(o: Uint8Array, i: number, r: number, g: number, b: number) { const m = Math.max(r, g, b, 2 ** LOW), e = Math.min(255, Math.max(0, Math.ceil((Math.log2(m) - LOW) / RANGE * 255))), s = 2 ** (e / 255 * RANGE + LOW); o[i] = Math.min(255, r / s * 255); o[i + 1] = Math.min(255, g / s * 255); o[i + 2] = Math.min(255, b / s * 255); o[i + 3] = e; }
-export interface MeshOut { bytes: Uint8Array; head: { nv: number; ni: number; min: number[]; scale: number; at: Record<string, [number, number, number]>; ranges?: Record<string, [number, number]> } }
+export interface MeshOut { bytes: Uint8Array; head: { nv: number; ni: number; /** how many of the indices, at the end, belong to the removable part */ cover?: number; min: number[]; scale: number; at: Record<string, [number, number, number]>; ranges?: Record<string, [number, number]> } }
 /** Quantises, reorders and compresses one kit. `lit` gives the baked light of a vertex. */
 export function encodeMesh(k: Kit, uv1: Float32Array | null, lit: ((v: number) => [ArrayLike<number>, ArrayLike<number>, number] | null) | null, ranges?: Record<string, [number, number]>): MeshOut {
-  const tri: number[] = []; for (let t = 0; t < k.T.length; t++) if (k.T[t] !== Tri.BakeOnly) tri.push(k.I[t * 3], k.I[t * 3 + 1], k.I[t * 3 + 2]);
-  const idx = new Uint32Array(tri), N0 = k.P.length / 3; let remap: Uint32Array, nv: number; if (ranges) { remap = new Uint32Array(N0).map((_, i) => i); nv = N0; } else { [remap, nv] = MeshoptEncoder.reorderMesh(idx, true, true); }
+  const tri: number[] = [], over: number[] = []; for (let t = 0; t < k.T.length; t++) if (k.T[t] !== Tri.BakeOnly) (k.T[t] === Tri.Cover ? over : tri).push(k.I[t * 3], k.I[t * 3 + 1], k.I[t * 3 + 2]);
+  let idx = new Uint32Array(tri), remap: Uint32Array, nv: number; const N0 = k.P.length / 3; if (ranges) { remap = new Uint32Array(N0).map((_, i) => i); nv = N0; } else { [remap, nv] = MeshoptEncoder.reorderMesh(idx, true, true); }
+  if (over.length) { const more = new Uint32Array(over), [to, n] = MeshoptEncoder.reorderMesh(more, true, true), first = nv; for (let v = 0; v < to.length; v++) if (to[v] !== 0xffffffff) remap[v] = first + to[v]; idx = Uint32Array.from([...idx, ...more.map((i) => i + first)]); nv += n; }
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < k.P.length; i++) { min[i % 3] = Math.min(min[i % 3], k.P[i]); max[i % 3] = Math.max(max[i % 3], k.P[i]); } const scale = Math.max(...max.map((v, i) => v - min[i])) || 1;
   const pos = new Uint16Array(nv * 4), nrm = new Int8Array(nv * 4), uv = new Float32Array(nv * 2), u1 = new Uint16Array(nv * 4), tint = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), B = new Uint8Array(nv * 4);
   for (let v = 0; v < N0; v++) { const o = remap[v]; if (o === 0xffffffff) continue; const map = !!uv1 && k.Q[v * 3] >= 0;
@@ -112,7 +113,7 @@ export function encodeMesh(k: Kit, uv1: Float32Array | null, lit: ((v: number) =
     const l = map ? null : lit?.(v); if (l) { lightCode(A, o * 4, l[0][l[2]], l[0][l[2] + 1], l[0][l[2] + 2]); lightCode(B, o * 4, l[1][l[2]], l[1][l[2] + 1], l[1][l[2] + 2]); } }
   const parts: Uint8Array[] = [], at: Record<string, [number, number, number]> = {}; let off = 0; const add = (n: string, a: Uint8Array, count: number, size: number, mode: string) => { const e = MeshoptEncoder.encodeGltfBuffer(a, count, size, mode); at[n] = [off, e.byteLength, size]; off += e.byteLength; parts.push(e); }, raw = (a: ArrayBufferView) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
   add('index', raw(idx), idx.length, 4, 'TRIANGLES'); add('position', raw(pos), nv, 8, 'ATTRIBUTES'); add('normal', raw(nrm), nv, 4, 'ATTRIBUTES'); add('uv', raw(uv), nv, 8, 'ATTRIBUTES'); add('tint', tint, nv, 4, 'ATTRIBUTES'); add('maps', raw(u1), nv, 8, 'ATTRIBUTES'); if (lit) { add('litA', A, nv, 4, 'ATTRIBUTES'); add('litB', B, nv, 4, 'ATTRIBUTES'); }
-  const bytes = new Uint8Array(off); let q = 0; for (const p of parts) { bytes.set(p, q); q += p.byteLength; } return { bytes, head: { nv, ni: idx.length, min, scale, at, ranges } };
+  const bytes = new Uint8Array(off); let q = 0; for (const p of parts) { bytes.set(p, q); q += p.byteLength; } return { bytes, head: { nv, ni: idx.length, ...(over.length ? { cover: over.length } : {}), min, scale, at, ranges } };
 }
 /** Furniture in the same packing as the rooms, with its own coordinates for its own pictures. */
 function encodeFurniture(f: Joined, light: (o: Uint8Array, i: number, set: 0 | 1, sample: number) => void, from: number) {

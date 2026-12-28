@@ -31,11 +31,11 @@ export class Puzzles {
     this.g = g; for (const b of BIRDS) this.use('bell:' + b, 'kitchen', V(PLATES[b], 1.68, 5.4), () => this.ring(b), () => !this.is('bells_done'));
     this.keep('heron_key', 'kitchen', V(-17.01, .55, 5.55), 'bellboard', 'HeronKey', () => this.is('bells_done') && !this.set('bellboard').playing('Deliver'));
     for (const r of RING) this.use('ring:' + r, 'library', V(...RINGS[r].at as Vec3), () => { this.tick = 0; this.turn(r); }, () => !this.is('globe_done'), (dt) => { this.tick += dt; if (this.tick > .42) { this.tick = .1; this.turn(r); } });
-    this.use('globe:case', 'library', V(18.28, 4.22, -5.28), () => this.tryCase(), () => !this.is('globe_done'));
+    this.use('globe:case', 'library', V(18.19, 4.22, -5.1), () => this.tryCase(), () => !this.is('globe_done'), undefined, V(17.93, 4, -4.68), 1.2, () => [this.set('tideglobe').node('CaseFront')] /* she looks down on it past the globe */);
     const FRONT = V(18.08, 4, -4.88), open = () => this.is('globe_done') && !this.set('tideglobe').playing('OpenCase'); this.keep('cylinder1', 'library', V(18.43, 4.33, -5.5), 'tideglobe', 'Cylinder1', open, undefined, FRONT); this.keep('crank_handle', 'library', V(18.62, 4.28, -5.36), 'tideglobe', 'CrankHandle', open, undefined, FRONT);
     for (const [k, x] of [['A', 17.9], ['B', 17.5], ['C', 17.1]] as const) this.use('grip:' + k, 'trophy', V(x, .72, 5.58), () => this.valve(k), () => !this.is('grip_done') && !this.later.length);
     this.keep('huntsman', 'trophy', V(...SPOTS.grip.at), 'steamarm', 'Gun', () => this.is('grip_done') && !this.set('steamarm').playing('Release'));
-    PIPES.forEach((_, i) => { const o = prop(g.p.house, 'valve'); o.position.set(-7.2 + i * .5, 1.15, 6.64); this.valves.push({ lit: g.actors.add(o, 'conservatory', .1), to: 0 }); this.use('pipe:' + i, 'conservatory', o.position.clone(), () => this.pipe(i)); });
+    PIPES.forEach((_, i) => { const o = prop(g.p.house, 'valve'); o.position.set(-7.2 + i * .5, 1.15, 6.64); this.valves.push({ lit: g.actors.add(o, 'conservatory', .1), to: 0 }); this.use('pipe:' + i, 'conservatory', o.position.clone(), () => this.pipe(i), undefined, undefined, undefined, undefined, () => [o]); });
     this.keep('cylinder2', 'conservatory', V(...SPOTS.flowerMouth.at), 'flower', 'Cylinder2', () => this.petals === 'open');
     this.use('feed', 'boiler', V(...SPOTS.feed.at), () => { if (!g.state.has('crank_handle')) { this.dead(SPOTS.feed.at); g.interact.drop(); } }, () => !this.is('boiler_lit') && this.blown <= 0, () => { if (g.state.has('crank_handle')) this.cranking = true; });
     this.keep('galvanic_cell', 'boiler', V(-15.36, -2.6, -8.98), 'boiler', 'GalvanicCell', () => this.is('boiler_lit'), 'TakeCell');
@@ -50,10 +50,10 @@ export class Puzzles {
   private set(n: string): SetPiece { return this.g.p.house.set(n); }
   private get marks() { return this.g.state.marks; }
   private v(p: Vec3) { return V(...p); }
-  private use(id: string, room: RoomId | RoomId[], at: THREE.Vector3, use: () => void, can?: () => boolean, held?: Usable['held'], stand?: THREE.Vector3, slack = .7) { this.g.interact.add({ id, room, at, use, can, held, slack, stand }); }
+  private use(id: string, room: RoomId | RoomId[], at: THREE.Vector3, use: () => void, can?: () => boolean, held?: Usable['held'], stand?: THREE.Vector3, slack = .7, mesh?: Usable['mesh']) { this.g.interact.add({ id, room, at, use, can, held, slack, stand, mesh }); }
   /** Something that is part of a model until Ines takes it. */
   private keep(item: ItemId, room: RoomId, at: THREE.Vector3, piece: string, node: string, can: () => boolean, clip?: string, stand?: THREE.Vector3) {
-    this.use('take:' + item, room, at, () => { const s = this.g.state; if (!s.give(item)) return this.g.onSound('stuck', at, .3); s.taken.add('kept:' + item); const gone = () => { this.set(piece).node(node).visible = false; }; if (clip) this.set(piece).play(clip, { done: gone }); else gone(); this.g.onSound(pickup(item), at, .9); }, () => can() && !this.g.state.taken.has('kept:' + item), undefined, stand, 1);
+    this.use('take:' + item, room, at, () => { const s = this.g.state; if (!s.give(item)) return this.g.onSound('stuck', at, .3); s.taken.add('kept:' + item); const gone = () => { this.set(piece).node(node).visible = false; }; if (clip) this.set(piece).play(clip, { done: gone }); else gone(); this.g.onSound(pickup(item), at, .9); }, () => can() && !this.g.state.taken.has('kept:' + item), undefined, stand, 1, () => [this.set(piece).node(node)]);
     this.kept.push(() => { this.set(piece).when('gone:' + node, () => { this.set(piece).node(node).visible = !this.g.state.taken.has('kept:' + item); }); });
   }
   private kept: (() => void)[] = [];

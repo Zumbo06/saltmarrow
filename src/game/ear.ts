@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { BOSS } from '../data/balance.ts';
 import { LEAKS, LIFT, ROOM, ROOMS, SPOTS, type Door, type RoomId } from '../data/house.ts';
 import { BEDS, CUES, ECHO, floorOf, SKY, SPEECH, type Cue, type Sound } from '../data/sounds.ts';
-import type { Audio, Place } from '../engine/audio.ts';
+import { RAIN, type Audio, type Place } from '../engine/audio.ts';
 import { LADY } from './footman.ts';
 import type { Game } from './game.ts';
 
@@ -42,7 +42,7 @@ export class Ear {
     const g = this.g, p = g.player; if (s === 'step') return this.step(); if (s === 'case_brass' || s === 'case_shell') { const f = this.floor(at ? g.p.house.roomAt(at, g.room) : g.room), n = s === 'case_shell' ? f === 'stone' || f === 'marble' || f === 'grate' ? 'weapons/shell_drop_stone' : 'weapons/shell_drop_wood' : 'weapons/casing_' + (f === 'marble' ? 'stone' : f); return [{ s: n }]; }
     if (s === 'thunder') { const [v, cut] = SKY[g.room] ?? [.12, 300]; this.thunder(v, cut); return []; } if (s === 'land') return p.speed > .5 ? CUES.land : CUES.land.slice(0, 1); if (/^open_(heron)$/.test(s) && at) { const id = [...g.doors.all.values()].find((d) => d.handle.distanceToSquared(at) < .01)?.def.id; if (id && !this.keys.has(id)) { this.keys.add(id); return [...CUES.key, ...CUES.open_heron.map((c) => ({ ...c, wait: .35 }))]; } } return CUES[s];
   }
-  private thunder(v: number, cut: number) { const x = this.a.play('thunder', { v: .5 * v, r: .9 + Math.random() * .15, bus: 'self' }); const c = this.a.ctx; if (!x || !c) return; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = .4; x.gain.disconnect(); x.gain.connect(f); this.a.join(f); }
+  private thunder(v: number, cut: number) { const x = this.a.play('thunder', { v: .7 * v, r: .9 + Math.random() * .15, bus: 'self' }); const c = this.a.ctx; if (!x || !c) return; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = .4; x.gain.disconnect(); x.gain.connect(f); this.a.join(f); }
   private floor(room: RoomId, surface = -1) { const f = floorOf(room); if (this.g.wade < .97 && room === 'well') return 'water'; if (surface === 2 || f === 'iron' || room === 'well') return 'grate'; if (f === 'water') return 'water'; if (surface === 3 || f === 'carpet' && surface !== 1) return 'carpet'; if (surface === 1 || f === 'wood') return 'wood'; return f === 'marble' || f === 'tile' || room === 'kitchen' ? 'marble' : 'stone'; }
   private step(): Cue[] {
     const g = this.g, p = g.player, gait = p.sprinting ? 'run' : p.crouched ? 'crouch' : 'walk', out: Cue[] = [{ s: `ines/step_${this.floor(g.room, p.surface)}_${gait}` }]; if (p.crouched && Math.random() < .35) out.push({ s: 'ines/cloth_mic_rub', v: .7, self: true }); else if (Math.random() < .3) out.push({ s: 'ines/cloth_move', self: true });
@@ -67,6 +67,7 @@ export class Ear {
   }
   private rooms(dt: number, lit: boolean) {
     const g = this.g, a = this.a, r = g.room, y = g.player.eye.y, ground = ROOM[r].plan === 'ground', upper = ROOM[r].plan === 'upper', under = y < -.5 && y > -8, high = g.household.phase === 3 || g.ending.on && r === 'well'; if (r === 'well' && high) a.hold('bed:0', 'ambience/well_high_water_loop'); else BEDS[r][lit ? 1 : 0].forEach(([n, v]) => a.hold('bed:' + n, n, { v })); if (g.lift.moving && g.lift.ride > 0) a.hold('ride', 'puzzles/lift_ride_loop', { at: g.lift.cabin, v: 1.6 });
+    { const door = g.p.house.open.get('front') ?? 0, k = r === 'outside' ? 1 : r === 'conservatory' ? .55 : r === 'hall' ? .1 + door * .5 : upper ? .22 : ground && r !== 'lodge' ? .1 : 0; if (k) a.hold('rain', RAIN, { v: k * (g.ending.on ? .5 : 1) }); }
     a.hold('clock', 'ambience/clock_loop', { at: CLOCK, v: 1.4, far: 16 }); if (r !== 'boiler' && lit) a.hold('boiler', 'ambience/boiler_running_loop', { at: BOILER, far: 26, v: .8 }); if (lit) LEAKS.forEach((l, i) => a.hold('leak' + i, 'ambience/steam_leak_loop', { at: _l.set(...l.at), v: 1.3 }));
     const e = g.player.eye, near = LAMPS.filter((l) => l.room === r && g.p.house.rooms.get(r)!.data.gas > .5).map((l) => ({ l, d: l.at.distanceTo(e) })).filter((x) => x.d < 5).sort((p, q) => p.d - q.d); if (near.length) a.hold('gas', 'ambience/gas_lamp_loop', { at: near[0].l.at, v: 1.6 });
     this.every('creak', 18, 50, dt, ground || upper, () => a.play('ambience/house_creak', { at: this.round(2, 6, ground ? 2.6 : 1.8) })); this.every('pipe', 6, 20, dt, lit && r !== 'outside' && r !== 'well' && !upper, () => a.play('ambience/pipe_knock', { at: this.round(2, 8, 1.2) })); this.every('door', 70, 170, dt, ground || upper, () => a.play('ambience/distant_door', { at: this.round(12, 20, 0), v: 1.4 }));

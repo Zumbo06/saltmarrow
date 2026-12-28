@@ -13,7 +13,7 @@ export type Bus = 'world' | 'loud' | 'self' | 'music';
 export interface Play { at?: Vector3 | null; v?: number; r?: number; wait?: number; /** seconds into the file */ from?: number; /** seconds to play */ long?: number; /** this many seconds from anywhere in the file */ slice?: number; far?: number; bus?: Bus; /** a new sound of the same group ends the last one */ group?: string }
 interface Voice { name: string; src: AudioBufferSourceNode | null; gain: GainNode; filter: BiquadFilterNode | null; pan: StereoPannerNode | null; at: Vector3 | null; far: number; v: number; key: string; group: string; seen: number; born: number; /** when it was told to fade */ until: number; dead: boolean }
 
-const RATE = 32000, KEEP = 100e6, MOST = 44, QUIET = .0012;
+export const RAIN = 'rain'; const RATE = 32000, KEEP = 100e6, MOST = 44, QUIET = .0012;
 export class Audio {
   index: SoundIndex | null = null; ctx: AudioContext | null = null; hear: (at: Vector3, far: number, out: Place) => void = (_a, _f, o) => { o.gain = 1; o.pan = 0; o.cut = 16000; };
   private packs: (Uint8Array<ArrayBuffer> | undefined)[] = []; private ready = new Map<string, { b?: AudioBuffer; p?: Promise<AudioBuffer>; used: number }>(); private held = 0; private decoder = new OfflineAudioContext(1, 1, RATE); private last = new Map<string, number>();
@@ -21,10 +21,17 @@ export class Audio {
 
   // ---- files
   /** The list and the first pack. Without the files the game is silent and nothing else changes. */
-  async load() { try { this.index = JSON.parse(new TextDecoder().decode(await bytes('/sounds/index.json'))) as SoundIndex; await this.pack(0); } catch { this.index = null; console.info('No sounds: run node tools/sounds.ts'); } }
+  async load() { try { this.index = JSON.parse(new TextDecoder().decode(await bytes('/sounds/index.json'))) as SoundIndex; await this.pack(0); this.index.sounds[RAIN] = { p: 0, t: [[0, 0]], v: .3, d: 0, s: 6, l: 1 }; this.ready.set(RAIN + '#0', { b: this.rain(), used: Infinity }); } catch { this.index = null; console.info('No sounds: run node tools/sounds.ts'); } }
   private async pack(i: number) { this.packs[i] = await bytes('/sounds/' + this.index!.packs[i]); }
   /** The other packs, and the sounds that must not come late, decoded ahead. */
   async rest(soon: RegExp) { const x = this.index; if (!x) return; for (const [n, e] of Object.entries(x.sounds)) if (e.p === 0 && soon.test(n)) for (let i = 0; i < e.t.length; i++) await this.get(n, i); for (let i = 1; i < x.packs.length; i++) await this.pack(i); }
+  /** Rain, which no file holds on its own: a hiss that swells a little, and single drops nearby. Six seconds that join up. */
+  private rain() {
+    const n = RATE * 6, over = RATE, b = new AudioBuffer({ length: n, sampleRate: RATE, numberOfChannels: 1 }), raw = new Float32Array(n + over), out = b.getChannelData(0); let low = 0, soft = 0, mid = 0;
+    for (let i = 0; i < raw.length; i++) { const w = Math.random() * 2 - 1; low += (w - low) * .12; soft += (w - soft) * .5; mid += (w - mid) * .02; raw[i] = ((soft - low) * .5 + (low - mid) * .34) * (1 + .18 * Math.sin(i / n * Math.PI * 4)); }
+    for (let d = 0; d < 1500; d++) { const at = Math.floor(Math.random() * (raw.length - 900)), f = (900 + Math.random() ** 2 * 5200) / RATE * 6.283, v = .05 + .34 * Math.random() ** 4, k = 1 / (40 + Math.random() * 130); for (let i = 0; i < 700; i++) raw[at + i] += Math.sin(i * f * (1 + i * .0004)) * v * Math.exp(-i * k); }
+    for (let i = 0; i < n; i++) { const t = i / over; out[i] = (i < over ? raw[i] * Math.sqrt(t) + raw[n + i] * Math.sqrt(1 - t) : raw[i]) * .5; } return b;
+  }
   seconds(name: string) { return this.index?.sounds[name]?.s ?? 0; }
   private get(name: string, take: number): AudioBuffer | Promise<AudioBuffer> | null {
     const key = name + '#' + take, was = this.ready.get(key); if (was) { was.used = this.frames; return was.b ?? was.p!; } const e = this.index!.sounds[name], raw = this.packs[e.p]; if (!raw) return null; const [at, n] = e.t[take], c: { b?: AudioBuffer; p?: Promise<AudioBuffer>; used: number } = { used: this.frames };

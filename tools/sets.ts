@@ -13,13 +13,17 @@ export type M4 = number[];
 /** One mesh of a piece in the piece's own space. `node` is its index in the file; `lit` meshes carry baked light, `blocks` throws shadows. */
 export interface Part { node: number; lit: boolean; blocks: boolean; P: Float32Array; N: Float32Array; C: Float32Array; I: Uint32Array }
 interface ManorPart { node: string; material: string; P: Float32Array; N: Float32Array; UV: Float32Array; I: Uint32Array }
+/** Everything of the model behind this line can never be seen from the forecourt. */
+const FRONT = 6.6;
 const pieces = new Map<string, Part[]>(); let manor: ManorPart[] | null = null;
-/** The island in world metres, one mesh per material, with a doorway cut and without the inner walls that the real rooms replace. */
-export function island(door: { x: number; w: number; h: number }): { node: string; layer: string; v: Verts }[] | null {
-  if (!manor) return null; const [ax, ay, az] = MANOR.at, inner = [door.x - 7.4, -1, -13, door.x + 7.4, 7.6, 10.3], hole = [door.x - door.w / 2, -.02, 10, door.x + door.w / 2, door.h, 10.7], out: { node: string; layer: string; v: Verts }[] = [];
+/** The island in world metres, one mesh per material, with a doorway cut and without the inner walls that the real rooms replace.
+ *  The real hall reaches further forward than the front of the model. The pieces of front wall that stand inside it come back marked as `cover`: the game shows them only from outside. */
+export function island(door: { x: number; w: number; h: number }): { node: string; layer: string; v: Verts; cover?: true }[] | null {
+  if (!manor) return null; const [ax, ay, az] = MANOR.at, inner = [door.x - 7.4, -1, -13, door.x + 7.4, 7.6, 10.3], hole = [door.x - door.w / 2, -.02, 10, door.x + door.w / 2, door.h, 10.7], out: { node: string; layer: string; v: Verts; cover?: true }[] = [];
   for (const p of manor) {
     if (p.node === 'Sea' || p.node === 'WindowsLit' || p.material === 'pane') continue; let v: Verts = { p: Array.from(p.P, (c, i) => c + [ax, ay, az][i % 3]), n: Array.from(p.N), uv: Array.from(p.UV), i: Array.from(p.I) };
-    if (p.node === 'House' || p.node.startsWith('Windows')) { const inside = (i: number) => [0, 1, 2].every((c) => v.p[i * 3 + c] > inner[c] && v.p[i * 3 + c] < inner[c + 3]), keep: number[] = []; for (let t = 0; t < v.i.length; t += 3) if (!(inside(v.i[t]) && inside(v.i[t + 1]) && inside(v.i[t + 2]))) keep.push(v.i[t], v.i[t + 1], v.i[t + 2]); v.i = keep; v = carve(v, hole); }
+    if (p.node === 'House' || p.node.startsWith('Windows')) { const inside = (i: number) => [0, 1, 2].every((c) => v.p[i * 3 + c] > inner[c] && v.p[i * 3 + c] < inner[c + 3]), keep: number[] = [], front: number[] = []; for (let t = 0; t < v.i.length; t += 3) { const q = [v.i[t], v.i[t + 1], v.i[t + 2]]; if (!q.every(inside)) keep.push(...q); else if (Math.max(...q.map((i) => v.p[i * 3 + 2])) > FRONT) front.push(...q); }
+      if (front.length) out.push({ node: p.node, layer: p.material, v: cut({ ...v, i: front }, 2.6), cover: true }); v.i = keep; v = carve(v, hole); }
     out.push({ node: p.node, layer: p.material === 'palm' ? 'leaf' : p.material, v: cut(v, 2.6) });
   }
   return out;

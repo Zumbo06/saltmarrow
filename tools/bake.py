@@ -85,6 +85,7 @@ def pane(center, u, v, su, sv, radiance, color=(.36, .52, .74), st='a'):
     # an area light spans local x/y and shines along local -z; u x v points where the light goes
     U, V = Vector(Z(u)).normalized(), Vector(Z(v)).normalized(); N = U.cross(V); o = light('AREA', center, radiance * math.pi * su * sv, color, st, (su, sv)); m = Matrix((U, -V, -N)).transposed().to_4x4(); m.translation = Vector(Z(center)); o.matrix_world = m; return o
 SKY = 3.2
+MOON = .85
 for r in S['rooms']:
     x0, y0, z0, x1, y1, z1 = r['box']
     for w in r['windows']:
@@ -99,8 +100,10 @@ for r in S['rooms']:
         pane(((x0 + x1) / 2, (h + rd) / 2 + .12, zm + 2.25), (1, 0, 0), (0, sl, -1), x1 - x0, L, 1.1, g); pane(((x0 + x1) / 2, (h + rd) / 2 + .12, zm - 2.25), (-1, 0, 0), (0, sl, 1), x1 - x0, L, 1.1, g)
         pane((x0 - .1, 2.7, zm), (0, 0, -1), (0, 1, 0), z1 - z0, 3.9, .9, g); pane(((x0 + x1) / 2, 2.7, z1 + .1), (-1, 0, 0), (0, 1, 0), x1 - x0, 3.9, .9, g); pane((x1 + .1, 2.7, (10.3 + z1) / 2), (0, 0, 1), (0, 1, 0), z1 - 10.3, 3.9, .9, g)
     if r['id'] == 'outside':  # an overcast dusk: a wide ceiling of cloud, and a paler band all around the horizon
-        cx = (x0 + x1) / 2; pane((cx, 70, 30), (1, 0, 0), (0, 0, 1), 260, 260, .62)
-        for u, dx, dz in (((-1, 0, 0), 0, 1), ((1, 0, 0), 0, -1), ((0, 0, 1), 1, 0), ((0, 0, -1), -1, 0)): pane((cx + dx * 130, 20, 30 + dz * 130), u, (0, 1, 0), 260, 60, .34)
+        cx = (x0 + x1) / 2; pane((cx, 70, 30), (1, 0, 0), (0, 0, 1), 260, 260, .5)
+        for u, dx, dz in (((-1, 0, 0), 0, 1), ((1, 0, 0), 0, -1), ((0, 0, 1), 1, 0), ((0, 0, -1), -1, 0)): pane((cx + dx * 130, 20, 30 + dz * 130), u, (0, 1, 0), 260, 60, .26)
+        # and the moon behind it, high over the sea to the left of whoever walks up to the house. Its cone is too narrow to reach the rooms, which are baked 500 m away
+        frm, to = Vector(Z((cx - 62, 74, 104))), Vector(Z((cx, -2, 26))); m = light('SPOT', (cx - 62, 74, 104), MOON * 4 * math.pi ** 2 * (to - frm).length_squared, (.6, .76, 1), 'a', radius=5); m.data.spot_size = 1.35; m.data.spot_blend = .4; m.rotation_euler = (to - frm).to_track_quat('-Z', 'Y').to_euler()
     for l in r['lamps']:
         k, at, pw = l['kind'], l['at'], l['power']; warm = (1, .64, .33)
         if k == 'gasolier':

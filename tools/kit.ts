@@ -18,7 +18,7 @@ export interface Opt {
 export interface Collider { c: P3; h: P3; q: [number, number, number, number]; s: number; /** part of the lift cabin */ moves?: true }
 export const SOUNDS = ['stone', 'wood', 'metal', 'soft', 'glass', 'flesh', 'soil'];
 const GRAIN = new Set<Layer>(['mahogany', 'boards']);
-export const Tri = { Baked: 0, Relief: 1, BakeOnly: 2 } as const;
+export const Tri = { Baked: 0, Relief: 1, BakeOnly: 2, /** drawn as a mesh of its own, see `island` */ Cover: 3 } as const;
 export type Tri = (typeof Tri)[keyof typeof Tri];
 
 let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -28,7 +28,7 @@ export const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
 export class Kit {
   P: number[] = []; N: number[] = []; UV: number[] = []; C: number[] = []; D: number[] = []; S: number[] = []; Q: number[] = []; // S: where a vertex samples light, Q: chart index and position in it
   I: number[] = []; T: Tri[] = []; charts: Chart[] = []; colliders: Collider[] = []; placed: { name: string; m: number[] }[] = []; parts: { name: string; m: number[] }[] = []; m = new Matrix4();
-  relief: Chart | null = null; bakeOnly = false; plain = false; /** pieces too small to have a light of their own take the light of this point, facing this way */ from: { p: Vector3; n: Vector3 } | null = null; L = new Map<number, P3>();
+  relief: Chart | null = null; bakeOnly = false; cover = false; plain = false; /** pieces too small to have a light of their own take the light of this point, facing this way */ from: { p: Vector3; n: Vector3 } | null = null; L = new Map<number, P3>();
   private stack: Matrix4[] = []; private a = new Vector3(); private b = new Vector3(); private nm = new Vector3();
 
   at(x: number, y: number, z: number, ry: number, fn: () => void, sx = 1, rx = 0, rz = 0) { this.stack.push(this.m.clone()); this.m.multiply(new Matrix4().compose(new Vector3(x, y, z), new Quaternion().setFromEuler(new Euler(rx, ry, rz, 'YXZ')), new Vector3(sx, 1, 1))); fn(); this.m = this.stack.pop()!; }
@@ -44,7 +44,7 @@ export class Kit {
     else { const q = this.b.copy(sample ?? p).applyMatrix4(this.m).addScaledVector(nn, .012); this.Q.push(-1, 0, 0); this.S.push(q.x, q.y, q.z); }
     return i;
   }
-  tri(a: number, b: number, c: number) { if (this.m.determinant() < 0) this.I.push(a, c, b); else this.I.push(a, b, c); this.T.push(this.bakeOnly ? Tri.BakeOnly : this.relief ? Tri.Relief : Tri.Baked); }
+  tri(a: number, b: number, c: number) { if (this.m.determinant() < 0) this.I.push(a, c, b); else this.I.push(a, b, c); this.T.push(this.bakeOnly ? Tri.BakeOnly : this.cover ? Tri.Cover : this.relief ? Tri.Relief : Tri.Baked); }
   chart(o: Vector3, u: Vector3, v: Vector3, U: number, V: number, d = 1): Chart { const O = o.clone().applyMatrix4(this.m), x = u.clone().transformDirection(this.m), y = v.clone().transformDirection(this.m), c: Chart = { o: O, u: x, v: y, n: x.clone().cross(y).normalize(), U, V, d, x: 0, y: 0, w: 0, h: 0 }; this.charts.push(c); return c; }
 
   /** Flat rectangle from o along u and v (metres). */

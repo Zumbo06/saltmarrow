@@ -1,4 +1,4 @@
-// The Witness: the chest camera and the gyroscope in it. The raw mount shakes with the body; the picture is a smoothed
+// The Witness: the camera beside her eyes and the gyroscope in it. The raw mount shakes with the body; the picture is a smoothed
 // copy that lags, overshoots, and gives up when Ines is badly hurt.
 import * as THREE from 'three/webgpu';
 import { LENS, STABILISER } from '../data/balance.ts';
@@ -41,5 +41,12 @@ export class Witness {
     this.camera.position.copy(this.position); this.camera.rotation.set(P, Y, R, 'YXZ'); const f = this.down; if (f) { f.v -= 9.81 * dt; f.y += f.v * dt; if (f.y < f.floor) { f.y = f.floor; f.v = f.v < -1 ? f.v * -.22 : 0; } f.k = Math.min(1, f.k + dt * 1.9); const k = f.k * f.k * (3 - 2 * f.k); this.position.y = f.y; this.camera.position.y = f.y; this.camera.rotation.set(P * (1 - k) + .03 * k, Y + .45 * k, R * (1 - k) + 1.43 * k, 'YXZ'); } this.camera.updateMatrixWorld(); this.first = false;
   }
   /** Horizontal half-angle tangent the straight render needs so that the bent picture has no empty corners. */
-  lens(aspect: number) { const h = this.fov / 2 * rad, c = this.curve * (this.reduced ? .5 : 1), r = Math.hypot(1, 1 / aspect), th = Math.atan(r * Math.tan(h)) * (1 - c) + r * h * c, tx = Math.tan(th) / r * 1.004; this.camera.fov = 2 * Math.atan(tx / aspect) / rad; this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); return { h, c, tx }; }
+  private glass = { h: 1, c: 0, tx: 1, a: 1 };
+  /** Where a point of the world ends up in the finished picture, 0..1 from the top left; false when it is behind her. */
+  screen(p: THREE.Vector3, out: THREE.Vector2): boolean {
+    const { h, c, tx, a } = this.glass, v = _s.copy(p).applyMatrix4(this.camera.matrixWorldInverse); if (v.z > -.05) return false; const x = v.x / -v.z, y = -v.y / -v.z, R = Math.hypot(x, y), th = Math.atan(R), T = Math.tan(h); let r = R / T; for (let i = 0; i < 5; i++) r -= ((1 - c) * Math.atan(r * T) + c * r * h - th) / ((1 - c) * T / (1 + r * r * T * T) + c * h); void tx;
+    const k = R > 1e-5 ? r / R : 0; out.set(x * k * .5 + .5, y * k * a * .5 + .5); return out.x > 0 && out.x < 1 && out.y > 0 && out.y < 1;
+  }
+  lens(aspect: number) { const h = this.fov / 2 * rad, c = this.curve * (this.reduced ? .5 : 1), r = Math.hypot(1, 1 / aspect), th = Math.atan(r * Math.tan(h)) * (1 - c) + r * h * c, tx = Math.tan(th) / r * 1.004; this.camera.fov = 2 * Math.atan(tx / aspect) / rad; this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); this.glass = { h, c, tx, a: aspect }; return { h, c, tx }; }
 }
+const _s = new THREE.Vector3();

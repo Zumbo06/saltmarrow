@@ -26,3 +26,8 @@ input { accent-color: var(--brass); } input[type=checkbox] { width: 1.15rem; hei
 progress { appearance: none; width: min(22rem, 70vw); height: 3px; border: 0; background: var(--slate); } progress::-webkit-progress-bar { background: var(--slate); } progress::-webkit-progress-value { background: var(--brass); } progress::-moz-progress-bar { background: var(--brass); }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.6rem; margin: 0; } dt { color: var(--enamel); } dd { margin: 0; color: var(--fog); }
 @media (max-width: 52rem) { #menu.pause { grid-template-columns: 1fr; padding: 6vh 6vw; } .side { position: static; } }
+#hints { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #hints[hidden], #hints > [hidden] { display: none; }
+#hints > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+#hints i { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: radial-gradient(#fff3d6, #ffc766); box-shadow: 0 0 0 2px rgb(20 12 4 / .7), 0 0 16px 7px rgb(255 180 80 / .55); }
+#hints i.near { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; outline: 2px solid rgb(255 217 154 / .9); outline-offset: 6px; }
+#hints b { font: 600 15px/1 system-ui, sans-serif; padding: 7px 10px; color: #17120a; background: #ffd99a; border-radius: 5px; box-shadow: 0 1px 6px rgb(0 0 0 / .6); white-space: nowrap; }

@@ -207,7 +207,7 @@ const BUILD: Record<RoomId, (k: Kit) => void> = {
     for (const x of [4.35, 9.65]) k.solid(x, -1.2, 20.9, 1.1, 3.4, 1.2); for (const s of [-1, 1]) { k.solid(7 + s * 2.75, -1, 11.9, 1.4, 1.7, 3.2); k.solid(7 + s * 2.1, 0, 10.5, 1.2, 5, .5); k.solid(7 + s * 4.1, -1.2, 10.2, 6.2, 9, .3); } k.solid(7, 2.65, 10.2, 2, 6, .3); k.solid(7, -.3, 10.25, 2, .3, .2);
     k.rect(new Vector3(5.95, 0, 10.39), X, Zn, 2.1, .24, 'flagstone', { v: true }); k.at(7, 0, 10.39, 0, () => { k.part('FrontDoorFrame', { c: false }); k.quad([-1, 2.66, -.2], [1, 2.66, -.2], [1, 3.26, -.2], [-1, 3.26, -.2], 'enamel', { t: T(.08, .07, .05) }); });
     const wet: Record<string, number> = { m_paving: .9, m_rock: .7, m_slate: .8, m_ground: .4, m_copper: .5, m_trim: .3, m_wall: .3 };
-    for (const p of isl ?? []) k.mesh(p.v, p.layer as Layer, { wet: wet[p.layer] ?? 0, e: p.layer === 'm_lit' ? 1 : 0, t: p.layer === 'leaf' ? T(.35, .5, .35) : undefined });
+    for (const p of isl ?? []) { k.cover = !!p.cover; k.mesh(p.v, p.layer as Layer, { wet: wet[p.layer] ?? 0, e: p.layer === 'm_lit' ? 1 : 0, t: p.layer === 'leaf' ? T(.35, .5, .35) : undefined }); k.cover = false; }
   },
 };
 
