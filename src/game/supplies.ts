@@ -1,6 +1,7 @@
 // Things lying in the house that Ines can take.
 import * as THREE from 'three/webgpu';
 import { PICKUPS, type Flag, type ItemId, type RoomId, type Vec3 } from '../data/house.ts';
+import { NAME } from '../data/names.ts';
 import type { Actors, Lit } from '../engine/prop.ts';
 import type { House } from '../engine/house.ts';
 import type { Things } from './things.ts';
@@ -17,7 +18,7 @@ export class Supplies {
   reset() { for (const l of [...this.lying.values()]) this.clear(l); for (const p of PICKUPS) if (!this.state.taken.has(p.id)) this.put(p.id, p.item, p.n, p.room, [p.at[0], this.house.index.pickups[p.id] ?? p.at[1], p.at[2]], p.turn ?? 0, p.after); }
   put(id: string, item: ItemId, n: number, room: RoomId, at: Vec3, turn = 0, after?: Flag, fall = 0) {
     const o = item.startsWith('cylinder') ? this.things.lay(item) : this.things.get(item); o.position.set(at[0], at[1] + (LIFT[item] ?? 0), at[2]); o.rotation.set(0, turn, 0, 'YXZ'); const l: Lying = { id, item, n, lit: this.actors.add(o, room, .08), after, fly: -1, from: o.position.clone(), fall }; o.position.y += 4.9 * fall * fall; this.lying.set(id, l);
-    const hand = new THREE.Vector3(at[0], at[1] + .05, at[2]); this.interact.add({ id: 'take:' + id, room, at: hand, mesh: () => [l.lit.root], can: () => l.fly < 0 && l.fall <= 0 && (!after || this.state.is(after)), use: () => { if (!this.state.give(item, n)) return; this.state.taken.add(id); l.fly = 0; this.onTake(item, n, id); } });
+    const hand = new THREE.Vector3(at[0], at[1] + .05, at[2]); this.interact.add({ id: 'take:' + id, room, at: hand, mesh: () => [l.lit.root], text: () => NAME[item], can: () => l.fly < 0 && l.fall <= 0 && (!after || this.state.is(after)), use: () => { if (!this.state.give(item, n)) return; this.state.taken.add(id); l.fly = 0; this.onTake(item, n, id); } });
   }
   private clear(l: Lying) { this.interact.remove('take:' + l.id); this.actors.remove(l.lit); this.lying.delete(l.id); }
   /** A taken thing travels to the hand and out of the bottom of the picture. */

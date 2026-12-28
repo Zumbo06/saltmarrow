@@ -1,19 +1,18 @@
 // The machines of the house: what each one does when a hand works it, and how it stands after a spool is loaded.
 // Answers live in src/data/house.ts. A mistake costs time, ammunition or nerve, never progress.
 import * as THREE from 'three/webgpu';
-import { BELL_ORDER, BIRDS, CLAMP_ANSWER, CLAMPS, FLOWER_PIPE, GRIP, GUESTS, PIPES, SPOTS, TIDE, VOICE_ORDER, type Bird, type ItemId, type RoomId, type Vec3 } from '../data/house.ts';
+import { BELL_ORDER, BIRDS, CLAMP_ANSWER, CLAMPS, FLOWER_PIPE, GRIP, GUESTS, PIPES, SPOTS, VOICE_ORDER, type Bird, type ItemId, type RoomId, type Vec3 } from '../data/house.ts';
+import { NAME } from '../data/names.ts';
 import { prop, type Lit } from '../engine/prop.ts';
 import type { SetPiece } from '../engine/sets.ts';
 import { pickup } from '../data/sounds.ts';
 import type { Game } from './game.ts';
+import { Globe } from './globe.ts';
 import type { Usable } from './interact.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), rad = Math.PI / 180, ease = (r: number, dt: number) => 1 - Math.exp(-r * dt);
 /** Bird plates of the bell board from east to west, as the model has them. */
 const PLATES: Record<Bird, number> = { heron: -16.2, owl: -16.52, swan: -16.84, crow: -17.16, gull: -17.48, cormorant: -17.8 };
-/** Rings of the globe: marks on the ring, degrees per mark in the direction its clip turns, its clip and node, and where its handle is. */
-const RINGS = { moon: { n: 8, step: -45, clip: 'SetMoon', node: 'RingMoon', knob: 'KnobMoon', at: [18.12, 4.65, -5.38] }, hour: { n: 12, step: 30, clip: 'SetHour', node: 'RingHour', knob: 'KnobHour', at: [18.25, 4.65, -5.2] }, water: { n: 24, step: -15, clip: 'SetWater', node: 'RingWater', knob: 'KnobWater', at: [18.44, 4.66, -5.09] } } as const;
-type Ring = keyof typeof RINGS; const RING = Object.keys(RINGS) as Ring[];
 /** Water column of the boiler: the two marks, and how fast it moves per second. */
 export const FEED = { low: .675, high: 1.65, start: 1, up: .15, down: .24, seconds: 40 } as const;
 const SLOTS: Vec3[] = [[4.64, 1.29, 1.79], [4.64, 1.4, 1.58], [4.64, 1.51, 1.39]];
@@ -25,14 +24,12 @@ export const VOICES: Record<number, [string, string]> = {
 };
 
 export class Puzzles {
-  g: Game; private rings: Record<Ring, number> = { moon: 0, hour: 0, water: 0 }; private shown: Record<Ring, number> = { moon: 0, hour: 0, water: 0 }; private needles = { arm: 50, door: 50 }; /** the marrow flower */ petals: 'shut' | 'opening' | 'open' | 'closing' = 'shut'; private cooling = 0; private valves: { lit: Lit; to: number }[] = []; private cylinders: Lit[] = []; private plate = 0; private later: { t: number; fn: () => void }[] = []; /** a recording is running */ playing = false; private tick = 0;
+  g: Game; globe: Globe; private needles = { arm: 50, door: 50 }; /** the marrow flower */ petals: 'shut' | 'opening' | 'open' | 'closing' = 'shut'; private cooling = 0; private valves: { lit: Lit; to: number }[] = []; private cylinders: Lit[] = []; private plate = 0; private later: { t: number; fn: () => void }[] = []; /** a recording is running */ playing = false;
   /** the boiler while it is being fed */ level: number = FEED.start; fed = 0; cranking = false; /** seconds until the pressure is back */ blown = 0; private half = false; private wheel = 0;
   constructor(g: Game) {
     this.g = g; for (const b of BIRDS) this.use('bell:' + b, 'kitchen', V(PLATES[b], 1.68, 5.4), () => this.ring(b), () => !this.is('bells_done'));
     this.keep('heron_key', 'kitchen', V(-17.01, .55, 5.55), 'bellboard', 'HeronKey', () => this.is('bells_done') && !this.set('bellboard').playing('Deliver'));
-    for (const r of RING) this.use('ring:' + r, 'library', V(...RINGS[r].at as Vec3), () => { this.tick = 0; this.turn(r); }, () => !this.is('globe_done'), (dt) => { this.tick += dt; if (this.tick > .42) { this.tick = .1; this.turn(r); } });
-    this.use('globe:case', 'library', V(18.19, 4.22, -5.1), () => this.tryCase(), () => !this.is('globe_done'), undefined, V(17.93, 4, -4.68), 1.2, () => [this.set('tideglobe').node('CaseFront')] /* she looks down on it past the globe */);
-    const FRONT = V(18.08, 4, -4.88), open = () => this.is('globe_done') && !this.set('tideglobe').playing('OpenCase'); this.keep('cylinder1', 'library', V(18.43, 4.33, -5.5), 'tideglobe', 'Cylinder1', open, undefined, FRONT); this.keep('crank_handle', 'library', V(18.62, 4.28, -5.36), 'tideglobe', 'CrankHandle', open, undefined, FRONT);
+    this.globe = new Globe(g); const FRONT = V(18.08, 4, -4.88), open = () => this.globe.open; this.keep('cylinder1', 'library', V(18.43, 4.33, -5.5), 'tideglobe', 'Cylinder1', open, undefined, FRONT); this.keep('crank_handle', 'library', V(18.62, 4.28, -5.36), 'tideglobe', 'CrankHandle', open, undefined, FRONT);
     for (const [k, x] of [['A', 17.9], ['B', 17.5], ['C', 17.1]] as const) this.use('grip:' + k, 'trophy', V(x, .72, 5.58), () => this.valve(k), () => !this.is('grip_done') && !this.later.length);
     this.keep('huntsman', 'trophy', V(...SPOTS.grip.at), 'steamarm', 'Gun', () => this.is('grip_done') && !this.set('steamarm').playing('Release'));
     PIPES.forEach((_, i) => { const o = prop(g.p.house, 'valve'); o.position.set(-7.2 + i * .5, 1.15, 6.64); this.valves.push({ lit: g.actors.add(o, 'conservatory', .1), to: 0 }); this.use('pipe:' + i, 'conservatory', o.position.clone(), () => this.pipe(i), undefined, undefined, undefined, undefined, () => [o]); });
@@ -53,7 +50,7 @@ export class Puzzles {
   private use(id: string, room: RoomId | RoomId[], at: THREE.Vector3, use: () => void, can?: () => boolean, held?: Usable['held'], stand?: THREE.Vector3, slack = .7, mesh?: Usable['mesh']) { this.g.interact.add({ id, room, at, use, can, held, slack, stand, mesh }); }
   /** Something that is part of a model until Ines takes it. */
   private keep(item: ItemId, room: RoomId, at: THREE.Vector3, piece: string, node: string, can: () => boolean, clip?: string, stand?: THREE.Vector3) {
-    this.use('take:' + item, room, at, () => { const s = this.g.state; if (!s.give(item)) return this.g.onSound('stuck', at, .3); s.taken.add('kept:' + item); const gone = () => { this.set(piece).node(node).visible = false; }; if (clip) this.set(piece).play(clip, { done: gone }); else gone(); this.g.onSound(pickup(item), at, .9); }, () => can() && !this.g.state.taken.has('kept:' + item), undefined, stand, 1, () => [this.set(piece).node(node)]);
+    this.use('take:' + item, room, at, () => { const s = this.g.state; if (!s.give(item)) return this.g.onSound('stuck', at, .3); s.taken.add('kept:' + item); const gone = () => { this.set(piece).node(node).visible = false; }; if (clip) this.set(piece).play(clip, { done: gone }); else gone(); this.g.onSound(pickup(item), at, .9); }, () => can() && !this.g.state.taken.has('kept:' + item), undefined, stand, 1, () => [this.set(piece).node(node)]); this.g.interact.list.get('take:' + item)!.text = () => NAME[item];
     this.kept.push(() => { this.set(piece).when('gone:' + node, () => { this.set(piece).node(node).visible = !this.g.state.taken.has('kept:' + item); }); });
   }
   private kept: (() => void)[] = [];
@@ -65,12 +62,6 @@ export class Puzzles {
     const n = this.marks.bells ?? 0, right = b === BELL_ORDER[n], at = V(PLATES[b], 2.25, 5.36); this.set('bellboard').play('Ring' + b[0].toUpperCase() + b.slice(1)); this.g.onSound(`bell_${b}`, at, 1); this.g.noise(at, 9);
     this.marks.bells = right ? n + 1 : b === BELL_ORDER[0] ? 1 : 0; if (!right && n > 0) this.after(1.4, () => this.g.onSound('bell_far', V(9, 5.5, -2), 1)); // a bell answers from an empty room upstairs
     if (this.marks.bells === BELL_ORDER.length) { this.g.state.set('bells_done'); this.after(1, () => { this.set('bellboard').play('Deliver'); this.g.onSound('dumbwaiter', V(-17, .8, 5.6), .9); }); }
-  }
-  // ---- the tide globe
-  private turn(r: Ring) { this.rings[r]++; this.marks[r] = this.rings[r] % RINGS[r].n; this.g.onSound(`ring_${r}`, V(...RINGS[r].at as Vec3), .9); }
-  private tryCase() {
-    const at = V(18.43, 4.41, -5.43); if (RING.every((r) => (this.marks[r] ?? 0) === TIDE[r])) { this.g.state.set('globe_done'); this.set('tideglobe').play('OpenCase'); this.g.onSound('globe_open', at, 1); this.after(1.8, () => this.g.onSound('fit', V(13.5, 5, -1.75), 1)); return; }
-    this.g.onSound('grind', at, 1); this.after(1.1, () => this.g.onSound('water_below', V(18, 3.6, -5), .9)); this.g.noise(at, 12); for (const r of RING) { this.rings[r] = 0; this.marks[r] = 0; }
   }
   // ---- the arm that holds the shotgun
   private valve(k: 'A' | 'B' | 'C') {
@@ -125,10 +116,9 @@ export class Puzzles {
 
   // ---- every frame, and after loading
   update(dt: number) {
-    for (const l of [...this.later]) if ((l.t -= dt) <= 0) { this.later = this.later.filter((x) => x !== l); l.fn(); } this.feed(dt); this.flower(dt); this.dials(dt);
+    for (const l of [...this.later]) if ((l.t -= dt) <= 0) { this.later = this.later.filter((x) => x !== l); l.fn(); } this.globe.update(dt); this.feed(dt); this.flower(dt); this.dials(dt);
   }
   private dials(dt: number, now = false) {
-    const k = now ? 1 : ease(7, dt), globe = this.set('tideglobe'); for (const r of RING) { const d = this.rings[r] - this.shown[r]; if (!now && Math.abs(d) < 1e-3) continue; this.shown[r] = now ? this.rings[r] : this.shown[r] + d * (d < 0 ? ease(2.4, dt) : k); globe.spin(RINGS[r].clip, RINGS[r].node, this.shown[r] * RINGS[r].step * rad); globe.spin(RINGS[r].clip, RINGS[r].knob, this.shown[r] * 1.9); }
     // both gauges run from 0 to 100 over 270 degrees and stand at 50 in the model
     const arm = this.set('steamarm'); for (const [n, node, v] of [['arm', 'ArmNeedle', this.marks.arm ?? 50], ['door', 'ShutterNeedle', this.marks.door ?? 50]] as const) { this.needles[n] += (v - this.needles[n]) * (now ? 1 : ease(3, dt)); arm.spin('Release', node, (50 - this.needles[n]) * 2.7 * rad); }
     const lit = this.is('boiler_lit'); this.pressure += ((lit ? 1 : this.fed / FEED.seconds * .4) - this.pressure) * (now ? 1 : ease(lit ? .9 : 2.5, dt)); this.set('boiler').spin('Crank', 'PressureNeedle', this.pressure * 187 * rad + (lit ? Math.sin(this.g.time * 7) * .008 : 0));
@@ -141,8 +131,8 @@ export class Puzzles {
   /** Puts every machine where the state says it stands. */
   restore() {
     this.later = []; this.playing = false; this.level = FEED.start; this.fed = 0; this.blown = 0; this.half = false; this.wheel = 0; const m = this.marks, end = 1e9; for (const s of this.g.p.house.sets) s.stop();
-    for (const r of RING) this.rings[r] = m[r] ?? 0; if (m.arm !== undefined && !this.is('grip_done')) { m.grip = 0; m.arm = m.door = GRIP.start; } for (const k of 'ABC') this.set('steamarm').pose('Turn' + k, 0);
-    this.set('bellboard').pose('Deliver', this.is('bells_done') ? end : 0); this.set('tideglobe').pose('OpenCase', this.is('globe_done') ? end : 0); this.set('steamarm').pose('Release', this.is('grip_done') ? end : 0); this.set('boiler').pose('OpenDoors', this.is('boiler_lit') ? end : 0); this.set('boiler').pose('TakeCell', 0); this.set('boiler').stretch('WaterLevel', this.is('boiler_lit') ? 1.5 : FEED.start);
+    this.globe.restore(); if (m.arm !== undefined && !this.is('grip_done')) { m.grip = 0; m.arm = m.door = GRIP.start; } for (const k of 'ABC') this.set('steamarm').pose('Turn' + k, 0);
+    this.set('bellboard').pose('Deliver', this.is('bells_done') ? end : 0); this.set('steamarm').pose('Release', this.is('grip_done') ? end : 0); this.set('boiler').pose('OpenDoors', this.is('boiler_lit') ? end : 0); this.set('boiler').pose('TakeCell', 0); this.set('boiler').stretch('WaterLevel', this.is('boiler_lit') ? 1.5 : FEED.start);
     this.valves.forEach((v, i) => { v.to = (m.pipes ?? 0) >> i & 1; }); const cold = this.valves[FLOWER_PIPE].to; this.cooling = cold ? 2.5 : 0; this.petals = cold ? 'open' : 'shut'; this.set('flower').pose('CoolBed', cold ? end : 0); this.set('flower').pose('Open', cold ? end : 0); if (cold) this.set('flower').play('Idle', { loop: true });
     CLAMPS.forEach((_, i) => this.set('operatingtable').pose('Release' + (i + 1), i === CLAMP_ANSWER && this.is('clamp_done') ? end : 0)); this.lay(); for (const k of this.kept) k(); for (const n of [1, 2, 3]) this.set('voicelift').when('own' + n, () => { this.set('voicelift').node('Cylinder' + n).visible = false; });
     this.dinner(); this.dials(0, true);

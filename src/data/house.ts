@@ -230,6 +230,13 @@ export const BELL_ORDER: Bird[] = ['swan', 'crow', 'cormorant', 'owl'];
 export const MOONS = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full', 'waning gibbous', 'last quarter', 'waning crescent'] as const;
 /** The night the shaft rose: waning gibbous moon, four o'clock, water at seven feet. */
 export const TIDE = { moon: 5, hour: 4, water: 7 };
+/** The almanac's page for that October: day, moon (its place in MOONS), high and low water in whole feet. The water stood at seven
+ *  on one night only, two days after the full moon, as spring tides do. tools/papers.ts prints the page from this. */
+export const ALMANAC: [day: number, moon: number, high: number, low: number][] = [
+  [17, 0, 5, 1], [18, 0, 6, 1], [19, 1, 6, 1], [20, 1, 5, 1], [21, 2, 4, 2], [22, 2, 4, 2], [23, 3, 4, 2], [24, 3, 5, 1],
+  [25, 4, 5, 1], [26, 4, 6, 1], [27, 5, 7, 0], [28, 5, 6, 1], [29, 6, 5, 1], [30, 6, 4, 2], [31, 7, 4, 2], [1, 7, 5, 1],
+];
+export const NIGHT_IT_ROSE = 27;
 /** GDD: arm and door start at 50; the arm must reach 0 while the door stays above 25. */
 export const GRIP = { start: 50, floor: 25, valves: { A: { arm: -30, door: -10 }, B: { arm: -20, door: -30 }, C: { arm: 0, door: 20 } } } as const;
 /** Valve to bed, as the gardener drew it. Cooling the flower's bed wakes only the hound that sleeps on it. */

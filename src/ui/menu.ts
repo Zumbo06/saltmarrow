@@ -6,7 +6,7 @@ import type { Action } from '../game/input.ts';
 type Props = Record<string, unknown>;
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k in e) (e as unknown as Props)[k] = v; else e.setAttribute(k, String(v)); e.append(...kids); return e; };
 const HOLDS: [Action, string][] = [['sights', 'Raise sights'], ['sprint', 'Sprint'], ['reload', 'Check ammunition']];
-const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Aim'], ['Right, left button', 'Raise sights, fire'], ['R', 'Tap to reload, hold to check'], ['V', 'Shove'], ['E', 'Use or take'], ['Shift, C', 'Sprint, crouch'], ['Q', 'Turn round'], ['1, 2 or wheel', 'Change weapon; hold for other ammunition'], ['F', 'Lamp'], ['H', 'Tap for bandage, hold for marrow salts'], ['M, N, Tab', 'Plan, notes, satchel'], ['Esc', 'Pause']];
+const KEYS: [string, string][] = [['W A S D', 'Walk'], ['Mouse', 'Aim'], ['Right, left button', 'Raise sights, fire'], ['R', 'Tap to reload, hold to check'], ['V', 'Shove'], ['E', 'Use or take; hold to keep turning'], ['Shift, C', 'Sprint, crouch'], ['Q', 'Turn round'], ['1, 2 or wheel', 'Change weapon; hold for other ammunition'], ['Wheel at the globe', 'Turn its rings both ways'], ['F', 'Lamp'], ['H', 'Tap for bandage, hold for marrow salts'], ['M, N, Tab', 'Plan, notes, satchel'], ['Esc', 'Pause']];
 export interface MenuHooks { start(): void; resume(): void; last(): void; changed(s: Settings): void }
 
 export class Menu {

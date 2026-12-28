@@ -35,7 +35,7 @@ export class Bot {
   }
   private floorUnder(p: THREE.Vector3) { return this.g.p.nav.floor(p, 'small', 2.6)?.y ?? p.y; }
   /** Looks at a usable thing within reach, checks that the hand finds it, and uses it. */
-  act(id: string, hold = .1): string | null { const u = this.g.interact.list.get(id); if (!u) return `${id} is not there`; this.look(u.at.x, u.at.y, u.at.z); this.tick(4); const n = this.g.interact.near, f = (v: THREE.Vector3) => v.toArray().map((c) => c.toFixed(2)); if (n?.id !== id) return `${id}: hand goes to ${n?.id ?? 'nothing'} from ${f(this.g.player.eye)} (target ${f(u.at)})`; this.press('use', hold); return null; }
+  act(id: string, hold = .1): string | null { const u = this.g.interact.list.get(id); if (!u) return `${id} is not there`; { const p = u.centre ?? u.at; this.look(p.x, p.y, p.z); } this.tick(4); const n = this.g.interact.near, f = (v: THREE.Vector3) => v.toArray().map((c) => c.toFixed(2)); if (n?.id !== id) return `${id}: hand goes to ${n?.id ?? 'nothing'} from ${f(this.g.player.eye)} (target ${f(u.at)})`; this.press('use', hold); return null; }
   at() { return `${this.g.room} ${this.g.player.feet.toArray().map((v) => v.toFixed(2))}`; }
   /** Draws for real. The render passes run once per animation frame, so every drawn frame has to wait for one. */
   async draw(n = 40, dt = this.dt) { for (let i = 0; i < n; i++) { await new Promise(requestAnimationFrame); this.g.frame(dt); } }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { GameState, readable, SLOTS } from '../src/game/state.ts';
 import { clean, DEFAULTS } from '../src/game/settings.ts';
 import { notes } from '../src/data/notes.ts';
-import { BELL_ORDER, GUESTS } from '../src/data/house.ts';
+import { ALMANAC, BELL_ORDER, GUESTS, NIGHT_IT_ROSE, TIDE } from '../src/data/house.ts';
 import { DOORS, PICKUPS, type ItemId } from '../src/data/house.ts';
 
 const where = { room: 'lodge' as const, feet: [16, 0, 8] as [number, number, number], yaw: 1, health: 60, tonic: 0, lamp: true, ajar: ['hall_lodge'] };
@@ -31,6 +31,11 @@ test('a spool brings back the same game', () => {
 test('settings survive nonsense', () => { assert.deepEqual(clean(null), DEFAULTS); const c = clean({ version: DEFAULTS.version, fov: 400, curve: 'x', dot: true, volume: NaN, toggles: { sights: true }, extra: 1 }); assert.equal(c.fov, 120); assert.equal(c.curve, DEFAULTS.curve); assert.equal(c.dot, true); assert.equal(c.volume, DEFAULTS.volume); assert.deepEqual(c.toggles, { sights: true }); assert.ok(!('extra' in c)); });
 test('picture settings from before the sharper picture are not kept, the others are', () => { const c = clean({ scale: .67, fov: 110, curve: .7, mouse: 2, volume: .3 }); assert.equal(c.scale, DEFAULTS.scale); assert.equal(c.fov, DEFAULTS.fov); assert.equal(c.curve, DEFAULTS.curve); assert.equal(c.mouse, 2); assert.equal(c.volume, .3); assert.equal(clean({ ...c, fov: 90 }).fov, 90); });
 
+test('the high water of the globe is one whole number, and it is the same wherever she reads it', () => {
+  const night = ALMANAC.find((a) => a[0] === NIGHT_IT_ROSE)!; assert.deepEqual([night[1], night[2]], [TIDE.moon, TIDE.water]); assert.equal(ALMANAC.filter((a) => a[2] === TIDE.water || a[3] === TIDE.water).length, 1, 'no other night has that water');
+  for (const [day, moon, high, low] of ALMANAC) assert.ok(Number.isInteger(high) && Number.isInteger(low) && high > low && low >= 0 && high < 24 && moon >= 0 && moon < 8, String(day)); assert.equal(new Set(ALMANAC.map((a) => a[0])).size, ALMANAC.length);
+  const s = new GameState(); for (const c of ['almanac', 'salt_line'] as const) s.clues.add(c); const lines = notes(s).filter((n) => n.text.includes(`${TIDE.water} ft`)); assert.equal(lines.length, 2);
+});
 test('the notes know only what Ines has seen, and carry the answers she has found', () => {
   const s = new GameState(); const n = notes(s).length; s.clues.add('service'); const line = notes(s)[n].text, at = BELL_ORDER.map((b) => line.indexOf(GUESTS.find((g) => g.bird === b)!.name.split(' ').at(-1)!)); assert.ok(at.every((v, i) => v > 0 && (!i || v > at[i - 1])), line); assert.ok(!notes(s)[n].done); s.set('bells_done'); assert.ok(notes(s)[n].done);
   for (const c of ['chairs', 'almanac', 'watch', 'salt_line', 'gardener'] as const) s.clues.add(c); for (const r of ['hall', 'dining', 'kitchen', 'boiler', 'theatre'] as const) s.seen.add(r); for (const f of ['shutters_down', 'globe_done', 'boiler_lit', 'cell_fitted', 'voices_done'] as const) s.set(f); for (const v of 'ABC') s.marks['learned:' + v] = 1; const page = notes(s); assert.ok(page.length <= 15, String(page.length)); assert.ok(page.some((n) => n.text === 'Find Orrin. Serve the order. Get out before the tide.')); for (const n of page) assert.ok(!/undefined|NaN/.test(n.text), n.text);

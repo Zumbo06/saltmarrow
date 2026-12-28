@@ -19,8 +19,11 @@ const press = (n, id, has) => { for (let i = 0; i < n; i++) { const e = i ? b.ac
 // the bell board: a wrong order first
 for (const x of ['owl', 'swan', 'gull']) R('bell ' + x, press(1, 'bell:' + x)); want('wrong bells do nothing', !g.has('bells_done')); for (const x of ['swan', 'crow', 'cormorant', 'owl']) R('bell ' + x, press(1, 'bell:' + x)); want('the bells are answered', g.has('bells_done')); b.wait(5); item('heron_key', 'dumbwaiter');
 shut('hidden_trophy');
-// the globe: the empty case stays shut
-read('almanac'); take('library_steel', 'library_tonic'); R('case with wrong rings', press(1, 'globe:case')); want('case stays shut', !g.has('globe_done')); b.wait(2); R('moon ring', press(5, 'ring:moon')); R('hour ring', press(4, 'ring:hour')); R('water ring', press(7, 'ring:water')); R('case', press(1, 'globe:case')); want('globe opens', g.has('globe_done')); b.wait(3); item('cylinder1', 'globe'); item('crank_handle', 'globe');
+// the globe: wrong rings leave it shut and stay where they are; it opens by itself in the moment the last one is right
+read('almanac'); take('library_steel', 'library_tonic'); { const G = g.puzzles.globe, rings = () => ['moon', 'hour', 'water'].map((r) => G.mark(r)).join(), roll = (n) => { g.p.input.wheel = n; b.tick(); };
+  R('water ring', press(2, 'ring:water')); R('hour ring', press(4, 'ring:hour')); R('moon ring', press(5, 'ring:moon')); want('every tap is one mark', rings() === '5,4,2'); b.wait(4); want('wrong rings leave it shut and stay', !g.has('globe_done') && rings() === '5,4,2');
+  R('water ring again', press(1, 'ring:water')); const gun = g.guns.held; roll(4); want('the wheel turns it back', rings() === '5,4,23'); roll(-4); want('and forward, past nought', rings() === '5,4,3'); b.wait(1.5); want('and the gun stays in her hand', g.guns.held === gun); want('its label says so', g.interact.near?.text() === 'High water: 3 ft');
+  R('the key is held', b.act('ring:water', 1.6)); want('it opens by itself at the right mark', g.has('globe_done') && rings() === '5,4,7'); want('the case needs a moment', !g.interact.list.get('take:cylinder1').can()); b.wait(4); want('and the rings are locked', !g.interact.list.get('ring:water').can()); item('cylinder1', 'globe'); item('crank_handle', 'globe'); }
 // the arm: the wrong way round first
 take('trophy_shells'); for (const v of ['A', 'B']) { R('valve ' + v, press(1, 'grip:' + v)); b.wait(1.5); } want('the shutter slams', g.has('grip_failed') && !g.has('grip_done')); b.wait(7); for (const v of ['A', 'C', 'B']) { R('valve ' + v, press(1, 'grip:' + v)); b.wait(1.5); } want('the arm lets go', g.has('grip_done')); b.wait(3.5); item('huntsman', 'arm');
 // both guns: every round is counted, and the hands take the time the design document gives them
