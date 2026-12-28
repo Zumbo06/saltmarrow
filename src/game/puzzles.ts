@@ -27,7 +27,7 @@ export class Puzzles {
   g: Game; globe: Globe; private needles = { arm: 50, door: 50 }; /** the marrow flower */ petals: 'shut' | 'opening' | 'open' | 'closing' = 'shut'; private cooling = 0; private valves: { lit: Lit; to: number }[] = []; private cylinders: Lit[] = []; private plate = 0; private later: { t: number; fn: () => void }[] = []; /** a recording is running */ playing = false;
   /** the boiler while it is being fed */ level: number = FEED.start; fed = 0; cranking = false; /** seconds until the pressure is back */ blown = 0; private half = false; private wheel = 0;
   constructor(g: Game) {
-    this.g = g; for (const b of BIRDS) this.use('bell:' + b, 'kitchen', V(PLATES[b], 1.68, 5.4), () => this.ring(b), () => !this.is('bells_done'));
+    this.g = g; for (const b of BIRDS) { this.use('bell:' + b, 'kitchen', V(PLATES[b], 1.6 /* under the plate, so that no marker lies on its name */, 5.4), () => this.ring(b), () => !this.is('bells_done')); g.interact.list.get('bell:' + b)!.text = () => b[0].toUpperCase() + b.slice(1); }
     this.keep('heron_key', 'kitchen', V(-17.01, .55, 5.55), 'bellboard', 'HeronKey', () => this.is('bells_done') && !this.set('bellboard').playing('Deliver'));
     this.globe = new Globe(g); const FRONT = V(18.08, 4, -4.88), open = () => this.globe.open; this.keep('cylinder1', 'library', V(18.43, 4.33, -5.5), 'tideglobe', 'Cylinder1', open, undefined, FRONT); this.keep('crank_handle', 'library', V(18.62, 4.28, -5.36), 'tideglobe', 'CrankHandle', open, undefined, FRONT);
     for (const [k, x] of [['A', 17.9], ['B', 17.5], ['C', 17.1]] as const) this.use('grip:' + k, 'trophy', V(x, .72, 5.58), () => this.valve(k), () => !this.is('grip_done') && !this.later.length);
