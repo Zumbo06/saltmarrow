@@ -23,7 +23,7 @@ export class Orrin {
     if (!this.words.length || !this.line) { this.wait = Math.max(this.wait, 1.6); return; } const w = this.words, l = this.line, n = Math.max(1, Math.min(w.length - 1, Math.floor(this.t / this.long * w.length))); if (!this.rest) this.rest = { id: l.id, text: w.slice(n).join(' '), from: l.from + (1 - l.from) * n / w.length }; this.asked = false; this.show(w.slice(0, n).join(' ').replace(/[.,]$/, '') + '—', 1.5); this.words = []; this.wait = 2; this.g.onSound('orrin_stop', this.mouth, .6);
   }
   update(dt: number) {
-    if (this.words.length) { this.t += dt; if (this.t < this.long) return; this.words = []; this.wait = this.rest ? .25 : GAP[0] + Math.random() * (GAP[1] - GAP[0]); return; } if (!this.mood || (this.wait -= dt) > 0) return;
+    if (this.words.length) { this.t += dt; if (this.t < this.long) return; this.words = []; this.wait = this.rest ? .25 : GAP[0] + Math.random() * (GAP[1] - GAP[0]); return; } if (!this.mood || (this.wait -= dt) > 0 || this.g.quiet > 0 /* somebody else's caption */) return;
     if (this.rest && !this.asked) { const k = this.polite++ % AGAIN.length; this.asked = true; this.say({ id: `orrin_again${k + 1}`, text: AGAIN[k], from: 0 }); return; }
     if (this.rest) { const r = this.rest; this.rest = null; this.asked = false; this.say({ ...r, text: r.text[0].toUpperCase() + r.text.slice(1) }); return; } const all = LINES[this.mood], i = this.next++ % all.length; this.say({ id: `${this.mood === 'water' ? 'household_water' : this.mood === 'ring' ? 'orrin_ring' : 'orrin_table'}${i + 1}`, text: all[i], from: 0 });
   }

@@ -1,7 +1,7 @@
 // The Household: eleven people, the kennel and a horse, grown into one body round the iron frame of an operating engine.
 // It hangs over the shaft and sweeps the walkway, tears loose and crawls round the ring, and is given back to the sea.
 import * as THREE from 'three/webgpu';
-import { BOSS, damage, REGIONS } from '../data/balance.ts';
+import { AMMO, BOSS, damage, REGIONS } from '../data/balance.ts';
 import { PICKUPS, WATER, WELL, wellAt, type Spawn } from '../data/house.ts';
 import type { Remark } from '../data/orrin.ts';
 import type { Sound } from '../data/sounds.ts';
@@ -33,6 +33,7 @@ export class Household {
   g: Game; orrin: Orrin; pillars: Pillars; chains: Chains; mass: Body | null = null; private yoke: Body | null = null; private loading: Promise<void> | null = null; private solid: ReturnType<Physics['creature']>;
   /** GDD: 0 not met yet, 1 at table, 2 off the frame, 3 high water, 4 the sea has it */ phase = 0; act: Act = ''; t = 0; health = BOSS.health as number; governors = [0, 0, 0]; /** turns of the sluice wheel, and seconds into the next */ turns = 0; turn = 0; drive = 0; /** 0..1 how far the sea has come in */ sea = 0; /** the lights have failed */ dark = false;
   at = new THREE.Vector3(); yaw = 0; /** angle on the ring, and which way round it goes */ a = 0; way = 1; private tip = 0; private vy = 0; private speed = 0; private clock = 0; private wait = 0; private aim = 0; private spin = 1; private breath = 0; private flip = 0; private high = 0; private out = 0; private hit = false; private freed = new Set<Guest>(); private spent = new Set<number>(); private jets: { at: THREE.Vector3; dir: THREE.Vector3; t: number }[] = []; private wounds: Wound[] = []; private holes: THREE.Object3D[] = []; private limp = [0, 0, 0, 0, 0, 0]; private stopped = new Map<number, number>(); private cries = new Map<string, number>(); private jerks = new Map<string, { x: number; z: number; k: number; t: number }>();
+  /** phosphor burns on it: seconds left, and the bone it sticks to */ private fire = 0; private lit = 'core';
   // how much each movement shows in the pose
   private crawlT = 0; private walk = 0; private sweepT = 0; private sweepW = 0; private stagT = 9; private droop = 0; private raise = 0; private tuck = 0; private look = 0; private sunk = 0; private frame = new THREE.Vector3(); private frameV = new THREE.Vector3(); private wet = 0;
   constructor(g: Game) {
@@ -50,7 +51,7 @@ export class Household {
   private get ashore() { return this.act === 'climb' && this.t > CLIMB * .55 || this.act === 'crawl' || this.act === 'slam' || this.act === 'smash' || this.act === 'stun'; }
   private do(a: Act) { this.act = a; this.t = 0; this.hit = false; }
   reset() {
-    const g = this.g; this.dry = this.given = 0; this.phase = this.turns = this.turn = this.drive = this.sea = this.sunk = this.clock = this.tip = this.vy = this.high = this.speed = this.walk = this.sweepW = this.raise = this.tuck = this.wet = 0; this.do(''); this.health = BOSS.health; this.governors = [0, 0, 0].map(() => BOSS.governor); this.dark = false; g.wade = 1; this.freed.clear(); this.spent.clear(); this.jets = []; this.wounds = []; this.limp.fill(0); this.stopped.clear(); this.jerks.clear(); this.cries.clear(); this.stagT = 9; this.droop = 1; this.a = 0; this.yaw = Math.PI; this.orrin.reset(); this.pillars.reset(); this.at.set(CX, W + DEEP, CZ); this.frame.copy(this.at); this.frameV.set(0, 0, 0); for (const c of this.chains.all) c.tight = true;
+    const g = this.g; this.dry = this.given = this.fire = 0; this.phase = this.turns = this.turn = this.drive = this.sea = this.sunk = this.clock = this.tip = this.vy = this.high = this.speed = this.walk = this.sweepW = this.raise = this.tuck = this.wet = 0; this.do(''); this.health = BOSS.health; this.governors = [0, 0, 0].map(() => BOSS.governor); this.dark = false; g.wade = 1; this.freed.clear(); this.spent.clear(); this.jets = []; this.wounds = []; this.limp.fill(0); this.stopped.clear(); this.jerks.clear(); this.cries.clear(); this.stagT = 9; this.droop = 1; this.a = 0; this.yaw = Math.PI; this.orrin.reset(); this.pillars.reset(); this.at.set(CX, W + DEEP, CZ); this.frame.copy(this.at); this.frameV.set(0, 0, 0); for (const c of this.chains.all) c.tight = true;
     for (const h of this.holes) h.removeFromParent(); this.holes = []; if (this.mass) { for (const m of this.mass.loose.values()) m.visible = true; for (const b of Object.values(GUESTS)) this.mass.bone(b).scale.setScalar(1); } this.solid.move(_a.set(CX, W - 60, CZ), true); const s = g.p.house.set('sluice'); s?.when('handle', () => { s.node('CrankHandle').visible = false; }); s?.pose('Turn1', 0); if (g.state.is('boss_dead')) this.phase = 4;
   }
 
@@ -62,7 +63,7 @@ export class Household {
       held: (dt) => { const was = this.turn; this.turn += dt; if (Math.floor(was * 2) !== Math.floor(this.turn * 2)) this.g.p.witness.shake(.06); if (this.turn >= BOSS.turnSeconds) this.turned(at); },
     });
   }
-  private turned(at: THREE.Vector3) { const g = this.g; g.p.house.set('sluice')?.pose('Turn' + (this.turns + 1), 1e9); this.turns++; this.turn = 0; g.interact.drop(); g.onSound(this.turns < BOSS.turns ? 'gate' : 'gate_open', at, 1); g.p.witness.shake(.4); if (this.turns < BOSS.turns) { this.orrin.remark(('turn' + this.turns) as Remark); this.wait = .9; const side = wrap(this.her - WELL.wheel * rad) > 0 ? -1 : 1; this.a = WELL.wheel * rad + side * .3; } else { this.phase = 4; this.a = WELL.wheel * rad; this.do('drag'); g.foes.list.forEach((c) => { if (!c.dead && c.room === 'well') c.kill(null); }); } }
+  private turned(at: THREE.Vector3) { const g = this.g; g.p.house.set('sluice')?.pose('Turn' + (this.turns + 1), 1e9); this.turns++; this.turn = 0; g.state.marks['sluice'] = this.turns + 1; g.interact.drop(); g.onSound(this.turns < BOSS.turns ? 'gate' : 'gate_open', at, 1); g.p.witness.shake(.4); if (this.turns < BOSS.turns) { this.orrin.remark(('turn' + this.turns) as Remark); this.wait = .9; const side = wrap(this.her - WELL.wheel * rad) > 0 ? -1 : 1; this.a = WELL.wheel * rad + side * .3; } else { this.phase = 4; this.a = WELL.wheel * rad; this.do('drag'); g.foes.list.forEach((c) => { if (!c.dead && c.room === 'well') c.kill(null); }); } }
   /** Held, it goes on; let go, the weight of the water turns it back. */
   private unwind(dt: number) { if (this.phase !== 3 || this.turns >= BOSS.turns) return; this.turn = Math.max(0, this.turn - dt * .5); this.g.p.house.set('sluice')?.pose('Turn' + (this.turns + 1), this.turn); }
 
@@ -84,10 +85,16 @@ export class Household {
       const r = REGIONS.household[w.region], who = w.bone.split('_')[0]; splatter(g, r, w, w.bone.endsWith('_head'), i < 4, all.length, room); if (w.region === 'orrin') return; if (w.region === 'iron') return; if (w.region === 'governor') { const n = +w.bone.slice(-1) - 1; if (this.phase === 1 && this.governors[n] > 0 && (this.governors[n] -= w.harm) <= 0) this.broken(n, w); return; }
       if (this.holes.length < HOLES) this.holes.push(hole(this.mass!, w, g.foes.hole, 1.3)); const s = Math.sin(this.yaw), c = Math.cos(this.yaw), j = this.jerks.get(w.bone); this.jerks.set(w.bone, { x: w.dir.x * c - w.dir.z * s, z: w.dir.x * s + w.dir.z * c, k: Math.min(.7, (j && j.t < .2 ? j.k : 0) + (w.region === 'arm' ? .16 : .26)), t: 0 }); blast += w.harm;
       if (w.region === 'flesh') { if ((this.cries.get(who) ?? -9) < this.clock - 1.3) { this.cries.set(who, this.clock); g.onSound(CRY[who] ?? 'cry_man', w.at, 1); } } else if (this.phase === 1 && this.act === 'sweep') { const n = +w.bone[3], sum = (this.stopped.get(n) ?? 0) + w.harm; this.stopped.set(n, sum); if (sum >= BOSS.armStop && this.limp[n - 1] <= 0) { this.limp[n - 1] = BOSS.armLimp; g.onSound('snap', w.at, 1); g.onSound('choir_cry', w.at, .7); if (n <= 3 && !this.hit) { this.sweepT = Math.max(this.sweepT, 1.9); this.t = Math.max(this.t, SWEEP.to + .2); this.stagT = 0; } } }
+      if (w.ammo === 'phosphor') { this.fire = AMMO.phosphor.burn!.seconds; this.lit = w.bone; }
       if (this.phase === 2) this.health -= w.harm; else if (this.phase === 3 && this.act !== 'slide') this.drive += w.harm;
       if (w.far < 2) g.glass.splash('blood', all.length > 1 ? 1 : 2, .8);
     });
     if (all.some((w) => w.region === 'orrin')) { this.orrin.cut(); this.jerks.set('orrin', { x: 0, z: -1, k: .12, t: 0 }); } if (blast > 90 && this.ashore) { this.speed *= .3; this.breath = Math.max(this.breath, .5); if (this.stagT > 1.2 && this.act === 'crawl') this.stagT = 0; } this.after();
+  }
+  /** GDD: phosphor goes on burning, 15 a second for four seconds. The water puts it out. */
+  private burn(dt: number) {
+    if (this.act === 'under') { this.fire = 0; return; } const harm = AMMO.phosphor.burn!.perSecond * Math.min(dt, this.fire); this.fire -= dt; if (Math.random() < dt * 40) { this.mass!.at(this.lit, _a); _a.x += rand(-.35, .35); _a.y += rand(-.2, .5); _a.z += rand(-.35, .35); this.g.effects.puff('fire', _a, UP, 1, .5, 1.6, 'well'); }
+    if (!this.ashore) return; if (this.phase === 2) this.health -= harm; else if (this.phase === 3) this.drive += harm; this.after();
   }
   /** What the loss of health sets off. */
   private after() {
@@ -158,7 +165,7 @@ export class Household {
 
   update(dt: number) {
     const g = this.g, p = g.player; if (!this.mass) { if (g.state.is('lift_down')) void this.load(); return; } const seen = g.p.house.rooms.get('well')!.visible; if (!seen && this.phase !== 0) return; if (!seen) return;
-    this.clock += dt; this.t += dt; this.stagT += dt; if (!this.phase && g.room === 'well' && Math.hypot(p.feet.x - CX, p.feet.z - CZ) < 10.35 && !g.over && !g.state.is('boss_dead')) this.begin(); if (this.wounds.length) this.resolve(); this.limp = this.limp.map((l) => Math.max(0, l - dt)); if (this.phase) { this.think(dt); this.alms(dt); } if (this.on || this.phase === 4) { this.mass.at('orrin_head', this.orrin.mouth); this.orrin.update(dt); }
+    this.clock += dt; this.t += dt; this.stagT += dt; if (!this.phase && g.room === 'well' && Math.hypot(p.feet.x - CX, p.feet.z - CZ) < 10.35 && !g.over && !g.state.is('boss_dead')) this.begin(); if (this.wounds.length) this.resolve(); if (this.fire > 0) this.burn(dt); this.limp = this.limp.map((l) => Math.max(0, l - dt)); if (this.phase) { this.think(dt); this.alms(dt); } if (this.on || this.phase === 4) { this.mass.at('orrin_head', this.orrin.mouth); this.orrin.update(dt); }
     if (this.phase === 3 && this.act !== 'under' && this.act !== 'slide' && (this.out += dt) > BOSS.stay && this.act === 'crawl') this.do('slide'); if (g.interact.grip?.id !== 'sluice') this.unwind(dt); else g.p.house.set('sluice')?.pose('Turn' + (this.turns + 1), this.turn);
     // it fills the walkway: over stumps, and nobody walks through it
     const on = this.act === 'crawl' || this.act === 'slam' || this.act === 'smash' || this.act === 'stun'; if (on) { let y = 0; for (const q of this.pillars.all) if (!q.col) y = Math.max(y, .95 * smooth(1.35 - Math.abs(wrap(q.a - this.a)) * RING / 2.1)); ring(this.a, RING, y, this.at); }

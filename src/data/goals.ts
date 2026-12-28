@@ -2,11 +2,11 @@
 // puzzle. The first step that is not done yet is the next one; tests/guide.test.ts walks through the house in thousands of
 // orders and checks that it can always be done with what she has.
 import type { GameState } from '../game/state.ts';
-import { DOORS, PICKUPS, SPOTS, type ItemId, type RoomId, type Vec3 } from './house.ts';
+import { DOORS, PICKUPS, SPOTS, WELL, wellAt, type ItemId, type RoomId, type Vec3 } from './house.ts';
 import { WHO } from './names.ts';
 
-export interface Goal { id: string; text: string; /** where she stands for it */ room: RoomId; /** where it is, for the plan */ at: Vec3; /** the thing to use: it is marked from further off than others */ mark?: string }
-interface Step { id: string; done: (s: GameState) => unknown; text: string | ((s: GameState) => string); room: RoomId; at: Vec3; mark?: string }
+export interface Goal { id: string; text: string; /** where she stands for it */ room: RoomId; /** where it is, for the plan */ at: Vec3; /** the thing to use: it is marked from further off than others */ mark?: string; /** said at once and often, whatever is after her */ soon?: true }
+interface Step { id: string; done: (s: GameState) => unknown; text: string | ((s: GameState) => string); room: RoomId; at: Vec3; mark?: string; soon?: true }
 const door = (id: string, room: RoomId) => ({ room, at: DOORS.find((d) => d.id === id)!.at, mark: 'door:' + id }), kept = (i: ItemId) => (s: GameState) => s.taken.has('kept:' + i), clue = (c: Parameters<GameState['clues']['has']>[0], after: Parameters<GameState['is']>[0]) => (s: GameState) => s.clues.has(c) || s.is(after);
 const STEPS: Step[] = [
   { id: 'service', done: clue('service', 'bells_done'), text: 'Look round the dining room, the double door on the left as I came in. The table is laid.', ...SPOTS.serviceCard, mark: 'read:service' },
@@ -30,9 +30,12 @@ const STEPS: Step[] = [
   { id: 'cylinder3', done: (s) => s.taken.has('cylinder3'), text: 'Take the third voice from the table.', ...SPOTS.table, mark: 'take:cylinder3' },
   { id: 'voices', done: (s) => s.is('voices_done'), text: (s) => `The three voices belong in the lock beside the lift in the hall. Each of them calls the next.${s.opened.has('barred') ? '' : ' The stair at the far end of the cellar passage leads up there.'}`, ...SPOTS.voiceLock, mark: 'voice:0' },
   { id: 'lift', done: (s) => s.is('lift_down'), text: 'Step into the lift and pull the lever.', ...SPOTS.liftLever, mark: 'lift:lever' },
+  // the end of the fight: its health is gone, and only the sea can take it. marks.sluice is 1 then, and one more after every turn
+  ...['Bullets will not finish it, but the sea will. Fit the crank to the sluice wheel, across the shaft from the lift and to the left, and turn it three times.', 'Shoot it back into the water, then give the sluice wheel its second turn.', 'Shoot it back into the water once more, then give the sluice wheel its last turn.']
+    .map((text, i): Step => ({ id: 'sluice' + (i + 1), done: (s) => !s.marks.sluice || s.marks.sluice > i + 1, text, room: 'well', at: wellAt(WELL.wheel, WELL.outer - .85, 1.3), mark: 'sluice', soon: true })),
 ];
-/** The next step; none before the house has shut behind her, and none in the Well. */
-export function goal(s: GameState): Goal | null { if (!s.is('shutters_down') || s.is('boss_dead')) return null; const n = STEPS.find((x) => !x.done(s)); return n ? { id: n.id, text: typeof n.text === 'string' ? n.text : n.text(s), room: n.room, at: n.at, mark: n.mark } : null; }
+/** The next step; none before the house has shut behind her, and in the Well only at the sluice wheel. */
+export function goal(s: GameState): Goal | null { if (!s.is('shutters_down') || s.is('boss_dead')) return null; const n = STEPS.find((x) => !x.done(s)); return n ? { id: n.id, text: typeof n.text === 'string' ? n.text : n.text(s), room: n.room, at: n.at, mark: n.mark, soon: n.soon } : null; }
 
 /** What she says when she picks up something that opens something else. `step` is the next step that is told by this already. */
 export const TOLD: Partial<Record<ItemId, { text: (s: GameState) => string; step?: string }>> = {

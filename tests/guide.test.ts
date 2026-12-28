@@ -45,6 +45,11 @@ test('there is a next step in whatever order she does things', () => {
   console.log(`checked ${states} steps of 1500 walks`);
 });
 
+test('when the boss has no health left, she is told of the sluice wheel until its third turn', () => {
+  const s = start(); for (const a of ACTS) if (a.id !== 'lift') a.do(s); for (const r of ['library', 'conservatory', 'cellarstair'] as const) s.seen.add(r); s.set('lift_down'); assert.equal(goal(s), null);
+  for (const n of [1, 2, 3]) { s.marks.sluice = n; const x = goal(s)!; assert.equal(x.id, 'sluice' + n); assert.equal(x.mark, 'sluice'); assert.ok(x.soon && x.text.length < 190, x.text); } s.marks.sluice = 4; assert.equal(goal(s), null);
+});
+
 test('a key says which doors it opens, and the doors say which key they want', () => {
   const SAYS: Record<string, RegExp> = { landing_library: /library/, hall_trophy: /trophy room/, kitchen_cellar: /iron door in the kitchen/, landing_tobias: /Tobias’s room/, hall_conservatory: /storm shutter in the hall/ };
   for (const d of DOORS) {

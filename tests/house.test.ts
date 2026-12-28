@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BELL_ORDER, CLAMPS, CLUES, DOORS, GRIP, GUESTS, PICKUPS, PUZZLES, ROOM, ROOMS, SPAWNS, SPOTS, STALL, WELL, type RoomId } from '../src/data/house.ts';
-import { damage, AMMO, ENEMY } from '../src/data/balance.ts';
+import { damage, AMMO, BOSS, ENEMY } from '../src/data/balance.ts';
 
 // Facts (items, flags, clues, and the few doors that open from one side only) are bits. Ordinary doors need no bit:
 // whoever holds the key can open them from either side. Progress never shrinks, so a state is its facts plus the
@@ -91,5 +91,5 @@ test('damage matches the region tables', () => {
   assert.ok(damage('footman', 'governor', 'lead') > ENEMY.footman.health); assert.equal(Math.ceil(ENEMY.footman.health / damage('footman', 'body', 'lead')), 6); assert.equal(Math.ceil(ENEMY.footman.health / damage('footman', 'head', 'lead')), 2);
   for (const r of ['jaws', 'lung']) assert.ok(damage('hound', r, 'lead') >= ENEMY.hound.health); assert.equal(Math.ceil(ENEMY.hound.health / damage('hound', 'body', 'lead')), 2); assert.equal(Math.ceil(ENEMY.hound.health / damage('hound', 'plate', 'lead')), 3); assert.ok(damage('hound', 'plate', 'steel') >= ENEMY.hound.health);
   assert.equal(damage('groom', 'man', 'lead'), 50); assert.equal(damage('groom', 'spine', 'lead'), 6); assert.equal(damage('groom', 'spine', 'lead', true), 50); assert.equal(damage('groom', 'hands', 'lead'), 12);
-  assert.equal(damage('household', 'governor', 'lead'), 25); assert.equal(damage('household', 'governor', 'steel'), 37); assert.equal(AMMO.buckshot.flesh * AMMO.buckshot.pellets, 144);
+  assert.equal(damage('household', 'governor', 'lead'), 25); assert.equal(Math.ceil(BOSS.governor / 25), 2); assert.ok(BOSS.leave.guest_lisle < BOSS.health && BOSS.leave.guest_ashcombe < BOSS.leave.guest_lisle); assert.equal(damage('household', 'governor', 'steel'), 37); assert.equal(AMMO.buckshot.flesh * AMMO.buckshot.pellets, 144);
 });
