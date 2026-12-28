@@ -1,6 +1,7 @@
 // The Provost and the Huntsman: aimed by the mouse, worked by Ines's hands, read by looking at them.
 import * as THREE from 'three/webgpu';
 import { AMMO, HUNTSMAN, NOISE, PLAYER, PROVOST, type Ammo } from '../data/balance.ts';
+import { NAME } from '../data/names.ts';
 import { loadActor, Poser } from '../engine/actor.ts';
 import { ActorMaterial } from '../engine/material.ts';
 import { SOUND } from '../engine/physics.ts';
@@ -49,6 +50,11 @@ export class Guns {
   get busy() { return this.doing !== null; }
   /** Closes the gun and forgets what the hands were doing: a hit does this. */
   interrupt() { if (this.doing === 'check') this.shutGun(true); if (this.doing !== 'shove') this.doing = null; this.want = 0; }
+  /** seconds that the change of magazines takes: longer when the other one has to be filled */ private change = CHANGE;
+  /** The other magazine, filled from the pouch; false when there are no rounds of that kind. For the shotgun the other shell goes in next. */
+  private other(): boolean {
+    const s = this.g.state; this.from = s.loaded; if (!s.swapAmmo()) return false; const pistol = this.held === 'provost'; this.change = pistol && s.canReload() ? PROVOST.reload : CHANGE; this.start('ammo'); if (pistol) this.g.say(NAME[s.loaded] + '.', 2); return true;
+  }
   private start(d: Doing) { this.doing = d; this.t = 0; this.told = 0; }
   /** The gun goes back together, in a hurry when something is coming. */
   private shutGun(fast: boolean) { const l = LOOK[this.held]; this.shut = this.closing = fast ? this.held === 'provost' ? PROVOST.afterCheck : HUNTSMAN.afterCheck : l.long - l.hold; }
@@ -58,17 +64,17 @@ export class Guns {
   private read() {
     const { input: i, settings } = this.g.p, s = this.g.state, p = this.g.player, busy = this.g.held.busy || this.g.care.busy || p.frozen, latch = !!settings.toggles.reload; if (busy) { this.want = 0; if (this.doing && this.doing !== 'shove') this.doing = null; return; }
     if (i.pressed('shove') && !this.doing) { this.start('shove'); this.hands.shove(); this.say('shove', .6); this.g.noise(p.feet, NOISE.shove); this.g.onShove(); }
-    const checking = this.doing === 'check'; if (i.hold('reload') && !this.doing) { this.start('check'); this.say(this.held === 'provost' ? 'look_mag' : 'look_break', .8); } else if (checking && (latch ? i.pressed('reload') : !i.down('reload')) && this.t >= LOOK[this.held].hold && this.told >= s.live()) this.endCheck(false); else if (i.tap('reload') && !this.doing && s.canReload()) { this.start('reload'); }
+    const checking = this.doing === 'check'; if (i.hold('reload') && !this.doing) { this.start('check'); this.say(this.held === 'provost' ? 'look_mag' : 'look_break', .8); } else if (checking && (latch ? i.pressed('reload') : !i.down('reload')) && this.t >= LOOK[this.held].hold && this.told >= s.live()) this.endCheck(false); else if (i.tap('reload') && !this.doing) { if (s.canReload()) this.start('reload'); else if (this.held === 'provost' && s.live() < PROVOST.capacity) this.other(); }
     const pick = i.tap('gun1') ? 'provost' : i.tap('gun2') ? 'huntsman' : i.wheel || i.tap('swap') ? this.held === 'provost' ? 'huntsman' : 'provost' : null; if (pick && pick !== s.gun && !checking && this.parts.has(pick) && (pick === 'provost' || s.has('huntsman'))) { s.gun = pick; this.start('swap'); }
     if (this.eager && !this.doing && this.parts.has('huntsman')) { this.eager = false; s.gun = 'huntsman'; } if (!this.doing && this.held !== s.gun && this.parts.has(s.gun)) this.start('swap'); // whatever came in between: a gun she has reached for comes up
-    if ((i.hold('gun1') || i.hold('gun2') || i.hold('swap')) && !this.doing) { const mine = i.hold('swap') || (i.hold('gun1') ? 'provost' : 'huntsman') === this.held; this.from = s.loaded; if (mine && s.swapAmmo()) this.start('ammo'); else this.say('dry', .2); }
+    if ((i.hold('gun1') || i.hold('gun2') || i.hold('swap')) && !this.doing) { const mine = i.hold('swap') || (i.hold('gun1') ? 'provost' : 'huntsman') === this.held; if (!mine || !this.other()) this.say('dry', .2); }
     if (i.pressed('fire')) { this.want = .18; if (checking) { this.endCheck(true); this.want = .9; } }
   }
   private endCheck(fast: boolean) { if (this.g.p.settings.countRounds) this.g.say(`${this.g.state.live()} ${this.held === 'provost' ? this.g.state.loaded === 'steel' ? 'steel-core' : 'lead' : 'live'}`, 2); this.doing = null; this.shutGun(fast); this.say(this.held === 'provost' ? 'look_mag_end' : 'look_break_end', .8); }
 
   // ---- shooting
   private fire() {
-    const s = this.g.state, p = this.g.player, live = s.live(), side = this.held === 'huntsman' ? s.barrels.findIndex((b) => b && !b.fired) : 0, ammo = s.spend(); this.want = 0; if (!ammo) { this.cool = .25; this.say(this.held === 'provost' ? 'dry' : 'dry_long', .8); if (s.canReload()) this.start('reload'); return; }
+    const s = this.g.state, p = this.g.player, live = s.live(), side = this.held === 'huntsman' ? s.barrels.findIndex((b) => b && !b.fired) : 0, ammo = s.spend(); this.want = 0; if (!ammo) { this.cool = .25; this.say(this.held === 'provost' ? 'dry' : 'dry_long', .8); if (s.canReload()) this.start('reload'); else if (this.held === 'provost') this.other(); return; }
     const pistol = this.held === 'provost'; this.cool = pistol ? PROVOST.interval : HUNTSMAN.interval; this.fired = 0; this.barrel = side; this.locked = pistol && s.live() === 0; this.g.onSound(pistol ? live === 1 ? 'shot_last' : live === 2 ? 'shot_high' : ammo === 'steel' ? 'shot_steel' : 'shot' : ammo === 'phosphor' ? 'blast_phosphor' : 'blast', this.muzzle, 1);
     this.g.p.witness.hit(pistol ? 1.5 : 5, (Math.random() - .5) * (pistol ? .7 : 2), (Math.random() - .5) * (pistol ? 1.2 : 4)); this.g.p.witness.shake(pistol ? .12 : .4); p.aimPitch += (pistol ? .9 : 2.6) * rad; p.aimYaw += (Math.random() - .5) * (pistol ? .6 : 1.6) * rad;
     const long = pistol ? .034 : .05, fx = this.g.effects, room = this.g.room; this.blaze = { t: long, at: this.muzzle.clone(), k: pistol ? 3 : 8, long }; fx.flame.light(pistol ? .13 : .3, pistol ? .09 : .17, long, this.g.p.settings.reducedFlashes ? .25 : 1); fx.puff('haze', this.muzzle, this.aim, pistol ? 2 : 4, pistol ? .45 : 1.3 /* to the sides: not between her and what she shot at */, pistol ? .8 : 1.1, room); if (pistol) { const side = _r.set(Math.cos(p.aimYaw), .5, -Math.sin(p.aimYaw)); fx.puff('haze', _a.copy(this.muzzle).addScaledVector(this.aim, -.2), side, 1, .3, .5, room); fx.eject(this.parts.get('provost')!.pose.node('eject').getWorldPosition(_a), side.clone().multiplyScalar(1.7).setY(1.6 + Math.random() * .5).addScaledVector(p.velocity, 1), p.feet.y, room); }
@@ -99,7 +105,7 @@ export class Guns {
     else if (this.doing === 'reload') { const w = this.work; if (at(w.open)) this.say('break', .7); if (at(w.eject)) { this.say('eject', .5); s.barrels.forEach((b, i) => { if (!b?.fired) return; s.barrels[i] = null; const from = this.parts.get('huntsman')!.pose.node(i ? 'ShellR' : 'ShellL').getWorldPosition(_a); this.g.effects.eject(from, _r.set((Math.random() - .5) * .8, 1.4 + Math.random() * .4, 0).addScaledVector(this.aim, -.9), this.g.player.feet.y, this.g.room, 1.7); }); } if (at(w.in)) { if (s.reload() > 1) this.say('shell_in', .55); this.say('shell_in', .6); } if (at(w.close + .12)) this.say('close_gun', .8); if (now >= w.long) this.doing = null; }
     else if (this.doing === 'check') { const n = s.live(), l = LOOK[this.held], k = l.first + this.told * l.gap; if (this.told < n && now >= k) { this.told++; this.g.onSound(pistol ? 'click' : 'tap', this.muzzle, .45); this.g.noise(this.g.player.feet, NOISE.clicks); } }
     else if (this.doing === 'swap') { if (this.held !== s.gun && this.up <= 0 && this.parts.has(s.gun)) { this.held = s.gun; this.say(this.held === 'provost' ? 'draw' : 'draw_long', .8); this.locked = this.held === 'provost' && s.live() === 0; } if (this.held === s.gun && this.up > .8) this.doing = null; }
-    else if (this.doing === 'ammo') { if (pistol) { const k = CHANGE / PROVOST.reload, w = WORK.provost; if (at(w.out * k)) this.say('mag_out', .5); if (at(w.in * k)) this.say('mag_in', .6); if (at(w.slide * k) && this.locked && s.live()) { this.locked = false; this.say('slide', .7); } if (now > CHANGE) { this.doing = null; this.locked = s.live() === 0; } } else { if (at(.1)) this.say('shells_change', .8); if (now > .4) this.doing = null; } }
+    else if (this.doing === 'ammo') { if (pistol) { const k = this.change / PROVOST.reload, w = WORK.provost; if (at(w.out * k)) this.say('mag_out', .5); if (at(w.in * k)) { s.reload(); this.say('mag_in', .6); } if (at(w.slide * k) && this.locked && s.live()) { this.locked = false; this.say('slide', .7); } if (now > this.change) { this.doing = null; this.locked = s.live() === 0; } } else { if (at(.1)) this.say('shells_change', .8); if (now > .4) this.doing = null; } }
     else if (this.doing === 'shove' && now >= PLAYER.shove.recovery) this.doing = null;
   }
   /** The loops on her forearm save almost a second. */
@@ -111,7 +117,7 @@ export class Guns {
   /** The clip that has her hands right now, and how far into it she is. */
   private clip(): Act | null {
     const l = LOOK[this.held], over = (clip: string, t: number, long: number): Act => ({ clip, t, w: smooth(t / .12) * smooth((long - t) / .16) }); if (this.doing === 'check') return over(l.clip, Math.min(this.t, l.hold), l.long); if (this.closing > 0) return over(l.clip, l.long - (l.long - l.hold) * this.closing / this.shut, l.long);
-    if (this.doing === 'reload') { const w = this.held === 'provost' ? WORK.provost : this.work; return over(w.clip, this.t, w.long); } return this.doing === 'ammo' && this.held === 'provost' ? over(WORK.provost.clip, this.t * PROVOST.reload / CHANGE, PROVOST.reload) : null;
+    if (this.doing === 'reload') { const w = this.held === 'provost' ? WORK.provost : this.work; return over(w.clip, this.t, w.long); } return this.doing === 'ammo' && this.held === 'provost' ? over(WORK.provost.clip, this.t * PROVOST.reload / this.change, PROVOST.reload) : null;
   }
   private provost(a: Act | null): Round | null {
     const s = this.g.state, q = this.parts.get('provost')!.pose, mag = q.node('Magazine'), w = WORK.provost, t = a?.clip === w.clip ? a.t : -1; let hand: Round | null = null, kind = s.loaded, seen = s.mags[s.loaded]; mag.visible = true; if (this.fired < .23) q.at('Fire', this.fired); if (this.locked && this.fired > .06) q.at('SlideLock', 1, /Slide|Hammer/); else if (t > w.slide && t < w.slide + .07) q.at('SlideRelease', t - w.slide);

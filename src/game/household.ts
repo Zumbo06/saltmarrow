@@ -2,7 +2,7 @@
 // It hangs over the shaft and sweeps the walkway, tears loose and crawls round the ring, and is given back to the sea.
 import * as THREE from 'three/webgpu';
 import { AMMO, BOSS, damage, REGIONS } from '../data/balance.ts';
-import { PICKUPS, WATER, WELL, wellAt, type Spawn } from '../data/house.ts';
+import { PICKUPS, WATER, WELL, wellAt, type ItemId, type Spawn } from '../data/house.ts';
 import type { Remark } from '../data/orrin.ts';
 import type { Sound } from '../data/sounds.ts';
 import { loadActor } from '../engine/actor.ts';
@@ -156,10 +156,10 @@ export class Household {
     if (z > -.6 && z < SLAM.reach && Math.abs(x) < 2.8 && Math.abs(f.y - W) < 1.2 && !g.over) { g.hurt(BOSS.slam, this.at); g.player.knock.copy(F).multiplyScalar(7); }
   }
   private dry = 0; private given = 0;
-  /** Nobody gets stuck here without a round: when her pouch, her guns and the ledges are empty, a box from the house above falls down the shaft. */
+  /** Nobody gets stuck here without a round: when there is nothing left that she can fire, on her or on the ledges, a box from the house above falls down the shaft. */
   private alms(dt: number) {
-    const g = this.g, s = g.state, ammo = ['lead', 'steel', 'buckshot', 'phosphor'] as const; if (g.over || this.phase > 3 || ammo.some((i) => s.has(i)) || s.mags.lead + s.mags.steel > 0 || s.barrels.some((b) => b && !b.fired) || [...g.supplies.lying.values()].some((l) => l.lit.room === 'well' && (ammo as readonly string[]).includes(l.item))) { this.dry = 0; return; }
-    if ((this.dry += dt) < BOSS.alms) return; this.dry = 0; const her = this.her, far = (d: number) => Math.abs(wrap(d - her)), safe = (d: number) => !this.ashore || Math.abs(wrap(d - this.a)) > .9, spots = PICKUPS.filter((p) => p.room === 'well' && (ammo as readonly string[]).includes(p.item)).map((p) => ({ p, d: Math.atan2(CX - p.at[0], CZ - p.at[2]) })).filter((q) => far(q.d) > .3).sort((x, y) => +safe(y.d) - +safe(x.d) || far(x.d) - far(y.d)), at = spots[0].p, shells = ++this.given % 2 === 0 && s.has('huntsman');
+    const g = this.g, s = g.state, armed = s.has('huntsman'), ammo: ItemId[] = armed ? ['lead', 'steel', 'buckshot', 'phosphor'] : ['lead', 'steel']; if (g.over || this.phase > 3 || ammo.some((i) => s.has(i)) || s.mags.lead + s.mags.steel > 0 || armed && s.barrels.some((b) => b && !b.fired) || [...g.supplies.lying.values()].some((l) => l.lit.room === 'well' && ammo.includes(l.item))) { this.dry = 0; return; }
+    if ((this.dry += dt) < BOSS.alms) return; this.dry = 0; const her = this.her, far = (d: number) => Math.abs(wrap(d - her)), safe = (d: number) => !this.ashore || Math.abs(wrap(d - this.a)) > .9, spots = PICKUPS.filter((p) => p.room === 'well' && ammo.includes(p.item)).map((p) => ({ p, d: Math.atan2(CX - p.at[0], CZ - p.at[2]) })).filter((q) => far(q.d) > .3).sort((x, y) => +safe(y.d) - +safe(x.d) || far(x.d) - far(y.d)), at = spots[0].p, shells = ++this.given % 2 === 0 && armed;
     g.supplies.put('well_alms' + this.given, shells ? 'buckshot' : 'lead', shells ? 4 : 8, 'well', [at.at[0], g.p.house.index.pickups[at.id] ?? at.at[1], at.at[2]], this.given, undefined, 1.3);
   }
   /** GDD: the sea comes in, the lights fail. */

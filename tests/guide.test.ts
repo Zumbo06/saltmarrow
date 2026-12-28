@@ -45,8 +45,8 @@ test('there is a next step in whatever order she does things', () => {
   console.log(`checked ${states} steps of 1500 walks`);
 });
 
-test('when the boss has no health left, she is told of the sluice wheel until its third turn', () => {
-  const s = start(); for (const a of ACTS) if (a.id !== 'lift') a.do(s); for (const r of ['library', 'conservatory', 'cellarstair'] as const) s.seen.add(r); s.set('lift_down'); assert.equal(goal(s), null);
+test('in the fight she is told what to shoot, and of the sluice wheel until its third turn', () => {
+  const s = start(); for (const a of ACTS) if (a.id !== 'lift') a.do(s); for (const r of ['library', 'conservatory', 'cellarstair'] as const) s.seen.add(r); s.set('lift_down'); assert.equal(goal(s), null); s.marks.household = 1; assert.equal(goal(s)!.id, 'governors'); s.marks.frame = 1; assert.equal(goal(s)!.id, 'body');
   for (const n of [1, 2, 3]) { s.marks.sluice = n; const x = goal(s)!; assert.equal(x.id, 'sluice' + n); assert.equal(x.mark, 'sluice'); assert.ok(x.soon && x.text.length < 190, x.text); } s.marks.sluice = 4; assert.equal(goal(s), null);
 });
 

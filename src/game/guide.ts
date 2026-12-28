@@ -1,5 +1,5 @@
 // Tells her what to do next: a caption when it changes, the first line of the notebook, a ring on the plan, and a light at
-// the thing itself. It speaks only when nobody else does and nothing is after her, except at the end of the fight in the Well,
+// the thing itself. It speaks only when nobody else does and nothing is after her, except during the fight in the Well,
 // where nothing else says what to do. Can be switched off in the settings.
 import { goal, TOLD, type Goal } from '../data/goals.ts';
 import type { ItemId } from '../data/house.ts';
