@@ -56,11 +56,13 @@ export class Household {
   }
 
   // ---- the wheel
+  /** Why it does not turn yet, for the label at it; nothing when it does. */
+  private get jammed() { return !this.g.state.has('crank_handle') ? 'the crank is missing' : this.phase < 3 ? 'it will not turn until the thing is worn down: shoot it' : this.act !== 'under' || this.wait <= 1e3 ? 'shoot the thing back into the water first' : ''; }
   private wheel() {
     const q = WELL.wheel * rad, c = Math.cos(q), s = Math.sin(q), at = new THREE.Vector3(...wellAt(WELL.wheel, WELL.outer - .85, 1.3)).add(_a.set(HUB[0] * c + HUB[1] * s, 0, -HUB[0] * s + HUB[1] * c)); this.g.interact.add({
-      id: 'sluice', room: 'well', at, slack: 1, can: () => this.phase === 3 && this.act === 'under' && this.wait > 1e3 && this.turns < BOSS.turns && this.g.state.has('crank_handle'),
-      use: () => { const s = this.g.p.house.set('sluice'); if (s) s.node('CrankHandle').visible = true; if (!this.turn && !this.turns) this.g.onSound('fit', at, .8); },
-      held: (dt) => { const was = this.turn; this.turn += dt; if (Math.floor(was * 2) !== Math.floor(this.turn * 2)) this.g.p.witness.shake(.06); if (this.turn >= BOSS.turnSeconds) this.turned(at); },
+      id: 'sluice', room: 'well', at, slack: 1, can: () => this.phase < 4 && this.turns < BOSS.turns, how: () => this.jammed,
+      use: () => { const why = this.jammed; if (why) { this.g.interact.drop(); this.g.onSound('stuck', at, .5); this.g.say(`The wheel: ${why}.`, 3); return; } const s = this.g.p.house.set('sluice'); if (s) s.node('CrankHandle').visible = true; if (!this.turn && !this.turns) this.g.onSound('fit', at, .8); },
+      held: (dt) => { if (this.jammed) return this.g.interact.drop(); const was = this.turn; this.turn += dt; if (Math.floor(was * 2) !== Math.floor(this.turn * 2)) this.g.p.witness.shake(.06); if (this.turn >= BOSS.turnSeconds) this.turned(at); },
     });
   }
   private turned(at: THREE.Vector3) { const g = this.g; g.p.house.set('sluice')?.pose('Turn' + (this.turns + 1), 1e9); this.turns++; this.turn = 0; g.state.marks['sluice'] = this.turns + 1; g.interact.drop(); g.onSound(this.turns < BOSS.turns ? 'gate' : 'gate_open', at, 1); g.p.witness.shake(.4); if (this.turns < BOSS.turns) { this.orrin.remark(('turn' + this.turns) as Remark); this.wait = .9; const side = wrap(this.her - WELL.wheel * rad) > 0 ? -1 : 1; this.a = WELL.wheel * rad + side * .3; } else { this.phase = 4; this.a = WELL.wheel * rad; this.do('drag'); g.foes.list.forEach((c) => { if (!c.dead && c.room === 'well') c.kill(null); }); } }
