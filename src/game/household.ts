@@ -1,7 +1,7 @@
 // The Household: eleven people, the kennel and a horse, grown into one body round the iron frame of an operating engine.
 // It hangs over the shaft and sweeps the walkway, tears loose and crawls round the ring, and is given back to the sea.
 import * as THREE from 'three/webgpu';
-import { AMMO, BOSS, damage, REGIONS } from '../data/balance.ts';
+import { AMMO, BOSS, bossHarm, damage, REGIONS } from '../data/balance.ts';
 import { PICKUPS, WATER, WELL, wellAt, type ItemId, type Spawn } from '../data/house.ts';
 import type { Remark } from '../data/orrin.ts';
 import type { Sound } from '../data/sounds.ts';
@@ -71,7 +71,7 @@ export class Household {
 
   // ---- being shot
   private target(from: THREE.Vector3, dir: THREE.Vector3, max: number): Struck | null {
-    if (!this.mass || !this.on || this.act === 'under') return null; const h = this.mass.hit(from, dir, max, 4.8), y = this.yoke!.hit(from, dir, h?.t ?? max, 3.4), b = y && (!h || y.t < h.t) ? y : h; if (!b) return null;
+    if (!this.mass || !this.on || this.act === 'under') return null; const h = this.mass.hit(from, dir, max, 4.8), y = this.phase === 1 ? this.yoke!.hit(from, dir, h?.t ?? max, 3.4) : null /* later the empty frame stops no bullets */, b = y && (!h || y.t < h.t) ? y : h; if (!b) return null;
     return { t: b.t, hit: (ammo, d, at) => { this.wounds.push({ region: b.region, bone: b.bone, ammo, dir: d.clone(), at: at.clone(), far: b.t, harm: damage('household', b.region, ammo) * carry(ammo, b.t) }); } };
   }
   /** The steam valves on the wall. One bursts for good when it is shot while the Household is beside it. */
@@ -84,29 +84,34 @@ export class Household {
   }
   private resolve() {
     const g = this.g, all = this.wounds; this.wounds = []; const room = 'well'; let blast = 0; all.forEach((w, i) => {
-      const r = REGIONS.household[w.region], who = w.bone.split('_')[0]; splatter(g, r, w, w.bone.endsWith('_head'), i < 4, all.length, room); if (w.region === 'orrin') return; if (w.region === 'iron') return; if (w.region === 'governor') { const n = +w.bone.slice(-1) - 1; if (this.phase === 1 && this.governors[n] > 0 && (this.governors[n] -= w.harm) <= 0) this.broken(n, w); return; }
-      if (this.holes.length < HOLES) this.holes.push(hole(this.mass!, w, g.foes.hole, 1.3)); const s = Math.sin(this.yaw), c = Math.cos(this.yaw), j = this.jerks.get(w.bone); this.jerks.set(w.bone, { x: w.dir.x * c - w.dir.z * s, z: w.dir.x * s + w.dir.z * c, k: Math.min(.7, (j && j.t < .2 ? j.k : 0) + (w.region === 'arm' ? .16 : .26)), t: 0 }); blast += w.harm;
+      const r = REGIONS.household[w.region], who = w.bone.split('_')[0]; splatter(g, r, w, w.bone.endsWith('_head'), i < 4, all.length, room); const harm = bossHarm(w.region, w.ammo) * carry(w.ammo, w.far); blast += harm; this.wear(harm); if (w.ammo === 'phosphor') { this.fire = AMMO.phosphor.burn!.seconds; this.lit = w.bone; }
+      if (w.region === 'orrin' || w.region === 'iron') return; if (w.region === 'governor') { const n = +w.bone.slice(-1) - 1; if (this.governors[n] > 0 && (this.governors[n] -= w.harm) <= 0) this.broken(n, w); return; }
+      if (this.holes.length < HOLES) this.holes.push(hole(this.mass!, w, g.foes.hole, 1.3)); const s = Math.sin(this.yaw), c = Math.cos(this.yaw), j = this.jerks.get(w.bone); this.jerks.set(w.bone, { x: w.dir.x * c - w.dir.z * s, z: w.dir.x * s + w.dir.z * c, k: Math.min(.7, (j && j.t < .2 ? j.k : 0) + (w.region === 'arm' ? .16 : .26)), t: 0 });
       if (w.region === 'flesh') { if ((this.cries.get(who) ?? -9) < this.clock - 1.3) { this.cries.set(who, this.clock); g.onSound(CRY[who] ?? 'cry_man', w.at, 1); } } else if (this.phase === 1 && this.act === 'sweep') { const n = +w.bone[3], sum = (this.stopped.get(n) ?? 0) + w.harm; this.stopped.set(n, sum); if (sum >= BOSS.armStop && this.limp[n - 1] <= 0) { this.limp[n - 1] = BOSS.armLimp; g.onSound('snap', w.at, 1); g.onSound('choir_cry', w.at, .7); if (n <= 3 && !this.hit) { this.sweepT = Math.max(this.sweepT, 1.9); this.t = Math.max(this.t, SWEEP.to + .2); this.stagT = 0; } } }
-      if (w.ammo === 'phosphor') { this.fire = AMMO.phosphor.burn!.seconds; this.lit = w.bone; }
-      if (this.phase === 2) this.health -= w.harm; else if (this.phase === 3 && this.act !== 'slide') this.drive += w.harm;
       if (w.far < 2) g.glass.splash('blood', all.length > 1 ? 1 : 2, .8);
     });
     if (all.some((w) => w.region === 'orrin')) { this.orrin.cut(); this.jerks.set('orrin', { x: 0, z: -1, k: .12, t: 0 }); } if (blast > 90 && this.ashore) { this.speed *= .3; this.breath = Math.max(this.breath, .5); if (this.stagT > 1.2 && this.act === 'crawl') this.stagT = 0; } this.after();
   }
+  /** Every hit counts, in every phase. On its chains it cannot die yet: it tears loose first. */
+  private wear(harm: number) { if (this.phase === 1) this.health = Math.max(1, this.health - harm); else if (this.phase === 2) this.health -= harm; else if (this.phase === 3 && this.act !== 'slide') this.drive += harm; }
   /** GDD: phosphor goes on burning, 15 a second for four seconds. The water puts it out. */
   private burn(dt: number) {
     if (this.act === 'under') { this.fire = 0; return; } const harm = AMMO.phosphor.burn!.perSecond * Math.min(dt, this.fire); this.fire -= dt; if (Math.random() < dt * 40) { this.mass!.at(this.lit, _a); _a.x += rand(-.35, .35); _a.y += rand(-.2, .5); _a.z += rand(-.35, .35); this.g.effects.puff('fire', _a, UP, 1, .5, 1.6, 'well'); }
-    if (!this.ashore) return; if (this.phase === 2) this.health -= harm; else if (this.phase === 3) this.drive += harm; this.after();
+    if (this.phase === 1 || this.ashore) { this.wear(harm); this.after(); }
   }
   /** What the loss of health sets off. */
   private after() {
+    if (this.phase === 1 && this.health <= BOSS.tear && !this.torn) this.tearLoose();
     if (this.phase === 2) { for (const [n, at] of Object.entries(BOSS.leave) as [Guest, number][]) if (this.health <= at && !this.freed.has(n) && this.health > 0) this.free(n); if (this.health <= 0 && this.act !== 'slide') { this.health = 0; this.do('slide'); this.stagT = 0; this.orrin.quiet(); this.g.onSound('choir_cry', this.at.clone(), 1); } }
     if (this.phase === 3 && this.drive >= BOSS.drive && this.ashore) { this.do('slide'); this.stagT = 0; this.g.onSound('choir_cry', this.at.clone(), 1); }
   }
   private broken(n: number, w: Wound) {
     const g = this.g, at = this.mass!.at('governor' + (n + 1), new THREE.Vector3()), left = this.governors.filter((h) => h > 0).length; const o = this.mass!.detach('Governor' + (n + 1)); if (o) g.foes.debris.drop(o, 'well', new THREE.Vector3(w.dir.x * 2 + rand(-1, 1), 2.6, w.dir.z * 2 + rand(-1, 1)), 'brass'); g.effects.puff('spark', at, UP, 12, .9, 1.4, 'well'); g.onSound('governor', at, 1); g.onSound('choir_cry', at, .7); this.jets.push({ at, dir: UP.clone(), t: 2.4 }); for (const k of GOVERNS[n]) this.limp[k - 1] = BOSS.armLimp; this.stagT = 0; g.p.witness.shake(.25);
-    this.orrin.remark(('governor' + (3 - left)) as Remark); this.do(left ? 'limp' : 'tear'); this.chains.jerk(1.5); if (!left) { for (const c of this.chains.all) c.tight = true; g.onSound('tear', at, 1); } else g.onSound('limp', at, .8);
+    if (left) { this.orrin.remark(('governor' + (3 - left)) as Remark); g.onSound('limp', at, .8); } if (this.phase !== 1 || this.torn) return; if (left) { this.do('limp'); this.chains.jerk(1.5); } else this.tearLoose();
   }
+  private get torn() { return this.act === 'tear' || this.act === 'drop'; }
+  /** It has had enough of the chains. */
+  private tearLoose() { this.orrin.remark('governor3'); this.do('tear'); this.chains.jerk(1.5); for (const c of this.chains.all) c.tight = true; this.g.onSound('tear', this.at.clone(), 1); }
   /** One of the last two guests at the table gets up. */
   private free(n: Guest) {
     const at = this.g.p.nav.floor(ring(this.a - this.way * .3, 9, 0, _a), 'small', 2.4) ?? ring(this.a - this.way * .3, 9, 0, _a), sp: Spawn = { id: n, kind: 'footman', room: 'well', at: [at.x, at.y, at.z], face: this.yaw + Math.PI, habit: 'stand', model: n, health: .5 }, c = this.g.foes.bring(sp); if (!c) return; this.freed.add(n); this.mass!.bone(GUESTS[n]).scale.setScalar(.001); c.do('down'); c.slip.copy(this.forward).multiplyScalar(-3); this.g.effects.puff('mist', this.mass!.at(GUESTS[n], _b), UP, 12, .9, 1.6, 'well'); this.g.onSound('flesh_torn', _b.clone(), 1); this.stagT = 0; this.orrin.remark(n); /* it leaves the walkway to the one who got up */ this.wait = BOSS.away; this.do('slide');

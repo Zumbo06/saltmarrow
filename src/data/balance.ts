@@ -33,7 +33,7 @@ export const REGIONS: Record<EnemyKind | 'household', Record<RegionId, Region>> 
   footman: { head: { k: 2.8 }, governor: { k: 0, weak: true }, body: { k: 1 }, forearm: { k: 1, brass: true }, arm: { k: .5 }, legL: { k: .5 }, legR: { k: .5 } },
   hound: { plate: { k: 2, brass: true }, jaws: { k: 2 }, lung: { k: 2, weak: true }, body: { k: 1 }, foreleg: { k: 2, brass: true }, hind: { k: .5 } }, // the GDD gives its brass no more than anybody else's (k 1), but it runs at her face first
   groom: { man: { k: 2 }, horse: { k: 1 }, spine: { k: 1, brass: true, weak: true }, canister: { k: 1, brass: true }, armL: { k: .5 }, armR: { k: .5 }, hands: { k: .5 }, body: { k: 1 } },
-  household: { governor: { k: 1, brass: true, weak: true }, arm: { k: .5 }, flesh: { k: 1 }, orrin: { k: 0 }, iron: { k: 0, brass: true } },
+  household: { governor: { k: 1, brass: true, weak: true }, arm: { k: 1 }, flesh: { k: 1 }, orrin: { k: 1 }, iron: { k: 1, brass: true } }, // in the GDD arms take half, Orrin and the iron nothing
 };
 /** Damage of one projectile, before distance. The spine of the Groom is only soft after a missed charge. */
 export function damage(kind: EnemyKind | 'household', region: RegionId, ammo: Ammo, exposed = false): number {
@@ -51,9 +51,11 @@ export const ENEMY = {
 } as const;
 export const BOSS = {
   // 75, 900 and 110 in the GDD: it took too long, so everything that has to be shot off it is about 30 % less
-  governor: 50, health: 630, drive: 77, armStop: 110, armLimp: 3, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, turns: 3, turnSeconds: 4, /** share of the walkway the arms reach */ sweepTo: 2 / 3,
+  governor: 50, health: 630, drive: 77, /** health at which it tears loose from the chains, whatever was hit until then */ tear: 420, /** how much more a hit on a governor takes */ weak: 2, armStop: 110, armLimp: 3, crawl: 3.2, warn: 1.2, valve: 150, valveStun: 3, turns: 3, turnSeconds: 4, /** share of the walkway the arms reach */ sweepTo: 2 / 3,
   // not in the GDD, which only says that nothing kills from full health
-  sweep: 30, slam: 34, /** pause between two sweeps, shorter with every governor that is gone */ rest: [2.3, 3.6], /** health at which each guest pulls free */ leave: { guest_lisle: 420, guest_ashcombe: 210 }, /** seconds it leaves her alone with a guest that got up, and seconds its chains hold it high after a governor broke */ away: 11, high: 6.5, /** seconds it stays out of the water when nobody drives it back */ stay: 14, sea: 15, /** seconds with nothing left to shoot or to pick up until something falls down the shaft */ alms: 4,
+  sweep: 30, slam: 34, /** pause between two sweeps, shorter with every governor that is gone */ rest: [2.3, 3.6], /** health at which each guest pulls free */ leave: { guest_lisle: 280, guest_ashcombe: 140 }, /** seconds it leaves her alone with a guest that got up, and seconds its chains hold it high after a governor broke */ away: 11, high: 6.5, /** seconds it stays out of the water when nobody drives it back */ stay: 14, sea: 15, /** seconds with nothing left to shoot or to pick up until something falls down the shaft */ alms: 4,
 } as const;
+/** What a hit takes from the health of the Household: the same wherever it lands and from whichever side, and more on a governor. `damage` is what a governor itself takes. */
+export function bossHarm(region: RegionId, ammo: Ammo): number { return AMMO[ammo].flesh * (region === 'governor' ? BOSS.weak : 1); }
 export const MAX_ACTIVE = 5;
 export const NOISE = { crouch: 0, walk: 5, sprint: 12, shove: 6, provost: 30, huntsman: 40, steam: 24, clicks: 3 } as const; // metres; not in the GDD, tuned here

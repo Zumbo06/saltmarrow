@@ -31,8 +31,8 @@ const STEPS: Step[] = [
   { id: 'voices', done: (s) => s.is('voices_done'), text: (s) => `The three voices belong in the lock beside the lift in the hall. Each of them calls the next.${s.opened.has('barred') ? '' : ' The stair at the far end of the cellar passage leads up there.'}`, ...SPOTS.voiceLock, mark: 'voice:0' },
   { id: 'lift', done: (s) => s.is('lift_down'), text: 'Step into the lift and pull the lever.', ...SPOTS.liftLever, mark: 'lift:lever' },
   // the fight
-  { id: 'governors', done: (s) => !s.marks.household || !!s.marks.frame, text: 'Shoot the three brass governors on its back. Nothing else hurts it while it hangs on its chains.', room: 'well', at: WELL.centre, soon: true },
-  { id: 'body', done: (s) => !s.marks.frame || !!s.marks.sluice, text: 'It is off its chains: now shoot its body, from close by. A steam valve on the wall stuns it while it crawls past.', room: 'well', at: WELL.centre, soon: true },
+  { id: 'governors', done: (s) => !s.marks.household || !!s.marks.frame, text: 'Shoot it, wherever you can hit it. The three brass governors on its back hurt it twice as much.', room: 'well', at: WELL.centre, soon: true },
+  { id: 'body', done: (s) => !s.marks.frame || !!s.marks.sluice, text: 'It is off its chains. Keep shooting it, from close by. A steam valve on the wall stuns it while it crawls past.', room: 'well', at: WELL.centre, soon: true },
   // the end of the fight: its health is gone, and only the sea can take it. marks.sluice is 1 then, and one more after every turn
   ...['Bullets will not finish it, but the sea will. Fit the crank to the sluice wheel, across the shaft from the lift and to the left, and turn it three times.', 'Shoot it back into the water, then give the sluice wheel its second turn.', 'Shoot it back into the water once more, then give the sluice wheel its last turn.']
     .map((text, i): Step => ({ id: 'sluice' + (i + 1), done: (s) => !s.marks.sluice || s.marks.sluice > i + 1, text, room: 'well', at: wellAt(WELL.wheel, WELL.outer - .85, 1.3), mark: 'sluice', soon: true })),
