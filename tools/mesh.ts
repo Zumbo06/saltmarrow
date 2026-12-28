@@ -38,5 +38,13 @@ export function slab(a: Verts, axis: number, lo: number, hi: number): Verts {
   }
   return o;
 }
+/** Leaves out every separate piece that lies wholly inside one of the boxes, and the points only it used. */
+export function without(a: Verts, boxes: number[][]): Verts {
+  const spot = new Map<string, number>(), up: number[] = [], find = (x: number): number => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; }, id: number[] = []; for (let i = 0; i < a.p.length / 3; i++) { const k = [0, 1, 2].map((c) => a.p[i * 3 + c].toFixed(5)).join(); let s = spot.get(k); if (s === undefined) { spot.set(k, s = up.length); up.push(s); } id[i] = s; }
+  for (let t = 0; t < a.i.length; t += 3) for (const k of [1, 2]) up[find(id[a.i[t + k]])] = find(id[a.i[t]]); const bound = new Map<number, number[]>(); for (let i = 0; i < id.length; i++) { const g = find(id[i]), b = bound.get(g) ?? bound.set(g, [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]).get(g)!; for (let c = 0; c < 3; c++) { b[c] = Math.min(b[c], a.p[i * 3 + c]); b[c + 3] = Math.max(b[c + 3], a.p[i * 3 + c]); } }
+  const gone = new Set([...bound].filter(([, b]) => boxes.some((o) => [0, 1, 2].every((c) => b[c] >= o[c] && b[c + 3] <= o[c + 3]))).map(([g]) => g)), o: Verts = { p: [], n: [], uv: [], i: [] }, at = new Map<number, number>();
+  for (const i of a.i) { if (gone.has(find(id[i]))) continue; let k = at.get(i); if (k === undefined) { at.set(i, k = o.p.length / 3); o.p.push(...a.p.slice(i * 3, i * 3 + 3)); o.n.push(...a.n.slice(i * 3, i * 3 + 3)); o.uv.push(...a.uv.slice(i * 2, i * 2 + 2)); } o.i.push(k); }
+  return o;
+}
 /** Height of a mesh under a point, or null. Steep faces do not count as ground. */
 export function ground(a: { P: ArrayLike<number>; I: ArrayLike<number> }, x: number, z: number, below = Infinity): number | null { let best: number | null = null; const { P, I } = a; for (let t = 0; t < I.length; t += 3) { const [A, B, C] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], d = (P[B + 2] - P[C + 2]) * (P[A] - P[C]) + (P[C] - P[B]) * (P[A + 2] - P[C + 2]); if (Math.abs(d) < 1e-6) continue; const u = ((P[B + 2] - P[C + 2]) * (x - P[C]) + (P[C] - P[B]) * (z - P[C + 2])) / d, v = ((P[C + 2] - P[A + 2]) * (x - P[C]) + (P[A] - P[C]) * (z - P[C + 2])) / d; if (u < 0 || v < 0 || u + v > 1) continue; const h = u * P[A + 1] + v * P[B + 1] + (1 - u - v) * P[C + 1]; if (h < below && (best === null || h > best)) best = h; } return best; }

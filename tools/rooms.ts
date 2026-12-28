@@ -4,7 +4,7 @@ import { bend, Kit, pick, rand, reseed, type Opt, type P3 } from './kit.ts';
 import { beams, dress, pipe, shell, stairs, wainscot, wheel, type Dir, type Look, type Wall } from './shell.ts';
 import type { Layer } from '../src/data/materials.ts';
 import * as F from './furniture.ts';
-import { DOORS, GUESTS, LIFT, PIPES, ROOM, ROOMS, SPOTS, CARVED, GRATE, PLINTH, STALL, WELL, wellAt, type RoomId } from '../src/data/house.ts';
+import { DOORS, LIFT, PIPES, ROOM, ROOMS, SPOTS, CARVED, GRATE, PLINTH, STALL, WELL, wellAt, type RoomId } from '../src/data/house.ts';
 import { island } from './sets.ts';
 import { stock } from './stock.ts';
 
@@ -71,8 +71,7 @@ const BUILD: Record<RoomId, (k: Kit) => void> = {
   dining(k) {
     const W = shell(k, 'dining', { floor: ['parquet'], ceil: ['plaster_pale', T(.72, .7, .64)], trim: 'grand', bands: [{ to: 1.15, layer: 'mahogany' }, { to: 3.15, layer: 'paper_red' }, { to: 3.6, layer: 'plaster_pale' }] });
     for (const w of Object.values(W)) wainscot(k, w); k.at(-5.8, 3.6, 3, 0, () => k.cast('CeilingRose', (p) => { p.x *= 1.35; p.z *= 1.35; })); put(k, -5.8, 0, 3, 0, () => k.part('Rug', { s: 1.9 })); drapes(k, W);
-    put(k, -5.8, 0, 3, 0, () => { k.model('diningtable'); k.model('dinner_guests'); }); // the names on the place cards are what ties the service card to the birds on the chairs
-    for (const g of GUESTS) put(k, g.card[0], .775, g.card[1], g.face ? 0 : PI, () => k.part('PlaceCard' + g.name.split(' ').at(-1), { s: 1.12 })); // over the blank cards of the model
+    put(k, -5.8, 0, 3, 0, () => { k.model('diningtable'); k.model('dinner_guests'); }); // the place cards are put there by src/game/cards.ts
     against(k, W.s, 'Sideboard', -9.1); against(k, W.s, 'Fireplace', -5.8, 0, { gap: .01 }); against(k, W.s, 'OvermantelMirror', -5.8, 1.4); put(k, -4.5, 0, 5.62, .4, () => k.part('CoalScuttle')); against(k, W.s, 'ConsoleTable', -2.9); against(k, W.s, 'PaintingShip', -2.9, 1.95);
     against(k, W.w, 'PaintingHouse', 4.1, 1.95); against(k, W.e, 'PaintingBuoy', .98, 1.9); put(k, -.7, 0, 5.5, 0, () => k.part('FlowerStand')); for (const x of [-7.5, -4.2]) against(k, W.n, 'Radiator', x, 0, { gap: .06 });
     drip(k, 'dining', 8); lamps(k, 'dining');

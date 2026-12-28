@@ -4,10 +4,12 @@ import type { RoomId } from './house.ts';
 
 /** x0, y0, z0, x1, y1, z1 and what it sounds like: 0 stone, 1 wood, 2 metal, 3 soft, 4 glass. */
 export type Solid = [number, number, number, number, number, number, number];
+type Box = [number, number, number, number, number, number];
 export interface SetModel {
   /** Nodes that never move and are drawn in one go. `Body` always is. */ still?: RegExp;
   /** Clip whose last frame is how the piece stands when the light is baked. */ pose?: string;
   /** Puts named parts elsewhere than the file has them: x, z and turn. */ place?: Record<string, [number, number, number]>;
+  /** Boxes, lowest and highest corner: what stands still and lies wholly inside one is left out, because the game puts its own there. */ without?: Box[];
   /** Rooms it can be seen from, when that is more than the room it stands in. */ rooms?: RoomId[];
   solids: Solid[];
 }
@@ -23,7 +25,8 @@ export const SET_MODELS: Record<string, SetModel> = {
     [-1.6, -.2, -1.3, 2.5, .1, 1.56, 0], [-1.42, .1, -1.25, 1.42, .2, 1.2, 1], [-1.42, .2, -1.25, 1.42, 2.8, -1.05, 1], [-1.44, .2, -1.05, -1.28, 2.8, .7, 2], [1.28, .2, -1.05, 1.44, 2.8, .7, 2],
     [-1.5, .1, .7, -1.06, 2.8, 1.15, 2], [1.06, .1, .7, 1.5, 2.8, 1.15, 2], [-1.42, 2.7, -1.25, 1.42, 2.95, 1.15, 1], [1.52, .1, -.12, 2.38, 1.2, .8, 1]] },
   operatingtable: { solids: [[-1.08, .62, -.4, 1.12, .98, .4, 2], [-.4, 0, -.35, .45, .62, .35, 2], [-1.6, 0, .1, -1, .85, .58, 2], [.42, 0, -.92, .82, .6, -.52, 2], [1.2, 0, -.5, 1.66, 1.75, .12, 2]] },
-  diningtable: { still: /^(Setting\d|Chair[1-6]|Candelabra)/, solids: [[-2.2, 0, -.68, 2.15, .8, .68, 1], ...[-1.25, 0, 1.25].flatMap((x): Solid[] => [[x - .27, 0, .6, x + .27, 1.2, 1.12, 1], [x - .27, 0, -1.12, x + .27, 1.2, -.6, 1]]), [2.45, 0, -.12, 3, 1.2, .44, 1]] },
+  // the blank place cards give way to the ones with names that Ines can pick up (src/game/cards.ts)
+  diningtable: { still: /^(Setting\d|Chair[1-6]|Candelabra)/, without: [[-1.25, .236], [-.0315, .2565], [1.275, .236], [-1.2315, -.236], [0, -.2455], [1.2125, -.237]].map(([x, z]): Box => [x - .05, .774, z - .016, x + .05, .828, z + .016]), solids: [[-2.2, 0, -.68, 2.15, .8, .68, 1], ...[-1.25, 0, 1.25].flatMap((x): Solid[] => [[x - .27, 0, .6, x + .27, 1.2, 1.12, 1], [x - .27, 0, -1.12, x + .27, 1.2, -.6, 1]]), [2.45, 0, -.12, 3, 1.2, .44, 1]] },
   // on the chairs of the table, each under the bird of its place
   dinner_guests: { place: { GuestPryce: [-1.25, .86, 0], GuestThole: [0, .88, .04], GuestAshcombe: [1.25, .86, -.04], GuestMerrow: [-1.25, -.86, Math.PI], GuestLisle: [0, -.87, Math.PI], GuestVane: [1.25, -.86, Math.PI - .06] }, solids: [[-1.6, 0, -1, 1.6, .7, 1, 1]] },
   sickbed: { solids: [[-1.1, 0, -.6, 1.1, .72, .6, 3], [-1.12, .6, -.6, -.98, 1.25, .6, 2], [1.28, 0, -.38, 1.98, 1.45, .36, 1], [-1.3, 0, .62, -.72, .72, 1.02, 1], [-.95, 0, -.95, -.7, 1.7, -.7, 2]] },

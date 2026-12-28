@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } f
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { cutLoose, hitShapes, planFor } from './creatures.ts';
-import { append, cut, type Verts } from './mesh.ts';
+import { append, cut, without, type Verts } from './mesh.ts';
 import { KITS, SET_MODELS, type SetModel } from '../src/data/models.ts';
 
 const ROOT = resolve(import.meta.dirname, '..'), OUT = resolve(ROOT, 'public/models');
@@ -94,6 +94,7 @@ async function buildSet(doc: Document, name: string, def: SetModel, send: Send) 
   const still = root.listNodes().filter((n) => { if (!n.getMesh() || n.getSkin() || !/^Body/.test(n.getName()) && !def.still?.test(n.getName())) return false; for (let p: typeof n | null = n; p; p = p.getParentNode()) if (moved.has(p)) return false; return true; });
   const parts = new Map<string, { m: ReturnType<Primitive['getMaterial']>; v: Verts }>();
   for (const n of still) { const W = n.getWorldMatrix(); for (const p of n.getMesh()!.listPrimitives()) { const m = p.getMaterial(), key = m?.getName() ?? '', to = parts.get(key) ?? parts.set(key, { m, v: { p: [], n: [], uv: [], i: [] } }).get(key)!; append(to.v, verts(p), W); } n.setMesh(null); }
+  if (def.without) for (const p of parts.values()) { const n = p.v.i.length; p.v = without(p.v, def.without); if (n !== p.v.i.length) console.log(`models: ${name}: ${(n - p.v.i.length) / 3} triangles left out`); }
   const mesh = doc.createMesh('Still'), buf = root.listBuffers()[0]; for (const { m, v } of parts.values()) mesh.addPrimitive(write(doc, buf, cut(v, .5), m)); root.getDefaultScene()!.addChild(doc.createNode('Still').setMesh(mesh));
   for (const n of root.listNodes()) { if (n.getName() === 'Still' || n.getSkin() || !n.getMesh()) continue; const own = doc.createMesh(n.getName()); for (const p of n.getMesh()!.listPrimitives()) own.addPrimitive(write(doc, buf, cut(verts(p), .5), p.getMaterial())); n.setMesh(own); }
   await doc.transform(resample({ tolerance: 2e-4 }), prune({ keepLeaves: true, keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 }));
