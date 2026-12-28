@@ -64,7 +64,7 @@ export class Guns {
     if ((i.hold('gun1') || i.hold('gun2') || i.hold('swap')) && !this.doing) { const mine = i.hold('swap') || (i.hold('gun1') ? 'provost' : 'huntsman') === this.held; this.from = s.loaded; if (mine && s.swapAmmo()) this.start('ammo'); else this.say('dry', .2); }
     if (i.pressed('fire')) { this.want = .18; if (checking) { this.endCheck(true); this.want = .9; } }
   }
-  private endCheck(fast: boolean) { if (this.g.p.settings.countRounds) this.g.onSay(`${this.g.state.live()} ${this.held === 'provost' ? this.g.state.loaded === 'steel' ? 'steel-core' : 'lead' : 'live'}`, 2); this.doing = null; this.shutGun(fast); this.say(this.held === 'provost' ? 'look_mag_end' : 'look_break_end', .8); }
+  private endCheck(fast: boolean) { if (this.g.p.settings.countRounds) this.g.say(`${this.g.state.live()} ${this.held === 'provost' ? this.g.state.loaded === 'steel' ? 'steel-core' : 'lead' : 'live'}`, 2); this.doing = null; this.shutGun(fast); this.say(this.held === 'provost' ? 'look_mag_end' : 'look_break_end', .8); }
 
   // ---- shooting
   private fire() {

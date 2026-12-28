@@ -74,7 +74,7 @@ export class Foes {
   private refuge() {
     if (!this.safe) { this.shutIn = false; return; } const g = this.g, d = LODGE.door, v = g.doors.get(d.id); if (v.target < .5) this.shutIn = true; if (this.shutIn || g.player.feet.x < d.at[0] + .5 || !this.hunted) return; this.shutIn = true;
     if (v.dir < 0) for (const c of this.list) if (!c.dead && Math.abs(c.at.y - d.at[1]) < 1 && Math.hypot(c.at.x - d.at[0], c.at.z - d.at[2]) < 1.5) c.slip.x = Math.min(c.slip.x, -9); // the leaf hangs in the hall, and hits whoever stands there
-    g.doors.set(d.id, false); g.onSound(doorSound(d, false), v.handle, 1); if (!g.state.marks.refuge) { g.state.marks.refuge = 1; g.onSay('The door falls shut behind her. Nothing in this house comes into the Lodge.', 5); }
+    g.doors.set(d.id, false); g.onSound(doorSound(d, false), v.handle, 1); if (!g.state.marks.refuge) { g.state.marks.refuge = 1; g.say('The door falls shut behind her. Nothing in this house comes into the Lodge.', 5); }
   }
   /** What is between two points that creatures do not pass: shut doors, and the door of the Porter's Lodge even when it is open. */
   shut(a: THREE.Vector3, b: THREE.Vector3): DoorView | null { const v = this.g.doors.between(a, b); if (v) return v; const l = this.g.doors.get('hall_lodge'), d = l.def; return Math.abs(a.y - d.at[1]) < 1 && (a.x - d.at[0]) * (b.x - d.at[0]) <= 0 && Math.abs((a.z + b.z) / 2 - d.at[2]) < d.w ? l : null; }

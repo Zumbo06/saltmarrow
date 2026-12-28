@@ -51,7 +51,7 @@ export class Globe {
   }
   private world(p: THREE.Vector3) { return p.applyMatrix4(this.place); }
   update(dt: number) {
-    if (this.since >= 0) { const was = this.since, now = this.since += dt, at = this.world(V(0, .45, .5)); if (was < OPENS && now >= OPENS) { this.piece.play('OpenCase'); this.g.onSound('globe_open', at, 1); this.g.onSay('The case under the globe slides open.', 4); /* she looks at the rings, not at her feet */ } if (now >= SHELF) { this.since = -1; this.g.onSound('fit', V(13.5, 5, -1.75), 1); } }
+    if (this.since >= 0) { const was = this.since, now = this.since += dt, at = this.world(V(0, .45, .5)); if (was < OPENS && now >= OPENS) { this.piece.play('OpenCase'); this.g.onSound('globe_open', at, 1); this.g.say('The case under the globe slides open.', 4); /* she looks at the rings, not at her feet */ } if (now >= SHELF) { this.since = -1; this.g.onSound('fit', V(13.5, 5, -1.75), 1); } }
     // a wrong answer costs nothing: the case strains, and something moves under the floor
     else if (!this.told && !this.g.state.is('globe_done') && RING.every((r) => this.mark(r))) { const was = this.idle, now = this.idle += dt; if (was < STILL && now >= STILL) this.g.onSound('grind', this.world(V(0, .45, .5)), .45); if (now >= STILL + 1.1) { this.told = true; this.g.onSound('water_below', V(18, 3.6, -5), .8); } }
     this.show(dt);

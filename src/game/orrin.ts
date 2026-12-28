@@ -17,7 +17,7 @@ export class Orrin {
   quiet() { this.mood = null; this.words = []; this.line = this.rest = null; this.asked = false; }
   remark(r: Remark) { this.rest = null; this.asked = false; this.say({ id: `${this.mood === 'water' ? 'household' : 'orrin'}_${r}`, text: REMARKS[r] + (r === 'end' ? '—' : ''), from: 0 }); }
   private say(l: Line) { this.line = l; this.words = l.text.split(' '); this.t = 0; const s = this.g.lasts(l.id); this.long = s ? s * (1 - l.from) : Math.max(1.6, this.words.length * WORD); this.show(l.text, this.long + .5); this.g.onSound(l.id, this.mouth, 1, l.from); }
-  private show(text: string, seconds: number) { this.g.onSay(`${this.mood === 'water' ? 'The Household' : 'Orrin'}: ${text}`, seconds); }
+  private show(text: string, seconds: number) { this.g.say(`${this.mood === 'water' ? 'The Household' : 'Orrin'}: ${text}`, seconds); }
   /** He was hit. */
   cut() {
     if (!this.words.length || !this.line) { this.wait = Math.max(this.wait, 1.6); return; } const w = this.words, l = this.line, n = Math.max(1, Math.min(w.length - 1, Math.floor(this.t / this.long * w.length))); if (!this.rest) this.rest = { id: l.id, text: w.slice(n).join(' '), from: l.from + (1 - l.from) * n / w.length }; this.asked = false; this.show(w.slice(0, n).join(' ').replace(/[.,]$/, '') + '—', 1.5); this.words = []; this.wait = 2; this.g.onSound('orrin_stop', this.mouth, .6);

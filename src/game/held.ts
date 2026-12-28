@@ -52,8 +52,8 @@ export class Held {
 
   private enter(m: Holding) {
     if (this.mode === 'satchel' && m !== 'satchel') this.g.onSound('satchel_shut', null, .7); else if (this.mode === 'plan' && m === 'nothing') this.g.onSound('paper_away', null, .8); this.mode = m; this.hide(); const s = this.g.state, f = this.g.player.feet;
-    if (m === 'plan') { const here = ROOM[this.g.room]; this.sheets.plan.sheet.draw((c) => drawPlan(c, s, { x: f.x, z: f.z, floor: here.plan })); this.own(this.sheets.plan.o).visible = true; this.g.onSound('paper', null, .5); }
-    if (m === 'notes') { this.sheets.notes.sheet.draw((c) => drawNotes(c, s)); this.own(this.sheets.notes.o).visible = true; this.g.onSound('sheet', null, .8); }
+    if (m === 'plan') { const here = ROOM[this.g.room]; this.sheets.plan.sheet.draw((c) => drawPlan(c, s, { x: f.x, z: f.z, floor: here.plan }, this.g.guide.next)); this.own(this.sheets.plan.o).visible = true; this.g.onSound('paper', null, .5); }
+    if (m === 'notes') { this.sheets.notes.sheet.draw((c) => drawNotes(c, s, this.g.guide.next)); this.own(this.sheets.notes.o).visible = true; this.g.onSound('sheet', null, .8); }
     if (m === 'paper' && this.wants) { const key = this.wants, o = this.get(key, 80); this.rig.add(o); o.visible = true; this.paper = { key, o }; this.g.onSound('sheet', null, .8); }
     if (m === 'satchel') { this.fill(); this.own(this.bag).visible = true; this.g.onSound('satchel', null, .6); }
   }

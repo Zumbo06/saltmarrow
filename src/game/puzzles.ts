@@ -2,7 +2,7 @@
 // Answers live in src/data/house.ts. A mistake costs time, ammunition or nerve, never progress.
 import * as THREE from 'three/webgpu';
 import { BELL_ORDER, BIRDS, CLAMP_ANSWER, CLAMPS, FLOWER_PIPE, GRIP, GUESTS, PIPES, SPOTS, VOICE_ORDER, type Bird, type ItemId, type RoomId, type Vec3 } from '../data/house.ts';
-import { NAME } from '../data/names.ts';
+import { NAME, nextVoice } from '../data/names.ts';
 import { prop, type Lit } from '../engine/prop.ts';
 import type { SetPiece } from '../engine/sets.ts';
 import { pickup } from '../data/sounds.ts';
@@ -30,17 +30,18 @@ export class Puzzles {
     this.g = g; for (const b of BIRDS) { this.use('bell:' + b, 'kitchen', V(PLATES[b], 1.6 /* under the plate, so that no marker lies on its name */, 5.4), () => this.ring(b), () => !this.is('bells_done')); g.interact.list.get('bell:' + b)!.text = () => b[0].toUpperCase() + b.slice(1); }
     this.keep('heron_key', 'kitchen', V(-17.01, .55, 5.55), 'bellboard', 'HeronKey', () => this.is('bells_done') && !this.set('bellboard').playing('Deliver'));
     this.globe = new Globe(g); const FRONT = V(18.08, 4, -4.88), open = () => this.globe.open; this.keep('cylinder1', 'library', V(18.43, 4.33, -5.5), 'tideglobe', 'Cylinder1', open, undefined, FRONT); this.keep('crank_handle', 'library', V(18.62, 4.28, -5.36), 'tideglobe', 'CrankHandle', open, undefined, FRONT);
-    for (const [k, x] of [['A', 17.9], ['B', 17.5], ['C', 17.1]] as const) this.use('grip:' + k, 'trophy', V(x, .72, 5.58), () => this.valve(k), () => !this.is('grip_done') && !this.later.length);
+    for (const [k, x] of [['A', 17.9], ['B', 17.5], ['C', 17.1]] as const) this.use('grip:' + k, 'trophy', V(x, .72, 5.58), () => this.valve(k), () => !this.is('grip_done') && !this.later.length, undefined, undefined, undefined, () => [this.set('steamarm').node('Valve' + k)]);
     this.keep('huntsman', 'trophy', V(...SPOTS.grip.at), 'steamarm', 'Gun', () => this.is('grip_done') && !this.set('steamarm').playing('Release'));
     PIPES.forEach((_, i) => { const o = prop(g.p.house, 'valve'); o.position.set(-7.2 + i * .5, 1.15, 6.64); this.valves.push({ lit: g.actors.add(o, 'conservatory', .1), to: 0 }); this.use('pipe:' + i, 'conservatory', o.position.clone(), () => this.pipe(i), undefined, undefined, undefined, undefined, () => [o]); });
     this.keep('cylinder2', 'conservatory', V(...SPOTS.flowerMouth.at), 'flower', 'Cylinder2', () => this.petals === 'open');
-    this.use('feed', 'boiler', V(...SPOTS.feed.at), () => { if (!g.state.has('crank_handle')) { this.dead(SPOTS.feed.at); g.interact.drop(); } }, () => !this.is('boiler_lit') && this.blown <= 0, () => { if (g.state.has('crank_handle')) this.cranking = true; });
+    this.use('feed', 'boiler', V(...SPOTS.feed.at), () => { if (!g.state.has('crank_handle')) { this.dead(SPOTS.feed.at); g.interact.drop(); } else if (!this.marks.feed) { this.marks.feed = 1; g.say('Forty seconds at the crank. Let go when the water nears the upper mark, and turn again before it is down at the lower one.', 7); } }, () => !this.is('boiler_lit') && this.blown <= 0, () => { if (g.state.has('crank_handle')) this.cranking = true; }, undefined, undefined, () => [this.set('boiler').node('FeedCrank')]);
+    { const u = g.interact.list.get('feed')!; u.text = () => `Boiler feed${this.fed > 0 ? `: pressure ${Math.floor(this.fed / FEED.seconds * 100)} of 100` : ''}`; u.how = () => !g.state.has('crank_handle') ? 'the crank is missing' : g.interact.grip === u ? this.level > FEED.high - .25 ? 'let go: the water is nearly at the upper mark' : 'keep the water between the marks' : !this.fed ? 'hold E, keep the water between the marks' : this.level < FEED.low + .55 ? 'hold E, turn again' : 'let the water sink a little'; }
     this.keep('galvanic_cell', 'boiler', V(-15.36, -2.6, -8.98), 'boiler', 'GalvanicCell', () => this.is('boiler_lit'), 'TakeCell');
-    this.use('table:cell', 'theatre', V(...SPOTS.xray.at), () => { if (!this.is('boiler_lit') || !g.state.take('galvanic_cell')) return this.dead(SPOTS.xray.at); g.state.set('cell_fitted'); g.onSound('xray', this.v(SPOTS.xray.at), 1); }, () => !this.is('cell_fitted'));
-    CLAMPS.forEach((c, i) => this.use('clamp:' + i, 'theatre', V(-3 + c.x, -2.35, -9.4 + c.z), () => this.clamp(i), () => !this.is('clamp_done') && !this.set('operatingtable').playing('Release' + (i + 1))));
-    SLOTS.forEach((p, i) => this.use('voice:' + i, 'hall', V(...p), () => this.slot(i), () => !this.is('voices_done') && !this.playing, undefined, V(4.62, .1, 2.6)));
+    this.use('table:cell', 'theatre', V(...SPOTS.xray.at), () => { if (!this.is('boiler_lit') || !g.state.take('galvanic_cell')) return this.dead(SPOTS.xray.at); g.state.set('cell_fitted'); g.onSound('xray', this.v(SPOTS.xray.at), 1); }, () => !this.is('cell_fitted'), undefined, undefined, undefined, () => [this.set('operatingtable').node('ViewScreen')]);
+    CLAMPS.forEach((c, i) => this.use('clamp:' + i, 'theatre', V(-3 + c.x, -2.35, -9.4 + c.z), () => this.clamp(i), () => !this.is('clamp_done') && !this.set('operatingtable').playing('Release' + (i + 1)), undefined, undefined, undefined, () => [this.set('operatingtable').node('Clamp' + (i + 1))]));
+    SLOTS.forEach((p, i) => this.use('voice:' + i, 'hall', V(...p), () => this.slot(i), () => !this.is('voices_done') && !this.playing, undefined, V(4.62, .1, 2.6), undefined, () => this.marks['voice' + i] ? [this.cylinders[this.marks['voice' + i] - 1].root] : []));
     for (const n of [1, 2, 3]) { const o = g.p.things.lay('cylinder' + n); this.cylinders.push(g.actors.add(o, 'hall', .1)); }
-    this.use('recorder', 'lodge', V(...SPOTS.recorder.at), () => this.record(), () => !this.set('recorder').playing('Record') && !this.set('recorder').playing('FitSpool'));
+    this.use('recorder', 'lodge', V(...SPOTS.recorder.at), () => this.record(), () => !this.set('recorder').playing('Record') && !this.set('recorder').playing('FitSpool'), undefined, undefined, undefined, () => ['RecordLever', 'SpoolLeft', 'SpoolRight'].map((n) => this.set('recorder').node(n)));
   }
   // ---- small helpers
   private is(f: Parameters<Game['has']>[0]) { return this.g.state.is(f); }
@@ -88,7 +89,7 @@ export class Puzzles {
     if (this.blown > 0) { this.blown -= dt; this.level += (FEED.start - this.level) * ease(1.6, dt); }
     else if (on) { this.level += FEED.up * dt; this.fed += dt; const was = this.wheel; this.wheel += dt * 5.2; if (Math.floor(was / 3.14) !== Math.floor(this.wheel / 3.14)) this.g.noise(at, 8); if (!this.half && this.fed > FEED.seconds / 2) { this.half = true; this.g.wake('boiler_half'); } }
     else if (this.fed > 0) this.level -= FEED.down * dt;
-    if (this.blown <= 0 && (this.level > FEED.high || this.fed > 0 && this.level < FEED.low)) { this.g.onSound('pressure_lost', V(-14, -1, -9.5), 1); this.fed = 0; this.blown = 2.6; this.g.interact.drop(); }
+    if (this.blown <= 0 && (this.level > FEED.high || this.fed > 0 && this.level < FEED.low)) { this.g.onSound('pressure_lost', V(-14, -1, -9.5), 1); this.g.say(this.level > FEED.high ? 'Too much water, and the pressure is gone. Let go before it is at the upper mark.' : 'Too little water, and the pressure is gone. Turn before it is down at the lower mark.', 5); this.fed = 0; this.blown = 2.6; this.g.interact.drop(); }
     if (this.fed >= FEED.seconds) { this.g.state.set('boiler_lit'); this.dinner(); this.g.interact.drop(); b.play('Light', { skip: /Needle/ }); b.play('OpenDoors'); this.g.onSound('boiler', V(-14, -2, -9.5), 1); }
     b.spin('Crank', 'FeedCrank', this.wheel); b.stretch('WaterLevel', this.level);
   }
@@ -103,16 +104,16 @@ export class Puzzles {
   private lay() { const s = this.g.supplies; if (this.is('clamp_done') && !this.g.state.taken.has('cylinder3') && !s.lying.has('cylinder3')) s.put('cylinder3', 'cylinder3', 1, 'theatre', [-3.13, -3.6 + 1.13, -9.4], Math.PI / 2 + .1); }
   // ---- the voice lock: three slots, three voices
   private slot(i: number) {
-    const s = this.g.state, at = V(...SLOTS[i]), was = this.marks['voice' + i] ?? 0, held = [1, 2, 3].filter((n) => s.has(('cylinder' + n) as ItemId)); if (was) s.give(('cylinder' + was) as ItemId); const next = held.find((n) => n > was) ?? 0; if (!was && !next) return this.g.onSound('stuck', at, .4);
-    if (next) { s.take(('cylinder' + next) as ItemId); this.g.onSay(`Cylinder ${next}. ${VOICES[next][0]}.`, 2.5); } this.marks['voice' + i] = next; this.g.onSound('take_cylinder', at, .9); if ([0, 1, 2].every((k) => this.marks['voice' + k])) { this.playing = true; this.after(1.2, () => this.voice(0)); }
+    const s = this.g.state, at = V(...SLOTS[i]), was = this.marks['voice' + i] ?? 0, next = nextVoice(s, i); if (was) s.give(('cylinder' + was) as ItemId); if (!was && !next) return this.g.onSound('stuck', at, .4);
+    if (next) { s.take(('cylinder' + next) as ItemId); this.g.say(`Cylinder ${next}. ${VOICES[next][0]}.`, 2.5); } this.marks['voice' + i] = next; this.g.onSound('take_cylinder', at, .9); if ([0, 1, 2].every((k) => this.marks['voice' + k])) { this.playing = true; this.after(1.2, () => this.voice(0)); }
   }
   private voice(i: number) {
-    const n = this.marks['voice' + i], at = V(4.65, 2, 1.6), lift = this.set('voicelift'); if (!this.is('boiler_lit')) { this.playing = false; this.g.onSound('stuck', at, .5); return this.g.onSay('The spindles do not turn. The pipes behind the wall are cold.', 4); }
-    const seconds = (this.g.lasts(`voice${n}`) || 7) + 1.5; lift.play('Play' + (i + 1), { loop: true }); this.g.onSound('cylinder', at, 1); this.g.onSound(`voice${n}`, at, 1); this.g.onSay(`${VOICES[n][0]}: ${VOICES[n][1]}`, seconds);
-    this.after(seconds, () => { lift.stop('Play' + (i + 1)); if (VOICE_ORDER[i] !== 'cylinder' + n) { this.g.onSound('wrong_order', at, 1); this.g.onSound('horn_ines', at, 1); this.g.onSay('Ines’s own voice, from the horn: Not yet. Ask for us in order.', 4.5); this.playing = false; return; } if (i < 2) return this.voice(i + 1); this.playing = false; this.g.state.set('voices_done'); this.g.onSound('unlocked', at, 1); this.after(.8, () => { this.g.doors.set('hall_lift', true); this.g.onSound('cage_open', at, 1); }); });
+    const n = this.marks['voice' + i], at = V(4.65, 2, 1.6), lift = this.set('voicelift'); if (!this.is('boiler_lit')) { this.playing = false; this.g.onSound('stuck', at, .5); return this.g.say('The spindles do not turn. The pipes behind the wall are cold.', 4); }
+    const seconds = (this.g.lasts(`voice${n}`) || 7) + 1.5; lift.play('Play' + (i + 1), { loop: true }); this.g.onSound('cylinder', at, 1); this.g.onSound(`voice${n}`, at, 1); this.g.say(`${VOICES[n][0]}: ${VOICES[n][1]}`, seconds);
+    this.after(seconds, () => { lift.stop('Play' + (i + 1)); if (VOICE_ORDER[i] !== 'cylinder' + n) { this.g.onSound('wrong_order', at, 1); this.g.onSound('horn_ines', at, 1); this.g.say('Ines’s own voice, from the horn: Not yet. Ask for us in order.', 4.5); this.marks.refused = (this.marks.refused ?? 0) + 1; this.playing = false; if (this.marks.refused > 1) this.after(4.6, () => { if (!this.playing) this.g.say('Cornelius calls for Tobias, and Tobias calls for Isolde. That is the order.', 6); }); return; } if (i < 2) return this.voice(i + 1); this.playing = false; this.g.state.set('voices_done'); this.g.onSound('unlocked', at, 1); this.after(.8, () => { this.g.doors.set('hall_lift', true); this.g.onSound('cage_open', at, 1); }); });
   }
   // ---- the recorder in the lodge
-  private record() { const r = this.set('recorder'), at = this.v(SPOTS.recorder.at); this.g.onSound('recorder', at, 1); r.play('FitSpool', { done: () => { r.pose('FitSpool', 0); r.play('Record'); void this.g.save('lodge').then((ok) => this.g.onSay(ok ? 'The new spool is running. Everything up to now is on it.' : 'The spool did not take. This browser does not let the game store anything.', 4)); } }); }
+  private record() { const r = this.set('recorder'), at = this.v(SPOTS.recorder.at); this.g.onSound('recorder', at, 1); r.play('FitSpool', { done: () => { r.pose('FitSpool', 0); r.play('Record'); void this.g.save('lodge').then((ok) => this.g.say(ok ? 'The new spool is running. Everything up to now is on it.' : 'The spool did not take. This browser does not let the game store anything.', 4)); } }); }
 
   // ---- every frame, and after loading
   update(dt: number) {

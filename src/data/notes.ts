@@ -17,6 +17,8 @@ const LINES: Line[] = [
   [(s) => s.seen.has('kitchen'), 'Kitchen bells have birds on them, not rooms.', (s) => s.is('bells_done')],
   [(s) => s.marks['tried:hall_trophy'] || s.marks['tried:landing_library'], 'Trophy room and library: a heron on the lock.', (s) => s.has('heron_key')],
   [(s) => s.marks['tried:kitchen_cellar'] || s.marks['tried:landing_tobias'], 'Cellar and the son’s room: an eel on the lock.', (s) => s.has('eel_key')],
+  [(s) => s.has('heron_key'), 'Heron key: the library, and the trophy room off the hall.', (s) => s.seen.has('library') && s.seen.has('trophy')],
+  [(s) => s.has('eel_key'), 'Eel key: the iron door in the kitchen, and the son’s room upstairs.', (s) => s.seen.has('cellarstair') && s.seen.has('tobias')],
   [(s) => s.marks['tried:hall_conservatory'], 'Conservatory shutter has lost its crank.', (s) => s.has('crank_handle') || s.opened.has('hall_conservatory')],
   [(s) => s.clues.has('almanac'), `Almanac, the ${NIGHT_IT_ROSE}th, the night the shaft rose: ${MOONS[TIDE.moon]} moon, high water ${TIDE.water} ft.`, (s) => s.is('globe_done')],
   [(s) => s.clues.has('watch'), `Hale’s watch stopped at ${HOURS[TIDE.hour]}. Poor Hale.`, (s) => s.is('globe_done')],
