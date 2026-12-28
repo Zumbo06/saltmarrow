@@ -17,7 +17,7 @@ import { FILES, Things } from './game/things.ts';
 import { fetchModels } from './engine/actor.ts';
 import { Menu } from './ui/menu.ts';
 
-const canvas = document.querySelector('canvas')!, dev = new URLSearchParams(location.search).has('dev'), settings = readSettings(), START = 72e6; // bytes before play starts
+const canvas = document.querySelector('canvas')!, dev = new URLSearchParams(location.search).has('dev'), settings = readSettings(), START = 77e6; // bytes before play starts
 const audio = new Audio(); let game: Game | null = null, ear: Ear | null = null, playing = false;
 const menu = new Menu(settings, { start: () => play(false), last: () => play(true), resume, changed: (s) => { game?.apply(s); audio.volume(s.volume); } });
 function unsupported() { menu.message('This browser cannot play Saltmarrow', 'The game needs WebGPU, and this browser does not offer it on this machine.', 'Use a current version of Chrome or Edge, or Safari on macOS 26. If you already do, check that hardware acceleration is switched on in the browser settings.'); }
@@ -32,8 +32,9 @@ async function boot() {
   await game.ready; game.begin(); if (import.meta.env.DEV && dev) { menu.hide(); void house.sharpen(); Object.assign(window, { bot: new (await import('./dev/bot.ts')).Bot(game) }); (window as never as Record<string, unknown>).__ready = true; return; }
   // the causeway stands still behind the title until somebody walks. The passes only run inside real animation frames,
   // and drawing them here is what compiles the shaders before play instead of during it
-  for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); game.frame(1 / 60); } await (renderer.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); performance.mark('warmed up'); pace.gentle = true; let last = performance.now(); renderer.setAnimationLoop((t) => { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (playing) { game!.frame(dt); ear!.update(dt); } });
-  const saved = !!await spools.latest(); if (settings.asked) menu.title(saved); else menu.comfort(() => menu.title(saved)); (window as never as Record<string, unknown>).__ready = true; await audio.rest(/^(weapons|impacts|camera)\/|^ines\/(step|gasp|mic|cloth|effort)/); await house.sharpen();
+  performance.mark('scene ready'); pipeline.blind = true; game.frame(1 / 60); pipeline.blind = false; await pipeline.arrivals(); pipeline.patient = true; performance.mark('compiled');
+  for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); game.frame(1 / 60); } await (renderer.backend as unknown as { device: GPUDevice }).device.queue.onSubmittedWorkDone(); performance.mark('warmed up'); pace.gentle = true; let last = performance.now(); renderer.setAnimationLoop((t) => { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; if (playing) { game!.frame(dt); ear!.update(dt); } else void pipeline.arrivals(); });
+  const saved = !!await spools.latest(); if (settings.asked) menu.title(saved); else menu.comfort(() => menu.title(saved)); (window as never as Record<string, unknown>).__ready = true; await audio.rest(/^(weapons|impacts|camera)\/|^ines\/(step|gasp|mic|cloth|effort)/); await house.sharpen(); for (const t of [house.shared.color, house.shared.normal]) renderer.initTexture(t);
 }
 async function play(last: boolean) { audio.start(settings.volume); game!.begin(last ? await spools.latest() : null); ear!.reset(); resume(); }
 function resume() { menu.hide(); audio.start(settings.volume); const i = game!.p.input; i.clear(); i.enabled = true; i.lock(); playing = true; }

@@ -13,6 +13,7 @@
     "play": "node tools/play.ts",
     "foes": "node tools/foes.ts",
     "hear": "node tools/hear.ts",
+    "speed": "node tools/speed.ts",
     "assets": "node tools/assets.ts"
   },
   "engines": {

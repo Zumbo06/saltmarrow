@@ -12,7 +12,7 @@ class Upscale extends TAAUNode { factor = 1.25; updateBefore(f: any) { const r =
 export interface Drop { x: number; y: number; r: number; kind: 0 | 1 | 2 | 3; age: number } // 1 water, 2 blood, 3 salt or dust
 
 export class Pipeline {
-  renderer: THREE.WebGPURenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; lamp: THREE.SpotLight; pipe!: THREE.RenderPipeline; scale = .67;
+  renderer: THREE.WebGPURenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; lamp: THREE.SpotLight; pipe!: THREE.RenderPipeline; scale = .67; /** everything but the drawing */ blind = false; private passes: N[] = [];
   u = { half: uniform(1), curve: uniform(.7), tx: uniform(1.6), aspect: uniform(16 / 9), rate: uniform(new THREE.Vector3()), shutter: uniform(LENS.rollingShutter), blur: uniform(.5), torn: uniform(0), flash: uniform(0), steam: uniform(0), blood: uniform(0), grain: uniform(1), blocks: uniform(1), fade: uniform(1), dust: uniform(.0011), lampPos: uniform(new THREE.Vector3()), lampDir: uniform(new THREE.Vector3()), lampOn: uniform(1), dt: uniform(.016), dot: uniform(0), exposure: uniform(1), snap: uniform(1), lampMatrix: uniform(new THREE.Matrix4()), whine: uniform(0), dead: uniform(0) };
   drops = Array.from({ length: 20 }, () => new THREE.Vector4(0, 0, 0, 0)); private dropNode = uniformArray(this.drops, 'vec4'); private meter!: N; private meterData!: N; private shadowTex: N = null; ready = false;
   constructor(r: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, lamp: THREE.SpotLight) { this.renderer = r; this.scene = scene; this.camera = camera; this.lamp = lamp; }
@@ -22,6 +22,10 @@ export class Pipeline {
     const flat = new THREE.MeshBasicNodeMaterial(); flat.name = 'prepass'; (flat as N).colorNode = color(1); pre.overrideMaterial = flat; pre.transparent = false; pre.getTexture('output').type = THREE.UnsignedByteType; pre.getTexture('velocity').type = THREE.HalfFloatType;
     const depth = pre.getTextureNode('depth') as N, nrm = pre.getTextureNode('output') as N, vel = pre.getTextureNode('velocity') as N;
     const occ = ao(depth, sample((p: N) => nrm.sample(p).xyz.mul(2).sub(1).normalize()) as N, camera) as N; occ.resolutionScale = this.scale * .6; occ.useTemporalFiltering = true; occ.samples.value = 8; occ.radius.value = .45; occ.thickness.value = .6; occ.scale.value = 1.15;
+    // every material that is built asks for this shader again, and three would compile it anew each time: a freeze of 0.2 s whenever something new comes into view
+    const setup = occ.setup as (b: N) => N; let made: N = null; occ.setup = function (this: N, b: N) { return made ??= setup.call(this, b); };
+    // compiling something new in the background must not run these passes: with its settings they would be compiled again as well
+    for (const n of [pre, occ]) { const run = n.updateBefore as (f: N) => unknown; n.updateBefore = function (this: N, f: N) { return f.renderer._precompilationState ? false : run.call(this, f); }; }
     const lit = pass(scene, camera, { samples: 0 }) as N; lit.name = 'lit'; lit.setResolutionScale(this.scale); lit.contextNode = builtinAOContext((occ.getTextureNode() as N).sample(screenUV).r); const litColor = lit.getTextureNode() as N, litDepth = lit.getTextureNode('depth') as N;
     // light beam of the chest lamp in dusty air: a short march with the lamp's own shadow map
     const near = uniform(camera.near), far = uniform(camera.far), shadow = texture(this.lampShadow()) as N; this.shadowTex = shadow;
@@ -35,7 +39,7 @@ export class Pipeline {
     const beamTex = rtt(beam, null as N, null as N, { type: THREE.HalfFloatType, depthBuffer: false, resolutionScale: this.scale * .5 } as N) as N;
     const fog = Fn(() => { const c = litColor.sample(screenUV).rgb, b = beamTex.sample(screenUV).rgb; return vec4(c.add(b), 1); })(), beauty = rtt(fog, null as N, null as N, { type: THREE.HalfFloatType, depthBuffer: false, resolutionScale: this.scale } as N) as N;
     const up = new Upscale(beauty, litDepth, vel, camera) as N; up.currentFrameWeight = .05; const sharp = up.getTextureNode() as N;
-    this.pipe = new THREE.RenderPipeline(this.renderer); this.pipe.outputColorTransform = false; this.pipe.outputNode = this.lens(up, sharp, vel) as N; this.ready = true;
+    this.passes = [pre, lit]; this.pipe = new THREE.RenderPipeline(this.renderer); this.pipe.outputColorTransform = false; this.pipe.outputNode = this.lens(up, sharp, vel) as N; this.ready = true;
   }
   private lampShadow(): THREE.Texture { const s = this.lamp.shadow as N; return s.map?.depthTexture ?? blackDepth; }
 
@@ -80,10 +84,25 @@ export class Pipeline {
   get aspect() { const s = this.renderer.domElement; return s.width / s.height; }
   /** Share of the screen resolution that is really drawn; the upscaler fills in the rest. */
   resolution(scale: number) { if (Math.abs(scale - this.scale) < .001) return; this.scale = scale; if (this.ready) { this.pipe.dispose?.(); this.ready = false; } }
+  private known = new Set<string>(); private met = new WeakSet<THREE.Object3D>(); /** New things are drawn once their shaders are compiled. */ patient = false;
+  /** Finds what is new in the scene and compiles its shaders in the background. Until that is done it stays out of the picture:
+   *  drawing it at once would stop the game for as long as the compiling takes, up to 0.7 s on the first visit. */
+  async arrivals() {
+    if (!this.ready) this.build(); const fresh: THREE.Mesh[] = [];
+    this.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || this.met.has(m) || !m.material || !m.geometry.attributes.position) return; this.met.add(m); const mats = Array.isArray(m.material) ? m.material : [m.material], kind = m as N, shape = Object.entries(m.geometry.attributes).map(([n, a]) => `${n}${a.itemSize}${(a as N).array?.constructor.name}${a.normalized}`).sort().join() + [!!kind.isSkinnedMesh, !!kind.isInstancedMesh, !!kind.isBatchedMesh, Object.keys(m.geometry.morphAttributes).length, !!m.geometry.index].join(), keys = mats.map((x) => x.uuid + shape); if (keys.some((k) => !this.known.has(k))) { keys.forEach((k) => this.known.add(k)); fresh.push(m); } });
+    if (!fresh.length) return; const r = this.renderer as N, was = fresh.map((m) => m.layers.mask), bag = new THREE.Object3D(); bag.children = fresh; const jobs: Promise<void>[] = [];
+    for (const p of this.passes) {
+      const s = this.scene, old = { over: s.overrideMaterial, see: r.transparent, to: r.getRenderTarget(), mrt: r.getMRT(), node: r.contextNode }, look = fresh.map((m) => [m.visible, m.frustumCulled] as const); p._setupRenderTarget(r); r.getDrawingBufferSize(_size); p.setSize(_size.x, _size.y);
+      s.overrideMaterial = p.overrideMaterial; r.transparent = p.transparent; r.setRenderTarget(p.renderTarget); r.setMRT(p._mrt); if (p.contextNode) r.contextNode = p._getContextNode(r); for (const m of fresh) { m.visible = true; m.frustumCulled = false; }
+      jobs.push(r.compileAsync(bag, this.camera, s)); // the list of what to compile is complete when this returns, so everything can go back at once
+      fresh.forEach((m, i) => { [m.visible, m.frustumCulled] = look[i]; }); s.overrideMaterial = old.over; r.transparent = old.see; r.setRenderTarget(old.to); r.setMRT(old.mrt); r.contextNode = old.node;
+    }
+    for (const m of fresh) m.layers.mask = 0; try { await Promise.all(jobs); } finally { fresh.forEach((m, i) => { m.layers.mask = was[i]; }); }
+  }
   render(w: Witness, dt: number) {
     if (!this.ready) this.build(); const u = this.u, r = this.renderer, s = r.domElement, a = s.width / s.height, L = w.lens(a), m = (this.lamp.shadow as N).map?.depthTexture; if (m && this.shadowTex.value !== m) this.shadowTex.value = m;
     u.half.value = L.h; u.curve.value = L.c; u.tx.value = L.tx; u.aspect.value = a; (u.rate.value as THREE.Vector3).copy(w.rate); u.dt.value = Math.min(dt, .1); this.lamp.updateMatrixWorld(); this.lamp.target.updateMatrixWorld(); (u.lampPos.value as THREE.Vector3).setFromMatrixPosition(this.lamp.matrixWorld); (u.lampDir.value as THREE.Vector3).setFromMatrixPosition(this.lamp.target.matrixWorld).sub(u.lampPos.value as THREE.Vector3).normalize(); u.lampOn.value = this.lamp.visible ? this.lamp.intensity : 0; (u.lampMatrix.value as THREE.Matrix4).copy(this.lamp.shadow.matrix);
-    this.pipe.render(); r.compute(this.meter); u.snap.value = 0;
+    if (this.blind) return; if (this.patient) void this.arrivals(); this.pipe.render(); r.compute(this.meter); u.snap.value = 0;
   }
 }
-const min3 = (c: N, m: number) => c.max(0).min(m); const blackDepth = new THREE.DepthTexture(1, 1); void cameraProjectionMatrix; void exp2; void instanceIndex; void output; void pow; void sqrt;
+const _size = new THREE.Vector2(); const min3 = (c: N, m: number) => c.max(0).min(m); const blackDepth = new THREE.DepthTexture(1, 1); void cameraProjectionMatrix; void exp2; void instanceIndex; void output; void pow; void sqrt;
