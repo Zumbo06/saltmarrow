@@ -67,6 +67,8 @@ export const ROOMS: Room[] = [
 export const ROOM = Object.fromEntries(ROOMS.map((r) => [r.id, r])) as Record<RoomId, Room>;
 export const ROOM_INDEX = Object.fromEntries(ROOMS.map((r, i) => [r.id, i])) as Record<RoomId, number>;
 
+/** GDD: once the boiler is lit, steam leaks across two corridors. Where, and which way it blows. */
+export const LEAKS: { room: RoomId; at: [number, number, number]; dir: [number, number, number] }[] = [{ room: 'cellar', at: [-10.6, -2.35, -4.3], dir: [.12, .1, 1] }, { room: 'cellarstair', at: [-14.6, .75, -1.5], dir: [0, .15, 1] }];
 export type ItemId =
   | 'heron_key' | 'eel_key' | 'crank_handle' | 'galvanic_cell' | 'cylinder1' | 'cylinder2' | 'cylinder3' | 'shell_loops' | 'huntsman'
   | 'bandage' | 'salts' | 'tonic' | 'lead' | 'steel' | 'buckshot' | 'phosphor';

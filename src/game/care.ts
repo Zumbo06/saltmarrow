@@ -6,16 +6,16 @@ import type { Game } from './game.ts';
 
 type Cure = 'bandage' | 'salts' | 'tonic';
 export class Care {
-  g: Game; doing: Cure | null = null; t = 0; /** health a bandage still has to give */ due = 0; private door: THREE.Object3D; private sewing = 0;
+  g: Game; doing: Cure | null = null; t = 0; /** health a bandage still has to give */ due = 0; private door: THREE.Object3D; /** seconds at the surgeon's case */ sewing = 0;
   constructor(g: Game) {
     this.g = g; const at = SPOTS.surgeonCase.at as Vec3, box = g.p.things.get('SurgeonsCase'); box.position.set(1.5, -2.55, -7.6); box.rotation.y = -Math.PI / 2; g.actors.add(box, 'theatre', .3); this.door = box.getObjectByName('SurgeonsCaseDoor')!;
-    g.interact.add({ id: 'surgeon', room: 'theatre', at: new THREE.Vector3(at[0] - .12, -2.25, at[2]), slack: .5, can: () => !g.state.is('case_used') && g.player.health < PLAYER.health, use: () => { this.sewing = 0; g.onSound('case', new THREE.Vector3(...at), .6); }, held: (dt) => { if (g.player.speed > .25) { this.sewing = 0; return; } this.sewing += dt; if (Math.floor(this.sewing / 1.5) !== Math.floor((this.sewing - dt) / 1.5)) g.onSound('stitch', g.player.eye, .5); if (this.sewing >= HEAL.surgeon.time) { g.state.set('case_used'); g.player.health = PLAYER.health; this.due = 0; g.interact.drop(); } }, letGo: () => { this.sewing = 0; } });
+    g.interact.add({ id: 'surgeon', room: 'theatre', at: new THREE.Vector3(at[0] - .12, -2.25, at[2]), slack: .5, can: () => !g.state.is('case_used') && g.player.health < PLAYER.health, use: () => { this.sewing = 0; }, held: (dt) => { if (g.player.speed > .25) { this.sewing = 0; return; } this.sewing += dt; if (this.sewing >= HEAL.surgeon.time) { g.state.set('case_used'); g.player.health = PLAYER.health; this.due = 0; g.interact.drop(); } }, letGo: () => { this.sewing = 0; } });
   }
   get busy() { return this.doing !== null; }
   reset() { this.doing = null; this.t = this.due = this.sewing = 0; }
   /** Blood lost stops the treatment, and the thing is not used up. */
   stop() { this.doing = null; }
-  start(c: Cure) { const g = this.g, h = g.player.health; if (this.doing || !g.state.has(c) || g.player.frozen) return; if (c !== 'tonic' && h + this.due >= PLAYER.health) return; if (c === 'tonic' && g.player.tonic > 5) return; this.doing = c; this.t = 0; g.held.close(); g.onSound(c === 'bandage' ? 'linen' : c === 'salts' ? 'jar' : 'cork', null, .5); }
+  start(c: Cure) { const g = this.g, h = g.player.health; if (this.doing || !g.state.has(c) || g.player.frozen) return; if (c !== 'tonic' && h + this.due >= PLAYER.health) return; if (c === 'tonic' && g.player.tonic > 5) return; this.doing = c; this.t = 0; g.held.close(); }
   /** Something chosen in the open satchel: it is used, or she turns it over in her hand. */
   fromBag(i: ItemId) { if (i === 'bandage' || i === 'salts' || i === 'tonic') this.start(i); else { this.g.held.toggle('satchel'); this.g.held.read(i, this.g.player.feet); } }
   private done(c: Cure) {

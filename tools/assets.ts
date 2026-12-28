@@ -11,6 +11,7 @@ const STEPS: { name: string; run: string; from: string[]; to: string[] }[] = [
   { name: 'textures', run: 'tools/textures.ts', from: ['tools/textures.ts', 'src/data/materials.ts', 'src/data/models.ts', ...glbs.filter((f) => f.endsWith('/manor.glb')), ...codec], to: [HOUSE + 'surface_color.ktx2', HOUSE + 'surface_normal.ktx2', HOUSE + 'surface_color_top.ktx2', HOUSE + 'surface_normal_top.ktx2', '.cache/bake/albedo.json'] },
   { name: 'atlas', run: 'tools/atlas.ts', from: ['tools/atlas.ts', 'src/data/atlas.ts', ...codec], to: [HOUSE + 'atlas.ktx2'] },
   { name: 'house', run: 'tools/build-house.ts', from: ['build-house', 'kit', 'shell', 'furniture', 'rooms', 'props', 'sets', 'stock', 'mesh'].map((f) => `tools/${f}.ts`).concat('tools/bake.py', 'src/data/house.ts', 'src/data/materials.ts', 'src/data/atlas.ts', 'src/data/models.ts', '.cache/bake/albedo.json', ...(glbs.length ? ['public/models/built.txt'] : [])), to: [HOUSE + 'house.json', HOUSE + 'props.bin', HOUSE + 'reflections.ktx2'] },
+  ...(existsSync(at('sound')) ? [{ name: 'sounds', run: 'tools/sounds.ts', from: ['tools/sounds.ts', ...readdirSync(at('sound'), { recursive: true, encoding: 'utf8' }).map((f) => 'sound/' + f)], to: ['public/sounds/index.json'] }] : []),
   { name: 'navigation', run: 'tools/nav.ts', from: ['tools/nav.ts', HOUSE + 'house.json'], to: [HOUSE + 'nav_small.bin', HOUSE + 'nav_large.bin'] },
 ];
 const force = process.argv.includes('--force'); if (!glbs.length) console.log('models: no .glb files in Assets/, skipped');

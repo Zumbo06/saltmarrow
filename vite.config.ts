@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  server: { port: 5173, watch: { ignored: ['**/.cache/**', '**/Assets/**', '**/public/**'] } },
+  server: { port: 5173, watch: { ignored: ['**/.cache/**', '**/Assets/**', '**/sound/**', '**/public/**'] } },
   build: {
     target: 'esnext',
     assetsInlineLimit: 0,

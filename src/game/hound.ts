@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { ENEMY } from '../data/balance.ts';
 import type { Spawn } from '../data/house.ts';
 import type { ActorModel } from '../engine/actor.ts';
-import { Creature, ease, pulse, rand, smooth, UP, wrap, type Blow } from './creature.ts';
+import { Creature, ease, pulse, rand, smooth, UP, wrap, type Blow, type Hum } from './creature.ts';
 import type { Foes } from './foes.ts';
 
 const E = ENEMY.hound, FEET = { hindpaw_l: .03, hindpaw_r: .03, forepaw_l: .03, forepaw_r: .03, forearm_l: .06, forearm_r: .06, shin_l: .06, shin_r: .06, pelvis: .16, spine_02: .24, head: .09, jaw_l: .08, jaw_r: .08 };
@@ -19,16 +19,16 @@ export class Hound extends Creature {
   // ---- senses
   hear(at: THREE.Vector3, strength: number) {
     if (this.mounted || this.deaf > 0) return; const asleep = this.mood === 'habit' && this.lie > .5; if (asleep && strength < .12) return; this.last.copy(at); this.fresh = 0; if (asleep || this.mood === 'habit') { this.do('rise'); this.say('growl', .6); this.feel(strength > .45 ? 'hunting' : 'suspicious'); return; }
-    if (this.mood !== 'hunting') { this.feel('hunting'); this.say('growl', .8); this.wait = rand(.7, 1.6); }
+    if (this.mood !== 'hunting') { this.feel('hunting'); this.say('bark', 1); this.wait = rand(.7, 1.6); }
   }
   shoved(dir: THREE.Vector3) { if (this.mounted) return; this.slip.addScaledVector(dir, 6); this.jolt(dir, 6, 6); if (this.act === 'crouch') this.act = ''; this.notice(); this.feel('hunting'); }
   /** The gardener's pipes have gone cold under it, or the grip has failed. */
-  wake() { if (this.mounted) { if (this.act !== 'off') { this.do('off'); this.say('growl', 1); this.g.onSound('snap', this.at.clone(), 1); } return; } if (this.mood !== 'habit') return; this.cold = true; this.last.copy(this.at); this.do('rise'); this.say('growl', .7); this.feel('searching'); }
+  wake() { if (this.mounted) { if (this.act !== 'off') { this.do('off'); this.say('growl', 1); this.g.onSound('bracket', this.at.clone(), 1); } return; } if (this.mood !== 'habit') return; this.cold = true; this.last.copy(this.at); this.do('rise'); this.say('growl', .7); this.feel('searching'); }
 
   think(dt: number) {
     this.deaf = Math.max(0, this.deaf - dt); this.teeth(dt); if (this.act) return this.acting(dt); if (this.away < .72 && this.mood !== 'habit' && this.deaf <= 0) this.notice(); // close enough to feel her breath
     switch (this.mood) {
-      case 'habit': this.rest0(dt); if (this.mounted) return; this.lie = Math.min(1, this.lie + dt * .7); if (Math.floor(this.clock / 3.1) !== Math.floor((this.clock - dt) / 3.1)) this.say('snore', .4); return;
+      case 'habit': this.rest0(dt); if (this.mounted) return; this.lie = Math.min(1, this.lie + dt * .7); return;
       case 'suspicious': this.lie = Math.max(0, this.lie - dt); if (this.since < 1.6) { this.rest0(dt); this.face(this.last, 2, dt); return; } if (Math.abs(this.go(this.last, 1.1, dt, 3)) < .9) this.feel('searching'); return;
       case 'hunting': return this.hunt(dt);
       case 'searching': if (this.since > 15 && !this.cold) return this.feel('returning'); this.roam(dt, this.cold && this.since > 15 ? 5 : 3, 1.15); return;
@@ -54,34 +54,36 @@ export class Hound extends Creature {
     switch (this.act) {
       case 'rise': this.lie = 1 - smooth((t - .3) / .9); break;
       case 'off': if (t < .55) break; if (t - dt < .55) { this.mounted = false; this.settles = true; this.lie = 0; this.from.copy(this.at); this.dash.copy(this.g.p.nav.floor(_a.copy(this.at).addScaledVector(this.forward, 1.3), 'small', 2) ?? this.at); this.say('rod', 1); } { const k = Math.min(1, (t - .55) / .5); this.at.lerpVectors(this.from, this.dash, k); this.at.y = this.from.y + (this.dash.y - this.from.y) * k * k + Math.sin(k * Math.PI) * .3; this.stand(); } break;
-      case 'crouch': if (t < WARN - .2) this.face(this.last, 5, dt); break;
+      case 'crouch': if (t < WARN - .2) this.face(this.last, 5, dt); if (t >= WARN - .42 && t - dt < WARN - .42) this.say('leap', 1); break;
       case 'leap': { const l = this.dash.length(), m = Math.min(dt * l / LEAP, l); this.step(this.dash.x / l * m, this.dash.z / l * m); if (!this.bitten && this.away < .95 && this.off() < 1.3) { this.bitten = true; this.g.hurt(E.bite, this.at); this.say('bite', 1); } break; }
       case 'yelp': if (!this.spot || this.at.distanceTo(this.spot) < .4) this.spot = this.about(_h.copy(this.at).multiplyScalar(2).sub(p.feet).setY(this.at.y), 2.5) ?? this.flank(); this.go(this.spot ?? this.last, Math.min(this.gone, 3.6), dt, 7); break;
     }
     if (t < (LASTS[this.act] ?? 1)) return; const was = this.act; this.act = ''; this.lean.identity(); this.roll = 0;
-    if (was === 'crouch') { this.bitten = false; this.dash.copy(this.last).sub(this.at).setY(0); const l = Math.min(this.drag ? 1 : 4.6, this.dash.length() + .5); this.dash.normalize().multiplyScalar(Math.max(.6, l)); this.do('leap'); this.say('leap', .9); } else if (was === 'leap') this.do('land'); else if (was === 'land') { this.wait = rand(1.3, 2.8); this.spot = null; this.side = -this.side; } else if (was === 'off') { this.notice(); this.feel('hunting'); this.wait = 1; } else if (was === 'yelp' || was === 'deaf') this.spot = null;
+    if (was === 'crouch') { this.bitten = false; this.dash.copy(this.last).sub(this.at).setY(0); const l = Math.min(this.drag ? 1 : 4.6, this.dash.length() + .5); this.dash.normalize().multiplyScalar(Math.max(.6, l)); this.do('leap'); } else if (was === 'leap') this.do('land'); else if (was === 'land') { this.wait = rand(1.3, 2.8); this.spot = null; this.side = -this.side; } else if (was === 'off') { this.notice(); this.feel('hunting'); this.wait = 1; } else if (was === 'yelp' || was === 'deaf') this.spot = null;
   }
 
   // ---- being shot
   react(b: Blow) {
     if (this.mounted) { this.wake(); return; } this.lie = 0; this.feel('hunting'); if (b.ammo === 'phosphor') { this.jolt(b.dir, 6, 8); this.do('yelp'); this.say('yelp', 1); return; } if (b.blast) { this.slip.copy(b.dir).setY(0).normalize().multiplyScalar(9); this.jolt(b.dir, 10, 12); this.do('down'); this.say('yelp', 1); return; }
     switch (b.region) {
-      case 'plate': this.jolt(b.dir, 2, 14); this.deaf = 2; this.fresh = 99; this.last.copy(this.at); this.do('deaf'); this.feel('searching'); this.say('ring', 1); break;
+      case 'plate': this.jolt(b.dir, 2, 14); this.deaf = 2; this.fresh = 99; this.last.copy(this.at); this.do('deaf'); this.feel('searching'); this.say('plate', 1); break;
       case 'jaws': this.jolt(b.dir, 4, 16); this.spot = null; this.do('yelp'); this.say('yelp', 1); break;
       case 'lung': this.jolt(b.dir, 8, 4); this.limp = true; this.say('bellows_torn', 1); this.slip.copy(b.dir).setY(0).normalize().multiplyScalar(3); this.do('skid'); break;
-      case 'foreleg': this.slip.copy(this.forward).multiplyScalar(this.speed > 2 ? 9 : 3); this.jolt(b.dir, 3, 3); this.do('trip'); this.say('snap', .8); break;
+      case 'foreleg': this.slip.copy(this.forward).multiplyScalar(this.speed > 2 ? 9 : 3); this.jolt(b.dir, 3, 3); this.do('trip'); this.say('skid', 1); break;
       case 'hind': this.jolt(b.dir, 5, 3); if (!this.drag) { this.drag = true; this.do('trip'); } this.say('yelp', .7); break;
-      default: this.jolt(b.dir, 8, 6); this.bits++; this.slip.copy(b.dir).setY(0).normalize().multiplyScalar(4); this.roll = this.local(b.dir)[0] > 0 ? 1 : -1; this.do('skid'); this.say('yelp', .6);
+      default: this.jolt(b.dir, 8, 6); this.bits++; this.slip.copy(b.dir).setY(0).normalize().multiplyScalar(4); this.roll = this.local(b.dir)[0] > 0 ? 1 : -1; this.do('skid'); this.say('yelp', .7); this.say('skid', .8);
     }
   }
-  die(b: Blow | null) { this.settles = true; if (this.mounted) { this.mounted = false; this.at.copy(this.g.p.nav.floor(_a.copy(this.at).addScaledVector(this.forward, 1), 'small', 2) ?? this.at); } this.lie = 0; if (b) { this.jolt(b.dir, 9, 10); this.slip.copy(b.dir).setY(0).normalize().multiplyScalar(b.blast ? 8 : 3 + this.speed * .8); this.roll = this.local(b.dir)[0] > 0 ? 1 : -1; } else this.roll = 1; this.say('yelp', 1); }
-  fall(_dt: number) { const t = this.t; if (t > .5 && t - _dt <= .5) this.say('fall', .7); if (t > 1.9) this.finish(); }
+  die(b: Blow | null) { this.settles = true; if (this.mounted) { this.mounted = false; this.at.copy(this.g.p.nav.floor(_a.copy(this.at).addScaledVector(this.forward, 1), 'small', 2) ?? this.at); } this.lie = 0; if (b) { this.jolt(b.dir, 9, 10); this.slip.copy(b.dir).setY(0).normalize().multiplyScalar(b.blast ? 8 : 3 + this.speed * .8); this.roll = this.local(b.dir)[0] > 0 ? 1 : -1; } else this.roll = 1; this.say('hound_dies', 1); }
+  fall(_dt: number) { if (this.t > 1.9) this.finish(); }
   rest() { this.dead = this.still = true; this.mounted = false; this.settles = true; this.roll = 1; this.t = 9; this.body.near(false); this.body.pose.clear(); this.pose(0); this.settle(); }
 
+  /** Asleep, awake, or with a torn lung: its breath says which. */
+  get hum(): Hum[] { return [this.lie > .5 && this.mood === 'habit' ? ['hound/sleep_loop', 1.5, 1] : this.limp ? ['hound/lung_wheeze_loop', 1, 1] : ['hound/bellows_breath_loop', this.mounted ? .6 : 1, this.mood === 'hunting' ? 1.2 : 1]]; }
   // ---- how it moves
   pose(dt: number) {
     const q = this.body.pose, B = this.body, T = this.clock, t = this.t, a = this.act; if (this.mounted) { q.at('Attack', RAISED - .02); const k = a === 'off' ? Math.sin(t * 70) * .05 * t : 0; B.bend('spine_01', 0, k, k); B.bend('head', -.1 + k * 2, .2, 0); return; }
-    this.phase += this.speed * dt; const fast = this.speed > 2.1; this.run += ((fast ? 1 : 0) - this.run) * ease(8, dt); this.walk += ((this.speed > .08 ? 1 : 0) - this.walk) * ease(8, dt); q.at('Idle', T % q.length('Idle')); if (this.walk > .01) q.mix('Walk', this.phase / WALK * .8 % q.length('Walk'), this.walk); if (this.run > .01) q.mix('Run', this.phase / RUN % q.length('Run'), this.run); const step = fast ? 1 : .42; if (this.speed > .1 && Math.floor(this.phase / step) !== Math.floor((this.phase - this.speed * dt) / step)) this.g.onSound('claws', this.at.clone(), fast ? .5 : .25);
+    this.phase += this.speed * dt; const fast = this.speed > 2.1; this.run += ((fast ? 1 : 0) - this.run) * ease(8, dt); this.walk += ((this.speed > .08 ? 1 : 0) - this.walk) * ease(8, dt); q.at('Idle', T % q.length('Idle')); if (this.walk > .01) q.mix('Walk', this.phase / WALK * .8 % q.length('Walk'), this.walk); if (this.run > .01) q.mix('Run', this.phase / RUN % q.length('Run'), this.run); const step = fast ? 1 : .42; if (this.speed > .1 && Math.floor(this.phase / step) !== Math.floor((this.phase - this.speed * dt) / step)) this.g.onSound(Math.floor(this.phase / step) & 1 ? 'claws' : 'paws', this.at.clone(), fast ? 1 : .6);
     if (this.dead) { const k = smooth(t / .55), r = this.roll * 1.25 * k; q.mix('Death', Math.min(LIE, .3 + t * 1.6), k); this.lean.setFromAxisAngle(_h.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)), -r); for (const e of ['_l', '_r']) { B.bend('upperarm' + e, -.5 * k, 0, 0); B.bend('thigh' + e, -.4 * k, 0, 0); } B.bend('neck', .15 * k, 0, 0); this.shaken('spine_02', 'head'); return; }
     if (this.lie > .001) { const k = smooth(this.lie); q.mix('Death', LIE, k); B.bend('neck', .1 * k, .35 * k, 0); const br = Math.sin(T * 2.03) * k; B.bend('spine_02', br * .025, 0, 0); if (B.has('bellows')) B.move('bellows', br * .008, 0, 0); }
     if (a === 'crouch') { const k = smooth(t / .5); q.mix('Attack', .34 * smooth(t / WARN), k); B.bend('head', Math.sin(t * 40) * .02 * k, 0, 0); } else if (a === 'leap') q.mix('Attack', .34 + .24 * Math.min(1, t / LEAP), 1); else if (a === 'land') q.mix('Attack', .58 + t, 1 - smooth(t / .55));

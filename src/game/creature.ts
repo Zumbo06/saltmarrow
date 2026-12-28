@@ -9,7 +9,8 @@ import { DOOR, STATIC } from '../engine/physics.ts';
 import type { Lit } from '../engine/prop.ts';
 import type { DoorView } from './doors.ts';
 import type { Foes } from './foes.ts';
-import type { Game, Sound } from './game.ts';
+import type { Sound } from '../data/sounds.ts';
+import type { Game } from './game.ts';
 import type { Struck } from './guns.ts';
 import { carry, hole, splatter, type Wound } from './wounds.ts';
 
@@ -24,6 +25,8 @@ export const pulse = (t: number, a: number, b: number, r: number) => smooth((t -
 export const UP = new THREE.Vector3(0, 1, 0);
 const HOLES = 7;
 
+/** An endless sound, its share of the volume and its speed. */
+export type Hum = [name: string, v: number, rate: number];
 export abstract class Creature {
   g: Game; foes: Foes; spawn: Spawn; kind: EnemyKind; body: Body; lit: Lit; room: RoomId; at = new THREE.Vector3(); yaw: number; /** how the whole body is tipped over */ lean = new THREE.Quaternion();
   health: number; mood: Mood = 'habit'; /** seconds in this mood */ since = 0; dead = false; /** a body that has come to rest */ still = false; /** what it is doing right now, and for how long */ act = ''; t = 0;
@@ -48,6 +51,7 @@ export abstract class Creature {
   // ---- what the kinds decide for themselves
   abstract think(dt: number): void; abstract pose(dt: number): void; abstract react(b: Blow): void; abstract die(b: Blow | null): void; abstract fall(dt: number): void;
   /** Lies where an earlier session left it. */ abstract rest(): void;
+  /** What it sounds like as long as it lives. */ abstract get hum(): Hum[];
   /** A noise reached it; 1 is right beside it, 0 the edge of hearing. */ abstract hear(at: THREE.Vector3, strength: number): void;
   /** Ines pushes it away from her. */ shoved(dir: THREE.Vector3) { this.slip.addScaledVector(dir, 4.5); }
   /** The story calls it. */ wake() { this.notice(); this.feel('hunting'); }

@@ -43,7 +43,7 @@ export class Foes {
       const w = this.waiting[i], lies = s.dead[w.id], called = this.called.has(w.id); if ((this.depth.get(w.room) ?? 9) > 2) continue; const early = w.habit === 'mounted' || w.habit === 'fold'; if (!lies && !called && w.when && !s.is(w.when) && !early) continue; const m = this.models.get(this.name(w)); if (!m) { this.fetch(this.name(w)); continue; }
       if (this.age > 1.5 && !early && this.sees(w)) continue; /* nothing appears in view */ this.waiting.splice(i, 1); const c = this.make(w, m);
       if (lies) { c.at.set(lies[0], lies[1], lies[2]); c.yaw = lies[3]; c.room = g.p.house.roomAt(_a.copy(c.at).setY(c.at.y + .5), w.room); g.actors.enter(c.lit, c.room); c.rest(); continue; }
-      if (w.kind === 'groom' && s.is('groom_out') && !called) { c.at.set(STALL.at[0], STALL.at[1], STALL.at[2] + 2.3); c.last.copy(c.at); c.feel('searching'); } if (w.habit !== 'mounted' && w.habit !== 'fold') c.stand(); if (w.id === 'r1' && called) { const door = g.doors.get('cellar_boiler'); if (door.target < .5) { g.doors.set('cellar_boiler', true, c.at); g.onSound('door_iron', door.handle, .8); } c.last.set(-13.4, c.at.y, -8.4); c.feel('suspicious'); c.since = 2; } else if (called) c.wake();
+      if (w.kind === 'groom' && s.is('groom_out') && !called) { c.at.set(STALL.at[0], STALL.at[1], STALL.at[2] + 2.3); c.last.copy(c.at); c.feel('searching'); } if (w.habit !== 'mounted' && w.habit !== 'fold') c.stand(); if (w.id === 'r1' && called) { const door = g.doors.get('cellar_boiler'); if (door.target < .5) { g.doors.set('cellar_boiler', true, c.at); g.onSound('open_iron', door.handle, 1); } c.last.set(-13.4, c.at.y, -8.4); c.feel('suspicious'); c.since = 2; } else if (called) c.wake();
     }
   }
   /** Could Ines see somebody standing there? */

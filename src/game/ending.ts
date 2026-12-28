@@ -22,7 +22,7 @@ export class Ending {
   }
   update(dt: number) {
     if (this.t < 0) return; const g = this.g, was = this.t; if (!this.there && was >= CUT - .2) { if (!this.mixer || !this.home) return; this.arrive(); } this.t += dt; const t = this.t, past = (s: number) => was < s && t >= s;
-    g.glass.dark = t < CUT ? Math.min(1, t / .12) : t < FADE ? Math.max(0, 1 - (t - CUT) / 1.2) : Math.min(1, (t - FADE) / 1.3); if (past(CUT)) { g.glass.tear(.18); g.onSound('cut', null, .6); } if (past(CUT + 1)) g.onSay('Ines: Order served.', 2.2); if (past(HAND)) g.onSound(g.state.doses > 0 ? 'salts' : 'cloth', null, .6); if (past(HAND + 2.4) && g.state.doses > 0) g.onSound('crust', null, 1); if (this.there) { this.mixer!.update(t > HAND ? dt : 0); this.rig.position.copy(g.player.eye); this.rig.quaternion.setFromEuler(_e.set(g.player.pitch, g.player.yaw, 0, 'YXZ')); } if (past(FADE)) g.glass.tear(.12); if (past(END)) g.onOver(true);
+    g.glass.dark = t < CUT ? Math.min(1, t / .12) : t < FADE ? Math.max(0, 1 - (t - CUT) / 1.2) : Math.min(1, (t - FADE) / 1.3); if (past(CUT)) { g.glass.tear(.18); g.onSound('cut', null, .6); } if (past(CUT + 1)) { g.onSay('Ines: Order served.', 2.2); g.onSound('ines_end', null, 1); } if (past(HAND)) g.onSound(g.state.doses > 0 ? 'final_healed' : 'final_bleeding', null, 1); if (this.there) { this.mixer!.update(t > HAND ? dt : 0); this.rig.position.copy(g.player.eye); this.rig.quaternion.setFromEuler(_e.set(g.player.pitch, g.player.yaw, 0, 'YXZ')); } if (past(FADE)) { g.glass.tear(.12); g.onSound('spool', null, 1); } if (past(END)) g.onOver(true);
   }
 }
 const _e = new THREE.Euler();

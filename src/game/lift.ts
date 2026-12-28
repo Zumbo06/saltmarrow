@@ -10,7 +10,7 @@ export class Lift {
   g: Game; /** 0 in the hall, 1 at the well */ ride = 0; private state: 'top' | 'closing' | 'down' | 'bottom' = 'top'; private wait = 0;
   constructor(g: Game) { this.g = g; g.interact.add({ id: 'lift:lever', room: 'hall', at: new THREE.Vector3(...SPOTS.liftLever.at), slack: .5, can: () => this.state === 'top' && g.state.is('voices_done') && this.inside(), use: () => this.start() });
     // GDD: whoever skipped the shotgun finds Inspector Hale's own on the floor of the cabin
-    g.interact.add({ id: 'lift:gun', room: ['hall', 'lift', 'well'], at: this.gunAt, slack: .4, can: () => !!this.gun && !this.gun.root.userData.hidden, use: () => { if (!g.state.give('huntsman')) return; this.gun!.root.userData.hidden = true; g.onSound('take', g.player.eye, .8); void g.guns.load('huntsman'); } });
+    g.interact.add({ id: 'lift:gun', room: ['hall', 'lift', 'well'], at: this.gunAt, slack: .4, can: () => !!this.gun && !this.gun.root.userData.hidden, use: () => { if (!g.state.give('huntsman')) return; this.gun!.root.userData.hidden = true; g.onSound('take_gun', g.player.eye, 1); void g.guns.load('huntsman'); } });
   }
   private gun: Lit | null = null; private gunAt = new THREE.Vector3(); private laying = false;
   private lay() {
@@ -19,6 +19,7 @@ export class Lift {
   }
   /** Is Ines standing in the cabin? */
   inside() { const f = this.g.player.feet; return Math.abs(f.x - LIFT.at[0]) < IN.x && Math.abs(f.z - LIFT.at[2]) < IN.z; }
+  /** the cabin */ get cabin() { return this.at(); }
   get moving() { return this.state === 'closing' || this.state === 'down'; }
   private start() { const g = this.g; g.state.set('lift_down'); this.state = 'closing'; this.wait = 2.6; g.doors.set('hall_lift', false); g.onSound('lift', this.at(), 1); void g.save('lift', { room: 'lift', feet: [LIFT.at[0], LIFT.at[1] - LIFT.depth + .21, LIFT.at[2]], yaw: Math.PI, ajar: [] }); }
   private at() { return new THREE.Vector3(LIFT.at[0], LIFT.at[1] + 1.5 - this.depth, LIFT.at[2]); }
