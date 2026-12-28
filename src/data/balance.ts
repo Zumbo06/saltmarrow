@@ -3,13 +3,13 @@ import type { EnemyKind } from './house.ts';
 
 export const PLAYER = {
   health: 100, walk: 1.9, crouch: 1.0, sprint: 4.0, sprintSeconds: 5,
-  camera: { stand: 1.35, crouch: .85 }, reach: 1.2,
+  /** her eyes; the design document has the camera on her chest, at 1.35 and .85 */ camera: { stand: 1.62, crouch: .93 }, /** how tall she is for walls and ceilings */ tall: { stand: 1.72, crouch: .98 }, reach: 1.2, /** highest and lowest thing she can touch, from the eyes */ up: .65, down: 1.95,
   shove: { push: 1.5, recovery: 1.2 },
 } as const;
 
 export const AIM = { zoneX: 18, zoneY: 12, limit: 26, sights: 5, drift: 1.5 } as const; // degrees, seconds
 
-export const LENS = { fov: 110, min: 90, max: 120, fisheye: .7, rollingShutter: .012, exposure: .8, whiteBalance: 1.5, lampAngle: 45 } as const;
+export const LENS = { fov: 98, min: 75, max: 120, fisheye: .3, rollingShutter: .012, exposure: .8, whiteBalance: 1.5, lampAngle: 45 } as const;
 export const STABILISER = { lag: .09, absorb: 6, breath: .3, bob: .01, hitTilt: 15 } as const;
 
 export type Ammo = 'lead' | 'steel' | 'buckshot' | 'phosphor';

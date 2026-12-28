@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { MAX_ACTIVE } from '../data/balance.ts';
 import { DOORS, SPAWNS, STALL, type RoomId, type Spawn } from '../data/house.ts';
+import { doorSound } from '../data/sounds.ts';
 import { loadActor, type ActorModel } from '../engine/actor.ts';
 import { prop, type Lit } from '../engine/prop.ts';
 import type { Physics } from '../engine/physics.ts';
@@ -15,6 +16,8 @@ import { Groom } from './groom.ts';
 import type { Struck } from './guns.ts';
 import { Hound } from './hound.ts';
 
+/** Kinds of doors with a handle that a hand, a head or a hoof can deal with. */
+const OPENABLE = new Set(['panel', 'double', 'barred', 'iron']);
 const ATTACKS = new Set(['swing', 'grab', 'hold', 'clutch', 'crouch', 'leap', 'rear', 'charge', 'stamp']);
 export class Foes {
   g: Game; list: Creature[] = []; debris: Debris; stall: Stall; /** who has hold of Ines */ grip: Creature | null = null; /** off for tests that only walk through the puzzles */ on = true; hole = new THREE.MeshBasicMaterial({ color: 0x090303, side: THREE.DoubleSide });
@@ -60,12 +63,17 @@ export class Foes {
   may(c: Creature) { let n = 0; for (const o of this.list) if (o !== c && !o.dead && ATTACKS.has(o.act)) { if (c.kind === 'hound' && o.kind === 'hound') return false; n++; } return n < 2; }
   /** What is between two points that creatures do not pass: shut doors, and the door of the Porter's Lodge even when it is open. */
   shut(a: THREE.Vector3, b: THREE.Vector3): DoorView | null { const v = this.g.doors.between(a, b); if (v) return v; const l = this.g.doors.get('hall_lodge'), d = l.def; return Math.abs(a.y - d.at[1]) < 1 && (a.x - d.at[0]) * (b.x - d.at[0]) <= 0 && Math.abs((a.z + b.z) / 2 - d.at[2]) < d.w ? l : null; }
+  /** Can it get this door open? Only while it is after her, and only a door that she could walk through herself. The one of the Lodge never. */
+  opens(c: Creature, v: DoorView): boolean { const d = v.def, s = this.g.state; return c.mood === 'hunting' && d.id !== 'hall_lodge' && OPENABLE.has(d.kind) && v.sealed <= 0 && (d.opensFrom ? s.opened.has(d.id) : !d.lock || s.opened.has(d.id) || d.lock.type === 'item' && s.has(d.lock.item)); }
+  force(c: Creature, v: DoorView, speed: number) { if (v.target > .5) return; this.g.doors.force(v.def.id, c.at, speed); this.g.onSound(doorSound(v.def, true), v.handle, 1); }
   /** The doorway that a walk of `long` metres leads through. */
   gap(at: THREE.Vector3, dir: THREE.Vector3, long: number): string | null { for (const d of DOORS) { if (d.w > 4 || Math.abs(d.at[1] - at.y) > 1) continue; const ax = d.along === 'x', p = ax ? d.at[2] - at.z : d.at[0] - at.x, v = ax ? dir.z : dir.x, t = p / (v || 1e-6); if (t < -.6 || t > long) continue; const side = ax ? at.x + dir.x * t - d.at[0] : at.z + dir.z * t - d.at[2]; if (Math.abs(side) < d.w / 2 + .35) return d.id; } return null; }
   fell(c: Creature) { if (this.grip === c) this.grip = null; }
 
   update(dt: number) {
     this.stall.update(dt); this.debris.update(dt); if (!this.on) return; this.age += dt; this.arrive(); const p = this.g.player; if (p.noise > 0) this.noise(p.feet, p.noise);
+    // whoever stands behind a door that opens is pushed out of the way of the leaf
+    for (const v of this.g.doors.all.values()) if (v.moving) for (const c of this.list) if (!c.dead && this.g.doors.touches(v, c.at, c.girth, _a)) c.aside(_a, dt);
     const up = this.list.filter((c) => !c.still), near = (c: Creature) => (c.dead ? -99 : 0) + c.at.distanceTo(p.feet) - (c.mood === 'hunting' ? 20 : 0) - (c.act ? 20 : 0) + Math.abs(c.at.y - p.feet.y) * 3; up.sort((a, b) => near(a) - near(b)); let n = 0; for (const c of up) { if (c.dead) { c.update(dt); continue; } if (n >= MAX_ACTIVE) break; if (near(c) > 26 && !this.g.p.house.rooms.get(c.room)!.visible) break; n++; c.update(dt); }
   }
   /** Is anything after her? */

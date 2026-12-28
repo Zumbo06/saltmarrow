@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-simd-compat';
 import * as THREE from 'three/webgpu';
 import type { HouseIndex } from './house.ts';
 import { ROOMS, type RoomId } from '../data/house.ts';
+import { PLAYER as SELF } from '../data/balance.ts';
 
 export const SOUND = ['stone', 'wood', 'metal', 'soft', 'glass', 'flesh', 'soil'] as const;
 // collision groups: member bits in the upper half, filter bits in the lower
@@ -12,18 +13,18 @@ const SKIN = .012, STEP = .34, SNAP = .36, FLOOR = .58;
 export const groups = (is: number, hits: number) => (is << 16 | hits) >>> 0;
 
 export class Physics {
-  world!: RAPIER.World; body!: RAPIER.RigidBody; capsule!: RAPIER.Collider; /** the lift cabin: the only floor that moves */ cabin!: RAPIER.RigidBody; private onFloor = true; surface = new Map<number, number>(); radius = .27; half = .55; private ray!: RAPIER.Ray; private acc = 0;
+  world!: RAPIER.World; body!: RAPIER.RigidBody; capsule!: RAPIER.Collider; /** the lift cabin: the only floor that moves */ cabin!: RAPIER.RigidBody; private onFloor = true; surface = new Map<number, number>(); radius = .27; half = SELF.tall.stand / 2 - .27; private ray!: RAPIER.Ray; private acc = 0; /** her outline for the sweeps. The one a collider hands out keeps the height it had when it was first asked for */ private outline!: RAPIER.Capsule;
   async load(index: HouseIndex) {
     await RAPIER.init(); this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
     this.cabin = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     for (const r of ROOMS) for (const c of index.rooms[r.id as RoomId].colliders) { const glass = c[10] === 4, d = RAPIER.ColliderDesc.cuboid(c[3], c[4], c[5]).setTranslation(c[0], c[1], c[2]).setRotation({ x: c[6], y: c[7], z: c[8], w: c[9] }).setFriction(.8).setCollisionGroups(groups(glass ? WINDOW : STATIC, 0xffff)); this.surface.set((c[11] ? this.world.createCollider(d, this.cabin) : this.world.createCollider(d)).handle, c[10]); }
-    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); this.capsule = this.world.createCollider(RAPIER.ColliderDesc.capsule(this.half, this.radius).setCollisionGroups(groups(PLAYER, STATIC | DOOR | ENEMY | WINDOW)), this.body);
+    this.body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); this.capsule = this.world.createCollider(RAPIER.ColliderDesc.capsule(this.half, this.radius).setCollisionGroups(groups(PLAYER, STATIC | DOOR | ENEMY | WINDOW)), this.body); this.outline = new RAPIER.Capsule(this.half, this.radius);
     this.world.step();
   }
   /** Feet position. */
   place(p: THREE.Vector3) { this.onFloor = true; const y = p.y + this.half + this.radius + .02; this.body.setTranslation({ x: p.x, y, z: p.z }, true); this.body.setNextKinematicTranslation({ x: p.x, y, z: p.z }); this.world.propagateModifiedBodyPositionsToColliders(); }
   lowerCabin(y: number, now = false) { if (now) this.cabin.setTranslation({ x: 0, y, z: 0 }, true); this.cabin.setNextKinematicTranslation({ x: 0, y, z: 0 }); if (now) this.world.propagateModifiedBodyPositionsToColliders(); }
-  crouch(on: boolean): boolean { const h = on ? .22 : .55; if (Math.abs(h - this.half) < .01) return on; if (!on) { const t = this.body.translation(), hit = this.cast(new THREE.Vector3(t.x, t.y, t.z), _up, 1.05, STATIC | DOOR); if (hit) return true; } const t = this.body.translation(), dy = h - this.half; this.half = h; this.capsule.setHalfHeight(h); this.body.setTranslation({ x: t.x, y: t.y + dy, z: t.z }, true); return on; }
+  crouch(on: boolean): boolean { const h = (on ? SELF.tall.crouch : SELF.tall.stand) / 2 - this.radius; if (Math.abs(h - this.half) < .01) return on; if (!on) { const t = this.body.translation(), hit = this.cast(new THREE.Vector3(t.x, t.y, t.z), _up, SELF.tall.stand - SELF.tall.crouch / 2 - .02, STATIC | DOOR); if (hit) return true; } const t = this.body.translation(), dy = h - this.half; this.half = h; this.capsule.setHalfHeight(h); this.outline = new RAPIER.Capsule(h, this.radius); this.body.setTranslation({ x: t.x, y: t.y + dy, z: t.z }, true); return on; }
   /** Moves the capsule and returns whether it stands on something. `out` is what it really travelled.
    *  Slides along walls, follows slopes, climbs steps and stays on the floor when walking down. */
   move(d: THREE.Vector3, out: THREE.Vector3): boolean {
@@ -34,7 +35,7 @@ export class Physics {
     out.set(p.x - t.x, p.y - t.y, p.z - t.z); this.body.setNextKinematicTranslation(p); return this.onFloor;
   }
   /** How far the capsule can go from `p` along a vector before it touches something; the normal of what it touched is left in `_n`. */
-  private sweep(p: { x: number; y: number; z: number }, x: number, y: number, z: number): number { const len = Math.hypot(x, y, z); if (len < 1e-9) return 0; const h = this.world.castShape(p, _rot, { x: x / len, y: y / len, z: z / len }, this.capsule.shape, 0, len, false, undefined, groups(PLAYER, STATIC | DOOR | ENEMY | WINDOW), this.capsule); if (!h) return len; _n.set(-h.normal2.x, -h.normal2.y, -h.normal2.z); return h.time_of_impact; }
+  private sweep(p: { x: number; y: number; z: number }, x: number, y: number, z: number): number { const len = Math.hypot(x, y, z); if (len < 1e-9) return 0; const h = this.world.castShape(p, _rot, { x: x / len, y: y / len, z: z / len }, this.outline, 0, len, false, undefined, groups(PLAYER, STATIC | DOOR | ENEMY | WINDOW), this.capsule); if (!h) return len; _n.set(-h.normal2.x, -h.normal2.y, -h.normal2.z); return h.time_of_impact; }
   private slide(p: THREE.Vector3, x: number, z: number) {
     let gx = 0, gz = 0, wx = 0, wz = 0, walls = 0; // slope under the feet as rise per metre, and the wall touched before
     for (let i = 0; i < 5; i++) {

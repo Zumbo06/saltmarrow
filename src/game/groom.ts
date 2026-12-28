@@ -20,6 +20,7 @@ export class Groom extends Creature {
   /** Two blows against the doors of the stall, and then they give way. */
   wake() { if (this.mood !== 'habit') return; this.notice(); this.feel('hunting'); this.do('burst'); }
 
+  protected override get way0() { return { hits: [.45, 1.1], open: 1.15, speed: 3 }; }
   think(dt: number) {
     this.open = Math.max(0, this.open - dt); this.cool -= dt; if (this.act) { this.acting(dt); return; } if (this.away < 1.1) this.notice();
     switch (this.mood) {

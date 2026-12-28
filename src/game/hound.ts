@@ -25,6 +25,7 @@ export class Hound extends Creature {
   /** The gardener's pipes have gone cold under it, or the grip has failed. */
   wake() { if (this.mounted) { if (this.act !== 'off') { this.do('off'); this.say('growl', 1); this.g.onSound('bracket', this.at.clone(), 1); } return; } if (this.mood !== 'habit') return; this.cold = true; this.last.copy(this.at); this.do('rise'); this.say('growl', .7); this.feel('searching'); }
 
+  protected override get way0() { return { hits: [.3, .95, 1.55], open: 1.6, speed: 2.4 }; }
   think(dt: number) {
     this.deaf = Math.max(0, this.deaf - dt); this.teeth(dt); if (this.act) return this.acting(dt); if (this.away < .72 && this.mood !== 'habit' && this.deaf <= 0) this.notice(); // close enough to feel her breath
     switch (this.mood) {

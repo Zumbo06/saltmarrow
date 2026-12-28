@@ -30,7 +30,7 @@ export type Hum = [name: string, v: number, rate: number];
 export abstract class Creature {
   g: Game; foes: Foes; spawn: Spawn; kind: EnemyKind; body: Body; lit: Lit; room: RoomId; at = new THREE.Vector3(); yaw: number; /** how the whole body is tipped over */ lean = new THREE.Quaternion();
   health: number; mood: Mood = 'habit'; /** seconds in this mood */ since = 0; dead = false; /** a body that has come to rest */ still = false; /** what it is doing right now, and for how long */ act = ''; t = 0;
-  /** where it believes her to be, and how long ago it noticed */ last = new THREE.Vector3(); fresh = 99; speed = 0; clock = Math.random() * 20; burning = 0; /** thrown or pushed: metres a second that wear off */ slip = new THREE.Vector3(); /** the shut door that keeps it from her */ stuck: DoorView | null = null;
+  /** where it believes her to be, and how long ago it noticed */ last = new THREE.Vector3(); fresh = 99; speed = 0; clock = Math.random() * 20; burning = 0; /** thrown or pushed: metres a second that wear off */ slip = new THREE.Vector3(); /** the shut door that keeps it from her */ stuck: DoorView | null = null; /** seconds it has been at that door */ private trying = 0;
   protected size: Size = 'small'; protected radius = .27; protected tall = .6; protected wounds: Wound[] = []; protected way: THREE.Vector3[] | null = null; protected settles = true; private goal = new THREE.Vector3(1e9, 0, 0); private replan = 0; private holes = 0; private solid: ReturnType<Game['p']['phys']['creature']> | null = null;
   // springs that throw head and chest about when something hits them: forward, sideways, and their speeds
   protected chest = [0, 0, 0, 0]; protected neck = [0, 0, 0, 0];
@@ -95,9 +95,19 @@ export abstract class Creature {
   go(to: THREE.Vector3, speed: number, dt: number, turn = 4): number {
     if ((this.replan -= dt) <= 0 || this.goal.distanceTo(to) > .8) { this.goal.copy(to); this.way = this.g.p.nav.path(this.at, to, this.size); this.replan = rand(.4, .6); } const w = this.way; if (!w?.length) { this.rest0(dt); return -1; }
     const flat = (p: THREE.Vector3) => Math.hypot(p.x - this.at.x, p.z - this.at.z); while (w.length > 1 && flat(w[0]) < .22) w.shift(); const next = w[0], d = flat(next); let left = d; for (let i = 1; i < w.length; i++) left += w[i].distanceTo(w[i - 1]);
-    if (d > .02) { const probe = _t.copy(next).sub(this.at).setY(0).multiplyScalar(Math.min(1, (.55 + this.radius) / d)).add(this.at); this.stuck = this.foes.shut(this.at, probe); if (this.stuck) { this.face(next, turn, dt); this.rest0(dt); return -1; } } else this.stuck = null;
+    if (d > .02) { const probe = _t.copy(next).sub(this.at).setY(0).multiplyScalar(Math.min(1, (.55 + this.radius) / d)).add(this.at); this.stuck = this.foes.shut(this.at, probe); if (this.stuck) { this.face(next, turn, dt); this.rest0(dt); this.force(this.stuck, dt); return -1; } } else this.stuck = null; this.trying = 0;
     const a = d > .02 ? this.face(next, turn, dt) : 0, want = left < .12 ? 0 : speed * Math.max(0, Math.cos(Math.min(Math.PI / 2, a * 1.15))) * Math.min(1, .35 + left * 1.5); this.speed += (want - this.speed) * ease(7, dt); if (d > .001) { const m = Math.min(d, this.speed * dt) / d; this.step((next.x - this.at.x) * m, (next.z - this.at.z) * m); } return left;
   }
+  /** How it deals with a shut door: at which moments it throws itself against it, when it is through, and how fast the leaf swings then. */
+  protected get way0(): { hits: number[]; open: number; speed: number } { return { hits: [.35], open: 1.15, speed: 1.15 }; }
+  /** Works at the door in its way. */
+  private force(v: DoorView, dt: number) {
+    if (!this.foes.opens(this, v)) { this.trying = 0; return; } const w = this.way0, was = this.trying; this.trying += dt; for (const [i, t] of w.hits.entries()) if (was < t && this.trying >= t) { this.g.doors.try(v.def.id); this.g.onSound(w.speed > 1.5 ? 'ram' : 'knock', v.handle.clone(), .7 + i * .15); this.chest[2] += w.speed > 1.5 ? 6 : 3; }
+    if (this.trying >= w.open) { this.trying = 0; this.foes.force(this, v, w.speed); if (w.speed > 1.5) this.chest[2] += 8; }
+  }
+  /** How much room it takes at a door. */ get girth() { return this.radius + .05; }
+  /** Out of the way of something heavy that moves. */
+  aside(dir: THREE.Vector3, dt: number) { this.step(dir.x * 3.4 * dt, dir.z * 3.4 * dt); }
   /** Comes to a halt. */
   protected rest0(dt: number) { this.speed += (0 - this.speed) * ease(9, dt); if (this.speed < .02) this.speed = 0; }
   /** A place on the floor near a point, for looking around. */

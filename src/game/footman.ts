@@ -50,7 +50,7 @@ export class Footman extends Creature {
   }
   private hunt(dt: number) {
     const p = this.g.player, d = this.away; if (this.fresh > 9) return this.feel('searching'); const left = this.go(this.fresh < 2.5 ? p.feet : this.last, this.pace * (this.legs.L + this.legs.R ? .75 : 1), dt, 3.2);
-    if (left < 0 && this.stuck && (this.rest1 -= dt) < 0) { this.rest1 = rand(1.8, 2.6); this.g.onSound('knock', this.stuck.handle.clone(), .7); this.chest[2] += 3; } if (left >= 0 && left < .5 && this.fresh > 2.5) return this.feel('searching');
+    if (left < 0 && this.stuck && !this.foes.opens(this, this.stuck) && (this.rest1 -= dt) < 0) { this.rest1 = rand(1.8, 2.6); this.g.onSound('knock', this.stuck.handle.clone(), .7); this.chest[2] += 3; } if (left >= 0 && left < .5 && this.fresh > 2.5) return this.feel('searching');
     if (d < GRAB.from && this.fresh < .6 && this.off() < .6 && this.hang <= 0 && this.breath <= 0 && !this.g.over && this.facing && this.foes.may(this)) { this.hit = false; if (this.piston > 0 && d < 1.7 && Math.random() < .42 && !this.foes.grip) { this.do('grab'); this.say('piston', .8); } else if (d < SWING.from) { this.do('swing'); this.say('windup', 1); } }
   }
   /** On its belly, for good. */

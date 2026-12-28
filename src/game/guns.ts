@@ -14,6 +14,8 @@ export interface Struck { t: number; hit: (ammo: Ammo, dir: THREE.Vector3, at: T
 type Doing = 'reload' | 'check' | 'swap' | 'ammo' | 'shove';
 interface Part { root: THREE.Object3D; pose: Poser; muzzle: THREE.Object3D }
 const rad = Math.PI / 180, ease = (r: number, dt: number) => 1 - Math.exp(-r * dt), smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** How far the arms hang below the eye at the hip: the clips were made for a camera on her chest. */
+export const ARMS = [0, -.062, -.05];
 /** When the hands do what, in seconds of their clips. The rounds change places at `in`. */
 const WORK = {
   provost: { clip: 'Pistol_Reload', long: PROVOST.reload, out: .3, show: .78, in: 1.5, slide: 1.78 },
@@ -127,7 +129,7 @@ export class Guns {
     const magazine = part && this.held === 'provost' ? this.provost(act) : null, shells = part && this.held === 'huntsman' ? this.huntsman(act) : null, long = this.held === 'provost' ? .55 : .85, hit = this.g.p.phys.cast(p.eye, this.aim, long + .15, 1 | 2 | 32); this.wall += ((hit ? Math.min(1, (long + .15 - hit.t) / (long * .7)) : 0) - this.wall) * ease(12, dt);
     // close to a wall she draws the gun in and lets the barrel drop; walking moves it a little
     const W = this.wall * (1 - (act?.w ?? 0)), a = p.stride * Math.PI, bob = Math.min(1, p.speed / 2) * (1 - S * .8), rig = h.rig; rig.quaternion.setFromEuler(_e.set(pitch, yaw, 0, 'YXZ')); h.aim(this.held === 'provost' ? 'Pistol' : 'Shotgun', (1 - S) * (1 - (act?.w ?? 0)), _q); _q2.setFromAxisAngle(_x, -W * .8); _q.premultiply(_q2);
-    _a.set(Math.cos(a) * .006 * bob, -Math.abs(Math.sin(a)) * .007 * bob, W * long * .25).add(_b.set(0, -.2, .12)).sub(_f.set(0, -.2, .12).applyQuaternion(_q2)); rig.position.copy(p.eye).add(_a.applyQuaternion(rig.quaternion)); rig.quaternion.multiply(_q);
+    _a.set(Math.cos(a) * .006 * bob, -Math.abs(Math.sin(a)) * .007 * bob, W * long * .25).add(_b.set(0, -.2, .12)).sub(_f.set(0, -.2, .12).applyQuaternion(_q2)); const low = (1 - S) * (1 - (act?.w ?? 0)); _a.x += ARMS[0] * low; _a.y += ARMS[1] * low; _a.z += ARMS[2] * low; rig.position.copy(p.eye).add(_a.applyQuaternion(rig.quaternion)); rig.quaternion.multiply(_q);
     h.update(dt, { grip: this.held === 'provost' ? 'Pistol' : 'Shotgun', sights: S, fired: this.fired, up: this.up, act }, magazine, shells); rig.updateMatrixWorld(true); if (part) (this.held === 'huntsman' && this.barrel ? part.pose.node('muzzleR') : part.muzzle).getWorldPosition(this.muzzle); else this.muzzle.copy(p.eye).addScaledVector(this.aim, .5);
   }
 }
