@@ -71,7 +71,7 @@ export class Game {
   // ---- what is done to Ines
   /** GDD: the gyroscope slips, blood on the glass, and whatever her hands were doing is over. */
   hurt(n: number, from: THREE.Vector3 | null) {
-    const p = this.player; if (this.over || p.health <= 0) return; const side = from ? Math.sign((from.x - p.feet.x) * Math.cos(p.yaw) - (from.z - p.feet.z) * Math.sin(p.yaw)) || 1 : Math.random() < .5 ? 1 : -1, k = Math.min(1.3, n / 25); p.health = Math.max(0, p.health - n); this.p.witness.hit(-3.5 * k, side * 4 * k, side * 11 * k); this.p.witness.shake(.5 * k); this.glass.splash('blood', Math.ceil(n / 7), 1.1); this.glass.tear(.1); this.letGo(); this.onSound('hurt', null, .5 + .4 * k); if (p.health <= 0) this.die();
+    const p = this.player; if (this.over || p.health <= 0 || from && this.foes.safe) return; const side = from ? Math.sign((from.x - p.feet.x) * Math.cos(p.yaw) - (from.z - p.feet.z) * Math.sin(p.yaw)) || 1 : Math.random() < .5 ? 1 : -1, k = Math.min(1.3, n / 25); p.health = Math.max(0, p.health - n); this.p.witness.hit(-3.5 * k, side * 4 * k, side * 11 * k); this.p.witness.shake(.5 * k); this.glass.splash('blood', Math.ceil(n / 7), 1.1); this.glass.tear(.1); this.letGo(); this.onSound('hurt', null, .5 + .4 * k); if (p.health <= 0) this.die();
   }
   /** Something has hold of her: she can only shove. */
   grabbed() { this.letGo(); this.p.witness.hit(4, 0, 5); this.onSound('grabbed', null, 1); }

@@ -81,7 +81,7 @@ export class Ear {
     const door = grip?.startsWith('door:') ? g.doors.get(grip.slice(5)) : null; if (door?.def.kind === 'shutter' && door.amount > 0 && door.amount < 1) a.hold('winch', 'doors/raise_shutter', { at: door.handle, from: door.amount * 4 }); const h = g.household; if (grip === 'sluice' && h.phase === 3) a.hold('sluice', `puzzles/sluice_turn_${h.turns + 1}`, { at: _l.copy(g.interact.grip!.at), from: h.turn, v: 1.3 });
   }
   private others(dt: number) {
-    const g = this.g, a = this.a; for (const c of g.foes.list) { if (c.dead || c.away > 34) continue; const at = c.body.at(c.body.centre, _c); for (const [n, v, r] of c.hum) a.hold(c.id + n, n, { at, v, r }); if (c.kind !== 'footman' || c.act) continue; const guest = c.id.startsWith('guest'), lady = LADY.test(c.id), quiet = c.mood === 'habit' || c.mood === 'returning'; if (!guest && !quiet) continue;
+    const g = this.g, a = this.a; for (const c of g.foes.list) { if (c.dead || c.far > 34) continue; const at = c.body.at(c.body.centre, _c); for (const [n, v, r] of c.hum) a.hold(c.id + n, n, { at, v, r }); if (c.kind !== 'footman' || c.act) continue; const guest = c.id.startsWith('guest'), lady = LADY.test(c.id), quiet = c.mood === 'habit' || c.mood === 'returning'; if (!guest && !quiet) continue;
       this.every('says:' + c.id, quiet ? 9 : 6, quiet ? 22 : 13, dt, true, () => { for (const q of CUES[guest ? lady ? 'groan_lady' : 'groan' : 'cough']) this.cue(q, at.clone(), 1); }); }
     const h = g.household; if (h.on && h.act !== 'under') { a.hold('mass', 'household/body_loop', { at: h.at, far: 40, v: 1.3 }); if (h.act === 'crawl') a.hold('crawl', 'household/crawl_loop', { at: h.at, v: Math.min(1, .15 + h.pace / BOSS.crawl), r: Math.max(.6, Math.min(1.2, h.pace / BOSS.crawl)) }); }
   }

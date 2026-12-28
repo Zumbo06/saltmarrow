@@ -46,7 +46,7 @@ export abstract class Creature {
   do(act: string) { this.act = act; this.t = 0; }
   feel(m: Mood) { if (this.mood === m) return; this.mood = m; this.since = 0; this.way = null; this.replan = 0; this.stuck = null; }
   /** She is there: known exactly, right now. */
-  notice(at = this.g.player.feet) { this.last.copy(at); this.fresh = 0; }
+  notice(at = this.g.player.feet) { if (this.foes.safe) { /* it knows the door she is behind, and will not wait there for long */ this.last.copy(this.foes.inside); this.fresh = Math.max(3, Math.min(5, this.fresh)); return; } this.last.copy(at); this.fresh = 0; }
 
   // ---- what the kinds decide for themselves
   abstract think(dt: number): void; abstract pose(dt: number): void; abstract react(b: Blow): void; abstract die(b: Blow | null): void; abstract fall(dt: number): void;
@@ -74,7 +74,9 @@ export abstract class Creature {
 
   // ---- senses
   /** Metres to Ines along the floor; endless on another floor. */
-  get away() { const f = this.g.player.feet; return Math.abs(f.y - this.at.y) > 2 ? 99 : Math.hypot(f.x - this.at.x, f.z - this.at.z); }
+  get far() { const f = this.g.player.feet; return Math.abs(f.y - this.at.y) > 2 ? 99 : Math.hypot(f.x - this.at.x, f.z - this.at.z); }
+  /** The same for everything that it does to her: endless while she is in the Porter's Lodge. */
+  get away() { return this.foes.safe ? 99 : this.far; }
   /** How far she is off to the side, in radians. */
   off(p = this.g.player.feet) { return Math.abs(wrap(Math.atan2(p.x - this.at.x, p.z - this.at.z) - this.yaw)); }
   /** Nothing solid between two points. */
@@ -89,7 +91,7 @@ export abstract class Creature {
   step(x: number, z: number) {
     for (const o of this.foes.list) { if (o === this || o.dead || Math.abs(o.at.y - this.at.y) > 1.5) continue; const dx = this.at.x - o.at.x, dz = this.at.z - o.at.z, l = Math.hypot(dx, dz), r = this.radius + o.radius + .08; if (l < r && l > .001) { x += dx / l * (r - l) * .2; z += dz / l * (r - l) * .2; } }
     const f = this.g.player.feet, r = this.radius + .33, dx = this.at.x + x - f.x, dz = this.at.z + z - f.z, l = Math.hypot(dx, dz); if (l < r && Math.abs(f.y - this.at.y) < 1.5 && l > .001 && !this.dead) { const k = (r - l) / l; x += dx * k * .5; z += dz * k * .5; }
-    this.g.p.nav.slide(this.at, _t.copy(this.at).add(_d.set(x, 0, z)), this.size, _n); this.at.copy(_n); const room = this.g.p.house.roomAt(_t.copy(this.at).setY(this.at.y + .9), this.room); if (room !== this.room) { this.room = room; this.g.actors.enter(this.lit, room); }
+    this.g.p.nav.slide(this.at, _t.copy(this.at).add(_d.set(x, 0, z)), this.size, _n); this.at.copy(_n); this.foes.bar(this); const room = this.g.p.house.roomAt(_t.copy(this.at).setY(this.at.y + .9), this.room); if (room !== this.room) { this.room = room; this.g.actors.enter(this.lit, room); }
   }
   /** One step on the way to a point at up to `speed`. Returns the metres left, or -1 when a door or the house is in the way. */
   go(to: THREE.Vector3, speed: number, dt: number, turn = 4): number {
