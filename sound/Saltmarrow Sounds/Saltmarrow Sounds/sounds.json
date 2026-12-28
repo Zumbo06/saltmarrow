@@ -1,0 +1,3743 @@
+{
+ "sampleRate": 48000,
+ "sounds": {
+  "weapons/provost_fire_lead": {
+   "files": [
+    "weapons/provost_fire_lead_1.ogg",
+    "weapons/provost_fire_lead_2.ogg",
+    "weapons/provost_fire_lead_3.ogg",
+    "weapons/provost_fire_lead_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.906,
+   "duration": 0.488,
+   "stereo": false,
+   "maxDistance": 90,
+   "clip": "Pistol_Fire / provost38 Fire"
+  },
+  "weapons/provost_fire_steel": {
+   "files": [
+    "weapons/provost_fire_steel_1.ogg",
+    "weapons/provost_fire_steel_2.ogg",
+    "weapons/provost_fire_steel_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.897,
+   "duration": 0.48,
+   "stereo": false,
+   "maxDistance": 90,
+   "note": "steel-core rounds"
+  },
+  "weapons/provost_fire_second_last": {
+   "files": [
+    "weapons/provost_fire_second_last_1.ogg",
+    "weapons/provost_fire_second_last_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.901,
+   "duration": 0.529,
+   "stereo": false,
+   "maxDistance": 90,
+   "note": "second-last round: rings higher as a low-ammo warning"
+  },
+  "weapons/provost_fire_last": {
+   "files": [
+    "weapons/provost_fire_last_1.ogg",
+    "weapons/provost_fire_last_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.872,
+   "duration": 0.486,
+   "stereo": false,
+   "maxDistance": 90,
+   "note": "last round: higher still, slide locks open"
+  },
+  "weapons/provost_dry_fire": {
+   "files": [
+    "weapons/provost_dry_fire_1.ogg",
+    "weapons/provost_dry_fire_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.28,
+   "duration": 0.118,
+   "stereo": false,
+   "maxDistance": 18
+  },
+  "weapons/provost_mag_out": {
+   "files": [
+    "weapons/provost_mag_out_1.ogg",
+    "weapons/provost_mag_out_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.171,
+   "duration": 0.334,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "provost38 MagOut 0.30 s"
+  },
+  "weapons/provost_mag_in": {
+   "files": [
+    "weapons/provost_mag_in_1.ogg",
+    "weapons/provost_mag_in_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.23,
+   "duration": 0.378,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "provost38 MagIn 0.25 s"
+  },
+  "weapons/provost_slide_lock": {
+   "files": [
+    "weapons/provost_slide_lock.ogg"
+   ],
+   "loop": false,
+   "volume": 0.289,
+   "duration": 0.126,
+   "stereo": false,
+   "maxDistance": 18
+  },
+  "weapons/provost_slide_release": {
+   "files": [
+    "weapons/provost_slide_release_1.ogg",
+    "weapons/provost_slide_release_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.336,
+   "duration": 0.26,
+   "stereo": false,
+   "maxDistance": 18
+  },
+  "weapons/provost_reload": {
+   "files": [
+    "weapons/provost_reload_1.ogg",
+    "weapons/provost_reload_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.247,
+   "duration": 2.388,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Pistol_Reload 2.40 s",
+   "note": "whole reload in one file; use the single parts instead if a hit can interrupt it"
+  },
+  "weapons/provost_check_open": {
+   "files": [
+    "weapons/provost_check_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.13,
+   "duration": 0.466,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Pistol_Check 0 to 0.60 s",
+   "note": "magazine slides half out for the ammo check"
+  },
+  "weapons/provost_check_close": {
+   "files": [
+    "weapons/provost_check_close.ogg"
+   ],
+   "loop": false,
+   "volume": 0.195,
+   "duration": 0.43,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Pistol_Check 0.78 to 1.20 s"
+  },
+  "weapons/provost_round_click": {
+   "files": [
+    "weapons/provost_round_click_1.ogg",
+    "weapons/provost_round_click_2.ogg",
+    "weapons/provost_round_click_3.ogg",
+    "weapons/provost_round_click_4.ogg",
+    "weapons/provost_round_click_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.682,
+   "duration": 0.075,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "play once per round left while the magazine is checked, about 90 ms apart"
+  },
+  "weapons/huntsman_fire_buck": {
+   "files": [
+    "weapons/huntsman_fire_buck_1.ogg",
+    "weapons/huntsman_fire_buck_2.ogg",
+    "weapons/huntsman_fire_buck_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.84,
+   "duration": 0.984,
+   "stereo": false,
+   "maxDistance": 120,
+   "clip": "Shotgun_Fire / huntsman12 FireLeft, FireRight"
+  },
+  "weapons/huntsman_fire_phosphor": {
+   "files": [
+    "weapons/huntsman_fire_phosphor_1.ogg",
+    "weapons/huntsman_fire_phosphor_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.766,
+   "duration": 2.19,
+   "stereo": false,
+   "maxDistance": 120,
+   "note": "phosphor shell: blast with a burning rush behind it"
+  },
+  "weapons/huntsman_dry_fire": {
+   "files": [
+    "weapons/huntsman_dry_fire.ogg"
+   ],
+   "loop": false,
+   "volume": 0.257,
+   "duration": 0.16,
+   "stereo": false,
+   "maxDistance": 18
+  },
+  "weapons/huntsman_open": {
+   "files": [
+    "weapons/huntsman_open_1.ogg",
+    "weapons/huntsman_open_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.265,
+   "duration": 0.47,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "huntsman12 Open 0.50 s"
+  },
+  "weapons/huntsman_close": {
+   "files": [
+    "weapons/huntsman_close_1.ogg",
+    "weapons/huntsman_close_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.315,
+   "duration": 0.41,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "huntsman12 Close 0.22 s"
+  },
+  "weapons/huntsman_eject": {
+   "files": [
+    "weapons/huntsman_eject_1.ogg",
+    "weapons/huntsman_eject_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.204,
+   "duration": 0.22,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "huntsman12 Eject 0.30 s"
+  },
+  "weapons/huntsman_load": {
+   "files": [
+    "weapons/huntsman_load_1.ogg",
+    "weapons/huntsman_load_2.ogg",
+    "weapons/huntsman_load_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.199,
+   "duration": 0.46,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "huntsman12 Load 0.35 s"
+  },
+  "weapons/huntsman_reload": {
+   "files": [
+    "weapons/huntsman_reload.ogg"
+   ],
+   "loop": false,
+   "volume": 0.237,
+   "duration": 3.103,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Shotgun_Reload 3.10 s"
+  },
+  "weapons/huntsman_reload_loops": {
+   "files": [
+    "weapons/huntsman_reload_loops.ogg"
+   ],
+   "loop": false,
+   "volume": 0.231,
+   "duration": 2.21,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Shotgun_ReloadLoops 2.20 s",
+   "note": "faster reload with the shell loops"
+  },
+  "weapons/huntsman_check_open": {
+   "files": [
+    "weapons/huntsman_check_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.264,
+   "duration": 0.58,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Shotgun_Check 0 to 0.80 s"
+  },
+  "weapons/huntsman_check_close": {
+   "files": [
+    "weapons/huntsman_check_close.ogg"
+   ],
+   "loop": false,
+   "volume": 0.216,
+   "duration": 0.499,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Shotgun_Check 1.06 to 1.60 s"
+  },
+  "weapons/huntsman_shell_tap": {
+   "files": [
+    "weapons/huntsman_shell_tap_1.ogg",
+    "weapons/huntsman_shell_tap_2.ogg",
+    "weapons/huntsman_shell_tap_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.547,
+   "duration": 0.131,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "play once per live shell during the check"
+  },
+  "weapons/huntsman_brace": {
+   "files": [
+    "weapons/huntsman_brace.ogg"
+   ],
+   "loop": false,
+   "volume": 0.146,
+   "duration": 0.692,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "brass recoil brace unfolding when the shotgun is picked up"
+  },
+  "weapons/casing_wood": {
+   "files": [
+    "weapons/casing_wood_1.ogg",
+    "weapons/casing_wood_2.ogg",
+    "weapons/casing_wood_3.ogg",
+    "weapons/casing_wood_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.232,
+   "duration": 0.773,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": ".38 case landing"
+  },
+  "weapons/casing_stone": {
+   "files": [
+    "weapons/casing_stone_1.ogg",
+    "weapons/casing_stone_2.ogg",
+    "weapons/casing_stone_3.ogg",
+    "weapons/casing_stone_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.221,
+   "duration": 0.875,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": ".38 case landing"
+  },
+  "weapons/casing_carpet": {
+   "files": [
+    "weapons/casing_carpet_1.ogg",
+    "weapons/casing_carpet_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.433,
+   "duration": 0.264,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": ".38 case landing"
+  },
+  "weapons/casing_grate": {
+   "files": [
+    "weapons/casing_grate_1.ogg",
+    "weapons/casing_grate_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.188,
+   "duration": 0.577,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": ".38 case landing"
+  },
+  "weapons/casing_water": {
+   "files": [
+    "weapons/casing_water_1.ogg",
+    "weapons/casing_water_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.102,
+   "duration": 0.267,
+   "stereo": false,
+   "maxDistance": 7
+  },
+  "weapons/shell_drop_wood": {
+   "files": [
+    "weapons/shell_drop_wood_1.ogg",
+    "weapons/shell_drop_wood_2.ogg",
+    "weapons/shell_drop_wood_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.161,
+   "duration": 0.782,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": "empty 12-bore case landing"
+  },
+  "weapons/shell_drop_stone": {
+   "files": [
+    "weapons/shell_drop_stone_1.ogg",
+    "weapons/shell_drop_stone_2.ogg",
+    "weapons/shell_drop_stone_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.136,
+   "duration": 0.797,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": "empty 12-bore case landing"
+  },
+  "weapons/pistol_raise": {
+   "files": [
+    "weapons/pistol_raise_1.ogg",
+    "weapons/pistol_raise_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.133,
+   "duration": 0.458,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Pistol_Raise 0.50 s"
+  },
+  "weapons/shotgun_raise": {
+   "files": [
+    "weapons/shotgun_raise_1.ogg",
+    "weapons/shotgun_raise_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.142,
+   "duration": 0.587,
+   "stereo": false,
+   "maxDistance": 18,
+   "clip": "Shotgun_Raise 0.60 s"
+  },
+  "weapons/ammo_switch": {
+   "files": [
+    "weapons/ammo_switch_1.ogg",
+    "weapons/ammo_switch_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.185,
+   "duration": 0.435,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "hold 1 or 2: changing ammo type"
+  },
+  "weapons/ear_ring": {
+   "files": [
+    "weapons/ear_ring.ogg"
+   ],
+   "loop": false,
+   "volume": 0.05,
+   "duration": 2.607,
+   "stereo": false,
+   "note": "after a shot, while everything else is muted for 0.4 s"
+  },
+  "impacts/head": {
+   "files": [
+    "impacts/head_1.ogg",
+    "impacts/head_2.ogg",
+    "impacts/head_3.ogg",
+    "impacts/head_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.62,
+   "duration": 0.307,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "dry crack of bone"
+  },
+  "impacts/body": {
+   "files": [
+    "impacts/body_1.ogg",
+    "impacts/body_2.ogg",
+    "impacts/body_3.ogg",
+    "impacts/body_4.ogg",
+    "impacts/body_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.414,
+   "duration": 0.291,
+   "stereo": false,
+   "maxDistance": 25,
+   "note": "dull thud, with a puff of dust and salt"
+  },
+  "impacts/limb": {
+   "files": [
+    "impacts/limb_1.ogg",
+    "impacts/limb_2.ogg",
+    "impacts/limb_3.ogg",
+    "impacts/limb_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.295,
+   "duration": 0.349,
+   "stereo": false,
+   "maxDistance": 25,
+   "note": "wet snap"
+  },
+  "impacts/brass": {
+   "files": [
+    "impacts/brass_1.ogg",
+    "impacts/brass_2.ogg",
+    "impacts/brass_3.ogg",
+    "impacts/brass_4.ogg",
+    "impacts/brass_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.179,
+   "duration": 0.999,
+   "stereo": false,
+   "maxDistance": 40,
+   "note": "bright ring and a ricochet: brass armour"
+  },
+  "impacts/ricochet": {
+   "files": [
+    "impacts/ricochet_1.ogg",
+    "impacts/ricochet_2.ogg",
+    "impacts/ricochet_3.ogg",
+    "impacts/ricochet_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.118,
+   "duration": 0.937,
+   "stereo": false,
+   "maxDistance": 40
+  },
+  "impacts/world_wood": {
+   "files": [
+    "impacts/world_wood_1.ogg",
+    "impacts/world_wood_2.ogg",
+    "impacts/world_wood_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.283,
+   "duration": 0.289,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "missed shot"
+  },
+  "impacts/world_plaster": {
+   "files": [
+    "impacts/world_plaster_1.ogg",
+    "impacts/world_plaster_2.ogg",
+    "impacts/world_plaster_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.492,
+   "duration": 0.566,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "missed shot"
+  },
+  "impacts/world_stone": {
+   "files": [
+    "impacts/world_stone_1.ogg",
+    "impacts/world_stone_2.ogg",
+    "impacts/world_stone_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.427,
+   "duration": 0.454,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "missed shot"
+  },
+  "impacts/world_metal": {
+   "files": [
+    "impacts/world_metal_1.ogg",
+    "impacts/world_metal_2.ogg",
+    "impacts/world_metal_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.237,
+   "duration": 0.521,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "missed shot"
+  },
+  "impacts/world_water": {
+   "files": [
+    "impacts/world_water_1.ogg",
+    "impacts/world_water_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.196,
+   "duration": 0.81,
+   "stereo": false,
+   "maxDistance": 25
+  },
+  "impacts/world_glass": {
+   "files": [
+    "impacts/world_glass_1.ogg",
+    "impacts/world_glass_2.ogg",
+    "impacts/world_glass_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.157,
+   "duration": 1.248,
+   "stereo": false,
+   "maxDistance": 35
+  },
+  "impacts/lens_spatter": {
+   "files": [
+    "impacts/lens_spatter_1.ogg",
+    "impacts/lens_spatter_2.ogg",
+    "impacts/lens_spatter_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.195,
+   "duration": 0.288,
+   "stereo": false,
+   "note": "hit within 2 m, spatter on the camera glass"
+  },
+  "impacts/shot_knockdown": {
+   "files": [
+    "impacts/shot_knockdown_1.ogg",
+    "impacts/shot_knockdown_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.339,
+   "duration": 0.808,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "shotgun blast inside 3 m throws a body back"
+  },
+  "impacts/phosphor_burn": {
+   "files": [
+    "impacts/phosphor_burn.ogg"
+   ],
+   "loop": true,
+   "volume": 0.183,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 25,
+   "note": "burning for 4 s after a phosphor shell"
+  },
+  "ines/step_wood_walk": {
+   "files": [
+    "ines/step_wood_walk_1.ogg",
+    "ines/step_wood_walk_2.ogg",
+    "ines/step_wood_walk_3.ogg",
+    "ines/step_wood_walk_4.ogg",
+    "ines/step_wood_walk_5.ogg",
+    "ines/step_wood_walk_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.194,
+   "duration": 0.353,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "floorboards, parquet, stairs"
+  },
+  "ines/step_wood_run": {
+   "files": [
+    "ines/step_wood_run_1.ogg",
+    "ines/step_wood_run_2.ogg",
+    "ines/step_wood_run_3.ogg",
+    "ines/step_wood_run_4.ogg",
+    "ines/step_wood_run_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.33,
+   "duration": 0.306,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "floorboards, parquet, stairs"
+  },
+  "ines/step_wood_crouch": {
+   "files": [
+    "ines/step_wood_crouch_1.ogg",
+    "ines/step_wood_crouch_2.ogg",
+    "ines/step_wood_crouch_3.ogg",
+    "ines/step_wood_crouch_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.073,
+   "duration": 0.403,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "floorboards, parquet, stairs"
+  },
+  "ines/step_carpet_walk": {
+   "files": [
+    "ines/step_carpet_walk_1.ogg",
+    "ines/step_carpet_walk_2.ogg",
+    "ines/step_carpet_walk_3.ogg",
+    "ines/step_carpet_walk_4.ogg",
+    "ines/step_carpet_walk_5.ogg",
+    "ines/step_carpet_walk_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.183,
+   "duration": 0.291,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "carpet runner"
+  },
+  "ines/step_carpet_run": {
+   "files": [
+    "ines/step_carpet_run_1.ogg",
+    "ines/step_carpet_run_2.ogg",
+    "ines/step_carpet_run_3.ogg",
+    "ines/step_carpet_run_4.ogg",
+    "ines/step_carpet_run_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.305,
+   "duration": 0.277,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "carpet runner"
+  },
+  "ines/step_carpet_crouch": {
+   "files": [
+    "ines/step_carpet_crouch_1.ogg",
+    "ines/step_carpet_crouch_2.ogg",
+    "ines/step_carpet_crouch_3.ogg",
+    "ines/step_carpet_crouch_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.07,
+   "duration": 0.317,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "carpet runner"
+  },
+  "ines/step_marble_walk": {
+   "files": [
+    "ines/step_marble_walk_1.ogg",
+    "ines/step_marble_walk_2.ogg",
+    "ines/step_marble_walk_3.ogg",
+    "ines/step_marble_walk_4.ogg",
+    "ines/step_marble_walk_5.ogg",
+    "ines/step_marble_walk_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.284,
+   "duration": 0.287,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "marble and kitchen/theatre tile"
+  },
+  "ines/step_marble_run": {
+   "files": [
+    "ines/step_marble_run_1.ogg",
+    "ines/step_marble_run_2.ogg",
+    "ines/step_marble_run_3.ogg",
+    "ines/step_marble_run_4.ogg",
+    "ines/step_marble_run_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.451,
+   "duration": 0.279,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "marble and kitchen/theatre tile"
+  },
+  "ines/step_marble_crouch": {
+   "files": [
+    "ines/step_marble_crouch_1.ogg",
+    "ines/step_marble_crouch_2.ogg",
+    "ines/step_marble_crouch_3.ogg",
+    "ines/step_marble_crouch_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.105,
+   "duration": 0.284,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "marble and kitchen/theatre tile"
+  },
+  "ines/step_stone_walk": {
+   "files": [
+    "ines/step_stone_walk_1.ogg",
+    "ines/step_stone_walk_2.ogg",
+    "ines/step_stone_walk_3.ogg",
+    "ines/step_stone_walk_4.ogg",
+    "ines/step_stone_walk_5.ogg",
+    "ines/step_stone_walk_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.253,
+   "duration": 0.301,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "cellar flagstone, paving"
+  },
+  "ines/step_stone_run": {
+   "files": [
+    "ines/step_stone_run_1.ogg",
+    "ines/step_stone_run_2.ogg",
+    "ines/step_stone_run_3.ogg",
+    "ines/step_stone_run_4.ogg",
+    "ines/step_stone_run_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.409,
+   "duration": 0.284,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "cellar flagstone, paving"
+  },
+  "ines/step_stone_crouch": {
+   "files": [
+    "ines/step_stone_crouch_1.ogg",
+    "ines/step_stone_crouch_2.ogg",
+    "ines/step_stone_crouch_3.ogg",
+    "ines/step_stone_crouch_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.089,
+   "duration": 0.311,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "cellar flagstone, paving"
+  },
+  "ines/step_grate_walk": {
+   "files": [
+    "ines/step_grate_walk_1.ogg",
+    "ines/step_grate_walk_2.ogg",
+    "ines/step_grate_walk_3.ogg",
+    "ines/step_grate_walk_4.ogg",
+    "ines/step_grate_walk_5.ogg",
+    "ines/step_grate_walk_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.123,
+   "duration": 0.876,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "iron catwalk and well walkway"
+  },
+  "ines/step_grate_run": {
+   "files": [
+    "ines/step_grate_run_1.ogg",
+    "ines/step_grate_run_2.ogg",
+    "ines/step_grate_run_3.ogg",
+    "ines/step_grate_run_4.ogg",
+    "ines/step_grate_run_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.208,
+   "duration": 0.876,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "iron catwalk and well walkway"
+  },
+  "ines/step_grate_crouch": {
+   "files": [
+    "ines/step_grate_crouch_1.ogg",
+    "ines/step_grate_crouch_2.ogg",
+    "ines/step_grate_crouch_3.ogg",
+    "ines/step_grate_crouch_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.046,
+   "duration": 0.883,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "iron catwalk and well walkway"
+  },
+  "ines/step_water_walk": {
+   "files": [
+    "ines/step_water_walk_1.ogg",
+    "ines/step_water_walk_2.ogg",
+    "ines/step_water_walk_3.ogg",
+    "ines/step_water_walk_4.ogg",
+    "ines/step_water_walk_5.ogg",
+    "ines/step_water_walk_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.15,
+   "duration": 0.56,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "flooded cellar, high water in the Well"
+  },
+  "ines/step_water_run": {
+   "files": [
+    "ines/step_water_run_1.ogg",
+    "ines/step_water_run_2.ogg",
+    "ines/step_water_run_3.ogg",
+    "ines/step_water_run_4.ogg",
+    "ines/step_water_run_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.26,
+   "duration": 0.56,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "flooded cellar, high water in the Well"
+  },
+  "ines/step_water_crouch": {
+   "files": [
+    "ines/step_water_crouch_1.ogg",
+    "ines/step_water_crouch_2.ogg",
+    "ines/step_water_crouch_3.ogg",
+    "ines/step_water_crouch_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.056,
+   "duration": 0.56,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "flooded cellar, high water in the Well"
+  },
+  "ines/land": {
+   "files": [
+    "ines/land_1.ogg",
+    "ines/land_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.25,
+   "duration": 0.397,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "end of a stair run or a short drop"
+  },
+  "ines/breath_calm": {
+   "files": [
+    "ines/breath_calm.ogg"
+   ],
+   "loop": true,
+   "volume": 0.038,
+   "duration": 8.0,
+   "stereo": false,
+   "note": "steady: loop"
+  },
+  "ines/breath_hurt": {
+   "files": [
+    "ines/breath_hurt.ogg"
+   ],
+   "loop": true,
+   "volume": 0.106,
+   "duration": 6.0,
+   "stereo": false,
+   "note": "hurt: fast breath"
+  },
+  "ines/breath_bad": {
+   "files": [
+    "ines/breath_bad.ogg"
+   ],
+   "loop": true,
+   "volume": 0.144,
+   "duration": 6.0,
+   "stereo": false,
+   "note": "bad: ragged, with a wheeze"
+  },
+  "ines/breath_sprint": {
+   "files": [
+    "ines/breath_sprint.ogg"
+   ],
+   "loop": true,
+   "volume": 0.114,
+   "duration": 2.8,
+   "stereo": false,
+   "note": "sprinting: in time with the steps"
+  },
+  "ines/breath_recover": {
+   "files": [
+    "ines/breath_recover.ogg"
+   ],
+   "loop": false,
+   "volume": 0.071,
+   "duration": 6.081,
+   "stereo": false,
+   "note": "after a sprint, settling"
+  },
+  "ines/breath_steady_aim": {
+   "files": [
+    "ines/breath_steady_aim_1.ogg",
+    "ines/breath_steady_aim_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.042,
+   "duration": 2.523,
+   "stereo": false,
+   "note": "held breath when the sights come up, then let go"
+  },
+  "ines/gasp_hit": {
+   "files": [
+    "ines/gasp_hit_1.ogg",
+    "ines/gasp_hit_2.ogg",
+    "ines/gasp_hit_3.ogg",
+    "ines/gasp_hit_4.ogg",
+    "ines/gasp_hit_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.159,
+   "duration": 0.76,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "hit by an enemy"
+  },
+  "ines/effort_shove": {
+   "files": [
+    "ines/effort_shove_1.ogg",
+    "ines/effort_shove_2.ogg",
+    "ines/effort_shove_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.136,
+   "duration": 0.626,
+   "stereo": false,
+   "maxDistance": 12,
+   "clip": "Shove 1.20 s, peak at 0.29 s"
+  },
+  "ines/grabbed_struggle": {
+   "files": [
+    "ines/grabbed_struggle.ogg"
+   ],
+   "loop": true,
+   "volume": 0.207,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "held by a Footman, lens pressed into cloth"
+  },
+  "ines/death": {
+   "files": [
+    "ines/death.ogg"
+   ],
+   "loop": false,
+   "volume": 0.156,
+   "duration": 2.751,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "last breath, before the camera tears off"
+  },
+  "ines/heartbeat": {
+   "files": [
+    "ines/heartbeat.ogg"
+   ],
+   "loop": false,
+   "volume": 0.407,
+   "duration": 0.42,
+   "stereo": false,
+   "note": "one beat, if you drive the rate from health"
+  },
+  "ines/heartbeat_dying_loop": {
+   "files": [
+    "ines/heartbeat_dying_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.392,
+   "duration": 4.138,
+   "stereo": false,
+   "note": "dying: 116 beats a minute"
+  },
+  "ines/cloth_move": {
+   "files": [
+    "ines/cloth_move_1.ogg",
+    "ines/cloth_move_2.ogg",
+    "ines/cloth_move_3.ogg",
+    "ines/cloth_move_4.ogg",
+    "ines/cloth_move_5.ogg",
+    "ines/cloth_move_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.07,
+   "duration": 0.418,
+   "stereo": false,
+   "maxDistance": 3
+  },
+  "ines/cloth_mic_rub": {
+   "files": [
+    "ines/cloth_mic_rub_1.ogg",
+    "ines/cloth_mic_rub_2.ogg",
+    "ines/cloth_mic_rub_3.ogg",
+    "ines/cloth_mic_rub_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.136,
+   "duration": 0.647,
+   "stereo": false,
+   "note": "crouch-walking: cloth against the microphone"
+  },
+  "ines/mic_knock": {
+   "files": [
+    "ines/mic_knock_1.ogg",
+    "ines/mic_knock_2.ogg",
+    "ines/mic_knock_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.244,
+   "duration": 0.17,
+   "stereo": false,
+   "note": "hard stop, wall contact, landing"
+  },
+  "ines/wipe_lens": {
+   "files": [
+    "ines/wipe_lens_1.ogg",
+    "ines/wipe_lens_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.121,
+   "duration": 1.21,
+   "stereo": false,
+   "clip": "WipeLens 1.20 s"
+  },
+  "camera/gyro_loop": {
+   "files": [
+    "camera/gyro_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.013,
+   "duration": 4.0,
+   "stereo": false,
+   "note": "the Witness running, always on"
+  },
+  "camera/gyro_failing_loop": {
+   "files": [
+    "camera/gyro_failing_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.074,
+   "duration": 6.0,
+   "stereo": false,
+   "note": "close to death: the gyroscope whines and slips"
+  },
+  "camera/gyro_slip": {
+   "files": [
+    "camera/gyro_slip_1.ogg",
+    "camera/gyro_slip_2.ogg",
+    "camera/gyro_slip_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.119,
+   "duration": 1.01,
+   "stereo": false,
+   "note": "being hit: the horizon tilts"
+  },
+  "camera/torn_off": {
+   "files": [
+    "camera/torn_off.ogg"
+   ],
+   "loop": false,
+   "volume": 0.264,
+   "duration": 4.01,
+   "stereo": false,
+   "note": "death: the camera tears loose, hits the floor and lies on its side"
+  },
+  "camera/spool_runs_out": {
+   "files": [
+    "camera/spool_runs_out.ogg"
+   ],
+   "loop": false,
+   "volume": 0.151,
+   "duration": 4.807,
+   "stereo": false,
+   "note": "end of the recording: the spool slows, the loose tail slaps, silence"
+  },
+  "camera/tape_noise": {
+   "files": [
+    "camera/tape_noise.ogg"
+   ],
+   "loop": true,
+   "volume": 0.013,
+   "duration": 6.0,
+   "stereo": false,
+   "note": "the recording itself: hiss and faint motor, under everything"
+  },
+  "camera/lamp_on": {
+   "files": [
+    "camera/lamp_on_1.ogg",
+    "camera/lamp_on_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.178,
+   "duration": 0.563,
+   "stereo": false,
+   "maxDistance": 5
+  },
+  "camera/lamp_off": {
+   "files": [
+    "camera/lamp_off_1.ogg",
+    "camera/lamp_off_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.262,
+   "duration": 0.106,
+   "stereo": false,
+   "maxDistance": 5
+  },
+  "healing/bandage": {
+   "files": [
+    "healing/bandage_1.ogg",
+    "healing/bandage_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.1,
+   "duration": 3.47,
+   "stereo": false,
+   "maxDistance": 6,
+   "clip": "Bandage 3.50 s"
+  },
+  "healing/marrow_salts": {
+   "files": [
+    "healing/marrow_salts_1.ogg",
+    "healing/marrow_salts_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.141,
+   "duration": 1.482,
+   "stereo": false,
+   "maxDistance": 6,
+   "clip": "Salts 1.20 s",
+   "note": "jar, two fingers in the crust, to the mouth"
+  },
+  "healing/salts_heal": {
+   "files": [
+    "healing/salts_heal_1.ogg",
+    "healing/salts_heal_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.116,
+   "duration": 1.91,
+   "stereo": false,
+   "maxDistance": 3,
+   "note": "the wound closing: skin drawing tight and salt growing"
+  },
+  "healing/nerve_tonic": {
+   "files": [
+    "healing/nerve_tonic_1.ogg",
+    "healing/nerve_tonic_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.142,
+   "duration": 1.76,
+   "stereo": false,
+   "maxDistance": 6,
+   "clip": "Tonic 1.50 s",
+   "note": "cork, swallow, breath"
+  },
+  "healing/tonic_muffle": {
+   "files": [
+    "healing/tonic_muffle.ogg"
+   ],
+   "loop": true,
+   "volume": 0.111,
+   "duration": 6.0,
+   "stereo": false,
+   "note": "low hum while the tonic works; also low-pass the other sounds"
+  },
+  "healing/surgeons_case": {
+   "files": [
+    "healing/surgeons_case.ogg"
+   ],
+   "loop": false,
+   "volume": 0.131,
+   "duration": 9.01,
+   "stereo": false,
+   "maxDistance": 10,
+   "note": "full 9 s treatment, standing still"
+  },
+  "healing/salts_voice_1": {
+   "files": [
+    "healing/salts_voice_1.ogg"
+   ],
+   "loop": true,
+   "volume": 0.008,
+   "duration": 12.0,
+   "stereo": false,
+   "note": "after dose 1 and never removed: a man, whispering; play all earlier ones too"
+  },
+  "healing/salts_voice_2": {
+   "files": [
+    "healing/salts_voice_2.ogg"
+   ],
+   "loop": true,
+   "volume": 0.008,
+   "duration": 12.0,
+   "stereo": false,
+   "note": "after dose 2 and never removed: a woman, whispering; play all earlier ones too"
+  },
+  "healing/salts_voice_3": {
+   "files": [
+    "healing/salts_voice_3.ogg"
+   ],
+   "loop": true,
+   "volume": 0.009,
+   "duration": 12.0,
+   "stereo": false,
+   "note": "after dose 3 and never removed: an old man, murmuring; play all earlier ones too"
+  },
+  "healing/salts_voice_4": {
+   "files": [
+    "healing/salts_voice_4.ogg"
+   ],
+   "loop": true,
+   "volume": 0.009,
+   "duration": 12.0,
+   "stereo": false,
+   "note": "after dose 4 and never removed: a woman, murmuring; play all earlier ones too"
+  },
+  "healing/salts_voice_5": {
+   "files": [
+    "healing/salts_voice_5.ogg"
+   ],
+   "loop": true,
+   "volume": 0.01,
+   "duration": 12.0,
+   "stereo": false,
+   "note": "after dose 5 and never removed: many, whispering; play all earlier ones too"
+  },
+  "ending/final_bleeding": {
+   "files": [
+    "ending/final_bleeding.ogg"
+   ],
+   "loop": false,
+   "volume": 0.131,
+   "duration": 5.948,
+   "stereo": false,
+   "clip": "ines_wounded_hand Final_Bleeding 6.00 s",
+   "note": "never used the salts"
+  },
+  "ending/final_healed": {
+   "files": [
+    "ending/final_healed.ogg"
+   ],
+   "loop": false,
+   "volume": 0.141,
+   "duration": 5.822,
+   "stereo": false,
+   "clip": "ines_wounded_hand Final_Healed 6.00 s",
+   "note": "used the salts: closes from about 2.2 s, salt grows from 3.75 s"
+  },
+  "items/satchel_open": {
+   "files": [
+    "items/satchel_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.149,
+   "duration": 0.969,
+   "stereo": false,
+   "maxDistance": 5,
+   "clip": "items_large Open_Satchel 1.07 s"
+  },
+  "items/satchel_close": {
+   "files": [
+    "items/satchel_close.ogg"
+   ],
+   "loop": false,
+   "volume": 0.175,
+   "duration": 0.709,
+   "stereo": false,
+   "maxDistance": 5
+  },
+  "items/plan_unfold": {
+   "files": [
+    "items/plan_unfold_1.ogg",
+    "items/plan_unfold_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.111,
+   "duration": 0.865,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "house plan and notes"
+  },
+  "items/plan_fold": {
+   "files": [
+    "items/plan_fold_1.ogg",
+    "items/plan_fold_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.121,
+   "duration": 0.648,
+   "stereo": false,
+   "maxDistance": 4
+  },
+  "items/pencil": {
+   "files": [
+    "items/pencil_1.ogg",
+    "items/pencil_2.ogg",
+    "items/pencil_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.083,
+   "duration": 1.236,
+   "stereo": false,
+   "maxDistance": 2,
+   "note": "a room being added to the plan"
+  },
+  "items/pickup_paper": {
+   "files": [
+    "items/pickup_paper_1.ogg",
+    "items/pickup_paper_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.152,
+   "duration": 0.46,
+   "stereo": false,
+   "maxDistance": 5
+  },
+  "items/pickup_ammo": {
+   "files": [
+    "items/pickup_ammo_1.ogg",
+    "items/pickup_ammo_2.ogg",
+    "items/pickup_ammo_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.204,
+   "duration": 0.355,
+   "stereo": false,
+   "maxDistance": 6
+  },
+  "items/pickup_glass": {
+   "files": [
+    "items/pickup_glass_1.ogg",
+    "items/pickup_glass_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.191,
+   "duration": 0.436,
+   "stereo": false,
+   "maxDistance": 6,
+   "note": "tonic, salts jar"
+  },
+  "items/pickup_cloth": {
+   "files": [
+    "items/pickup_cloth_1.ogg",
+    "items/pickup_cloth_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.16,
+   "duration": 0.41,
+   "stereo": false,
+   "maxDistance": 5,
+   "note": "bandage"
+  },
+  "items/pickup_metal": {
+   "files": [
+    "items/pickup_metal_1.ogg",
+    "items/pickup_metal_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.159,
+   "duration": 0.552,
+   "stereo": false,
+   "maxDistance": 6,
+   "note": "Crank Handle, tools"
+  },
+  "items/pickup_cylinder": {
+   "files": [
+    "items/pickup_cylinder.ogg"
+   ],
+   "loop": false,
+   "volume": 0.216,
+   "duration": 0.549,
+   "stereo": false,
+   "maxDistance": 6,
+   "note": "voice cylinder"
+  },
+  "items/pickup_cell": {
+   "files": [
+    "items/pickup_cell.ogg"
+   ],
+   "loop": false,
+   "volume": 0.174,
+   "duration": 0.826,
+   "stereo": false,
+   "maxDistance": 6,
+   "note": "Galvanic Cell"
+  },
+  "items/keys_pickup": {
+   "files": [
+    "items/keys_pickup_1.ogg",
+    "items/keys_pickup_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.15,
+   "duration": 0.534,
+   "stereo": false,
+   "maxDistance": 7,
+   "note": "Heron Key, Eel Key"
+  },
+  "items/keys_jingle": {
+   "files": [
+    "items/keys_jingle_1.ogg",
+    "items/keys_jingle_2.ogg",
+    "items/keys_jingle_3.ogg",
+    "items/keys_jingle_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.092,
+   "duration": 0.317,
+   "stereo": false,
+   "maxDistance": 4,
+   "note": "key ring on the belt while running"
+  },
+  "items/reach_touch": {
+   "files": [
+    "items/reach_touch_1.ogg",
+    "items/reach_touch_2.ogg",
+    "items/reach_touch_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.072,
+   "duration": 0.414,
+   "stereo": false,
+   "maxDistance": 3,
+   "clip": "Reach 0.80 s, touch at 0.40 s"
+  },
+  "items/shove_whoosh": {
+   "files": [
+    "items/shove_whoosh_1.ogg",
+    "items/shove_whoosh_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.148,
+   "duration": 0.502,
+   "stereo": false,
+   "maxDistance": 9,
+   "clip": "Shove 1.20 s, hits at 0.29 s"
+  },
+  "items/shove_hit": {
+   "files": [
+    "items/shove_hit_1.ogg",
+    "items/shove_hit_2.ogg",
+    "items/shove_hit_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.316,
+   "duration": 0.361,
+   "stereo": false,
+   "maxDistance": 16
+  },
+  "items/spool_tin": {
+   "files": [
+    "items/spool_tin.ogg"
+   ],
+   "loop": false,
+   "volume": 0.158,
+   "duration": 0.747,
+   "stereo": false,
+   "maxDistance": 5,
+   "clip": "items_large Open_SpoolTin 0.67 s"
+  },
+  "items/wind_key": {
+   "files": [
+    "items/wind_key.ogg"
+   ],
+   "loop": false,
+   "volume": 0.155,
+   "duration": 1.538,
+   "stereo": false,
+   "maxDistance": 5,
+   "clip": "items Wind 1.60 s",
+   "note": "winding a spring"
+  },
+  "footman/valve_hiss_loop": {
+   "files": [
+    "footman/valve_hiss_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.064,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "the alert signal, calm. Raise playbackRate toward 1.5 as it notices her"
+  },
+  "footman/valve_notice": {
+   "files": [
+    "footman/valve_notice_1.ogg",
+    "footman/valve_notice_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.167,
+   "duration": 1.51,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "it has seen her: the hiss climbs in pitch"
+  },
+  "footman/valve_hunt_loop": {
+   "files": [
+    "footman/valve_hunt_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.124,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "hunting: high, pulsing"
+  },
+  "footman/governor_spin_loop": {
+   "files": [
+    "footman/governor_spin_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.068,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 6,
+   "note": "brass balls turning at the back of the neck"
+  },
+  "footman/step": {
+   "files": [
+    "footman/step_1.ogg",
+    "footman/step_2.ogg",
+    "footman/step_3.ogg",
+    "footman/step_4.ogg",
+    "footman/step_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.224,
+   "duration": 0.208,
+   "stereo": false,
+   "maxDistance": 16,
+   "note": "dress shoes on wood; also fine on stone"
+  },
+  "footman/step_drag": {
+   "files": [
+    "footman/step_drag_1.ogg",
+    "footman/step_drag_2.ogg",
+    "footman/step_drag_3.ogg",
+    "footman/step_drag_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.148,
+   "duration": 0.453,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "slow guests, or after a leg hit; the foot lands 0.24 s in"
+  },
+  "footman/gown_drag": {
+   "files": [
+    "footman/gown_drag_1.ogg",
+    "footman/gown_drag_2.ogg",
+    "footman/gown_drag_3.ogg",
+    "footman/gown_drag_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.077,
+   "duration": 0.916,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": "ladies: silk train over the floor, one per step"
+  },
+  "footman/crawl": {
+   "files": [
+    "footman/crawl_1.ogg",
+    "footman/crawl_2.ogg",
+    "footman/crawl_3.ogg",
+    "footman/crawl_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.151,
+   "duration": 1.015,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "both legs gone: hand slap, then the body dragged"
+  },
+  "footman/groan_idle": {
+   "files": [
+    "footman/groan_idle_1.ogg",
+    "footman/groan_idle_2.ogg",
+    "footman/groan_idle_3.ogg",
+    "footman/groan_idle_4.ogg",
+    "footman/groan_idle_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.146,
+   "duration": 1.979,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "dead air pushed through a throat"
+  },
+  "footman/groan_guest_lady": {
+   "files": [
+    "footman/groan_guest_lady_1.ogg",
+    "footman/groan_guest_lady_2.ogg",
+    "footman/groan_guest_lady_3.ogg",
+    "footman/groan_guest_lady_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.125,
+   "duration": 1.621,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "Lady Ashcombe, Miss Vane, Mrs Pryce"
+  },
+  "footman/polite_cough": {
+   "files": [
+    "footman/polite_cough_1.ogg",
+    "footman/polite_cough_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.12,
+   "duration": 0.533,
+   "stereo": false,
+   "maxDistance": 10,
+   "note": "habit state: a servant clearing his throat before the lamp finds his face"
+  },
+  "footman/attack": {
+   "files": [
+    "footman/attack_1.ogg",
+    "footman/attack_2.ogg",
+    "footman/attack_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.177,
+   "duration": 1.256,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "Attack 1.40 s, blow lands at 0.57 s",
+   "note": "same clip on all six guests"
+  },
+  "footman/blow_lands": {
+   "files": [
+    "footman/blow_lands_1.ogg",
+    "footman/blow_lands_2.ogg",
+    "footman/blow_lands_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.374,
+   "duration": 0.304,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "only when the swing hits Ines"
+  },
+  "footman/grab": {
+   "files": [
+    "footman/grab_1.ogg",
+    "footman/grab_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.251,
+   "duration": 0.766,
+   "stereo": false,
+   "maxDistance": 18
+  },
+  "footman/piston_break": {
+   "files": [
+    "footman/piston_break.ogg"
+   ],
+   "loop": false,
+   "volume": 0.208,
+   "duration": 1.447,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "brass forearm broken: it can no longer grab"
+  },
+  "footman/wig_off": {
+   "files": [
+    "footman/wig_off.ogg"
+   ],
+   "loop": false,
+   "volume": 0.127,
+   "duration": 0.684,
+   "stereo": false,
+   "maxDistance": 8,
+   "note": "first head shot knocks the wig loose"
+  },
+  "footman/governor_scream": {
+   "files": [
+    "footman/governor_scream_1.ogg",
+    "footman/governor_scream_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.206,
+   "duration": 3.41,
+   "stereo": false,
+   "maxDistance": 70,
+   "note": "weak point: brass balls fly apart and the steam screams, waking the next rooms"
+  },
+  "footman/hurt": {
+   "files": [
+    "footman/hurt_1.ogg",
+    "footman/hurt_2.ogg",
+    "footman/hurt_3.ogg",
+    "footman/hurt_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.158,
+   "duration": 0.517,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "flinch: every third body hit doubles it over"
+  },
+  "footman/death": {
+   "files": [
+    "footman/death_1.ogg",
+    "footman/death_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.254,
+   "duration": 2.187,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "Death 2.20 s: knees at about 1.50 s, down at 1.77 s"
+  },
+  "footman/death_quiet": {
+   "files": [
+    "footman/death_quiet.ogg"
+   ],
+   "loop": false,
+   "volume": 0.177,
+   "duration": 0.851,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "killed by a second head shot: drops straight down, silent"
+  },
+  "footman/chair_rise": {
+   "files": [
+    "footman/chair_rise_1.ogg",
+    "footman/chair_rise_2.ogg",
+    "footman/chair_rise_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.149,
+   "duration": 1.699,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "a guest leaving the table after the boiler: chair, cloth, first step"
+  },
+  "hound/teeth_click": {
+   "files": [
+    "hound/teeth_click_1.ogg",
+    "hound/teeth_click_2.ogg",
+    "hound/teeth_click_3.ogg",
+    "hound/teeth_click_4.ogg",
+    "hound/teeth_click_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.433,
+   "duration": 0.899,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "the warning in the dark"
+  },
+  "hound/bellows_breath_loop": {
+   "files": [
+    "hound/bellows_breath_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.128,
+   "duration": 5.0,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "leather lung working in the flank"
+  },
+  "hound/sleep_loop": {
+   "files": [
+    "hound/sleep_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.064,
+   "duration": 8.0,
+   "stereo": false,
+   "maxDistance": 10,
+   "note": "asleep on the warm pipes"
+  },
+  "hound/growl": {
+   "files": [
+    "hound/growl_1.ogg",
+    "hound/growl_2.ogg",
+    "hound/growl_3.ogg",
+    "hound/growl_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.171,
+   "duration": 1.553,
+   "stereo": false,
+   "maxDistance": 20
+  },
+  "hound/bark": {
+   "files": [
+    "hound/bark_1.ogg",
+    "hound/bark_2.ogg",
+    "hound/bark_3.ogg",
+    "hound/bark_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.285,
+   "duration": 0.462,
+   "stereo": false,
+   "maxDistance": 32,
+   "note": "jaws split, breaking into a run"
+  },
+  "hound/attack": {
+   "files": [
+    "hound/attack_1.ogg",
+    "hound/attack_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.26,
+   "duration": 1.31,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "Attack 1.13 s: leaps at 0.42 s, lands at 1.03 s"
+  },
+  "hound/bite": {
+   "files": [
+    "hound/bite_1.ogg",
+    "hound/bite_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.278,
+   "duration": 0.298,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "only when it hits Ines"
+  },
+  "hound/step_front": {
+   "files": [
+    "hound/step_front_1.ogg",
+    "hound/step_front_2.ogg",
+    "hound/step_front_3.ogg",
+    "hound/step_front_4.ogg",
+    "hound/step_front_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.234,
+   "duration": 0.163,
+   "stereo": false,
+   "maxDistance": 16,
+   "note": "brass forelegs"
+  },
+  "hound/step_hind": {
+   "files": [
+    "hound/step_hind_1.ogg",
+    "hound/step_hind_2.ogg",
+    "hound/step_hind_3.ogg",
+    "hound/step_hind_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.201,
+   "duration": 0.124,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "flesh paws"
+  },
+  "hound/yelp": {
+   "files": [
+    "hound/yelp_1.ogg",
+    "hound/yelp_2.ogg",
+    "hound/yelp_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.228,
+   "duration": 0.91,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "shot in the open jaws: they clamp shut and it backs away"
+  },
+  "hound/eye_plate_ring": {
+   "files": [
+    "hound/eye_plate_ring_1.ogg",
+    "hound/eye_plate_ring_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.139,
+   "duration": 1.946,
+   "stereo": false,
+   "maxDistance": 26,
+   "note": "the plate rings and it is deaf for two seconds"
+  },
+  "hound/lung_tear": {
+   "files": [
+    "hound/lung_tear_1.ogg",
+    "hound/lung_tear_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.2,
+   "duration": 1.747,
+   "stereo": false,
+   "maxDistance": 26,
+   "note": "weak point: tearing leather, then a wheeze that never stops"
+  },
+  "hound/lung_wheeze_loop": {
+   "files": [
+    "hound/lung_wheeze_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.159,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 16,
+   "note": "limping with a torn lung"
+  },
+  "hound/skid": {
+   "files": [
+    "hound/skid_1.ogg",
+    "hound/skid_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.166,
+   "duration": 1.186,
+   "stereo": false,
+   "maxDistance": 18,
+   "note": "body or foreleg hit: slides and gets up"
+  },
+  "hound/death": {
+   "files": [
+    "hound/death_1.ogg",
+    "hound/death_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.219,
+   "duration": 1.776,
+   "stereo": false,
+   "maxDistance": 26,
+   "clip": "Death 1.47 s: falls at 0.63 to 0.77 s"
+  },
+  "groom/hand_slap": {
+   "files": [
+    "groom/hand_slap_1.ogg",
+    "groom/hand_slap_2.ogg",
+    "groom/hand_slap_3.ogg",
+    "groom/hand_slap_4.ogg",
+    "groom/hand_slap_5.ogg",
+    "groom/hand_slap_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.163,
+   "duration": 0.35,
+   "stereo": false,
+   "maxDistance": 26,
+   "note": "four human hands on wet stone"
+  },
+  "groom/hoof": {
+   "files": [
+    "groom/hoof_1.ogg",
+    "groom/hoof_2.ogg",
+    "groom/hoof_3.ogg",
+    "groom/hoof_4.ogg",
+    "groom/hoof_5.ogg"
+   ],
+   "loop": false,
+   "volume": 0.427,
+   "duration": 0.209,
+   "stereo": false,
+   "maxDistance": 28
+  },
+  "groom/snort": {
+   "files": [
+    "groom/snort_1.ogg",
+    "groom/snort_2.ogg",
+    "groom/snort_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.217,
+   "duration": 1.003,
+   "stereo": false,
+   "maxDistance": 26
+  },
+  "groom/breath_loop": {
+   "files": [
+    "groom/breath_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.15,
+   "duration": 6.0,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "two chests: a slow horse and a fast man"
+  },
+  "groom/man_scream": {
+   "files": [
+    "groom/man_scream_1.ogg",
+    "groom/man_scream_2.ogg",
+    "groom/man_scream_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.222,
+   "duration": 1.331,
+   "stereo": false,
+   "maxDistance": 40,
+   "note": "the man is shot in the head: the horse rears"
+  },
+  "groom/horse_scream": {
+   "files": [
+    "groom/horse_scream_1.ogg",
+    "groom/horse_scream_2.ogg",
+    "groom/horse_scream_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.192,
+   "duration": 1.688,
+   "stereo": false,
+   "maxDistance": 45
+  },
+  "groom/scream_both": {
+   "files": [
+    "groom/scream_both_1.ogg",
+    "groom/scream_both_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.162,
+   "duration": 1.843,
+   "stereo": false,
+   "maxDistance": 60,
+   "note": "it arrives, or a charge begins"
+  },
+  "groom/charge_loop": {
+   "files": [
+    "groom/charge_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.332,
+   "duration": 2.933,
+   "stereo": false,
+   "maxDistance": 45,
+   "clip": "Charge 0.73 s loop: hands 0.38 and 0.55 s, hooves 0.64 s",
+   "note": "4 strides"
+  },
+  "groom/attack": {
+   "files": [
+    "groom/attack_1.ogg",
+    "groom/attack_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.278,
+   "duration": 1.531,
+   "stereo": false,
+   "maxDistance": 36,
+   "clip": "Attack 1.53 s: rears to 0.62 s, all four hands land at 0.69 s"
+  },
+  "groom/fold_through_door": {
+   "files": [
+    "groom/fold_through_door.ogg"
+   ],
+   "loop": false,
+   "volume": 0.333,
+   "duration": 3.143,
+   "stereo": false,
+   "maxDistance": 35,
+   "note": "3 s: it folds itself through a doorway"
+  },
+  "groom/stagger": {
+   "files": [
+    "groom/stagger_1.ogg",
+    "groom/stagger_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.213,
+   "duration": 1.032,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "shotgun hit, or a stumble in the charge"
+  },
+  "groom/crash_wall": {
+   "files": [
+    "groom/crash_wall.ogg"
+   ],
+   "loop": false,
+   "volume": 0.316,
+   "duration": 1.199,
+   "stereo": false,
+   "maxDistance": 50,
+   "note": "missed charge: into the wall, spine exposed"
+  },
+  "groom/spine_steam": {
+   "files": [
+    "groom/spine_steam_1.ogg",
+    "groom/spine_steam_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.261,
+   "duration": 2.237,
+   "stereo": false,
+   "maxDistance": 45,
+   "note": "spine shot after a missed charge: hind legs fold for two seconds"
+  },
+  "groom/canister_burst": {
+   "files": [
+    "groom/canister_burst.ogg"
+   ],
+   "loop": false,
+   "volume": 0.292,
+   "duration": 2.632,
+   "stereo": false,
+   "maxDistance": 60
+  },
+  "groom/behind_wall": {
+   "files": [
+    "groom/behind_wall_1.ogg",
+    "groom/behind_wall_2.ogg",
+    "groom/behind_wall_3.ogg",
+    "groom/behind_wall_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.174,
+   "duration": 2.827,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "minutes 29 on: heard through the walls before it is seen"
+  },
+  "groom/death": {
+   "files": [
+    "groom/death.ogg"
+   ],
+   "loop": false,
+   "volume": 0.247,
+   "duration": 4.109,
+   "stereo": false,
+   "maxDistance": 40,
+   "clip": "Death 2.33 s: falls at 1.03 to 1.30 s"
+  },
+  "household/body_loop": {
+   "files": [
+    "household/body_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.202,
+   "duration": 12.0,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "eleven people, the kennel and a horse breathing out of step"
+  },
+  "household/chains_tighten": {
+   "files": [
+    "household/chains_tighten_1.ogg",
+    "household/chains_tighten_2.ogg",
+    "household/chains_tighten_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.392,
+   "duration": 1.509,
+   "stereo": false,
+   "maxDistance": 45,
+   "note": "the warning: play 1.2 s before every sweep, on the side it comes from"
+  },
+  "household/sweep": {
+   "files": [
+    "household/sweep_1.ogg",
+    "household/sweep_2.ogg",
+    "household/sweep_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.244,
+   "duration": 2.528,
+   "stereo": false,
+   "maxDistance": 40,
+   "clip": "Sweep 2.40 s: strikes at 1.40 s"
+  },
+  "household/crawl_loop": {
+   "files": [
+    "household/crawl_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.406,
+   "duration": 2.0,
+   "stereo": false,
+   "maxDistance": 45,
+   "clip": "Crawl 2.00 s loop: hands at 0.17, 0.45, 0.48, 1.17, 1.45, 1.48 s"
+  },
+  "household/tear_loose": {
+   "files": [
+    "household/tear_loose.ogg"
+   ],
+   "loop": false,
+   "volume": 0.299,
+   "duration": 4.226,
+   "stereo": false,
+   "maxDistance": 70,
+   "note": "phase 2: off the frame"
+  },
+  "household/governor_break": {
+   "files": [
+    "household/governor_break_1.ogg",
+    "household/governor_break_2.ogg",
+    "household/governor_break_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.228,
+   "duration": 2.447,
+   "stereo": false,
+   "maxDistance": 60,
+   "note": "phase 1: one of the three brass governors"
+  },
+  "household/cry_man": {
+   "files": [
+    "household/cry_man_1.ogg",
+    "household/cry_man_2.ogg",
+    "household/cry_man_3.ogg",
+    "household/cry_man_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.197,
+   "duration": 0.925,
+   "stereo": false,
+   "maxDistance": 40,
+   "note": "phase 2 flesh hit: the nearest body cries out in its own voice"
+  },
+  "household/cry_woman": {
+   "files": [
+    "household/cry_woman_1.ogg",
+    "household/cry_woman_2.ogg",
+    "household/cry_woman_3.ogg",
+    "household/cry_woman_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.174,
+   "duration": 0.868,
+   "stereo": false,
+   "maxDistance": 40
+  },
+  "household/cry_horse": {
+   "files": [
+    "household/cry_horse_1.ogg",
+    "household/cry_horse_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.181,
+   "duration": 1.009,
+   "stereo": false,
+   "maxDistance": 40
+  },
+  "household/cry_hound": {
+   "files": [
+    "household/cry_hound_1.ogg",
+    "household/cry_hound_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.235,
+   "duration": 0.36,
+   "stereo": false,
+   "maxDistance": 40
+  },
+  "household/cry_all": {
+   "files": [
+    "household/cry_all_1.ogg",
+    "household/cry_all_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.222,
+   "duration": 2.41,
+   "stereo": false,
+   "maxDistance": 70,
+   "note": "speaking with everyone at once"
+  },
+  "household/pillar_smash": {
+   "files": [
+    "household/pillar_smash_1.ogg",
+    "household/pillar_smash_2.ogg",
+    "household/pillar_smash_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.28,
+   "duration": 2.723,
+   "stereo": false,
+   "maxDistance": 60
+  },
+  "household/stagger": {
+   "files": [
+    "household/stagger_1.ogg",
+    "household/stagger_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.359,
+   "duration": 2.01,
+   "stereo": false,
+   "maxDistance": 50,
+   "clip": "Stagger 1.60 s: hands slam at 0.38, 0.70 and 1.32 s"
+  },
+  "household/valve_stun": {
+   "files": [
+    "household/valve_stun_1.ogg",
+    "household/valve_stun_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.24,
+   "duration": 3.038,
+   "stereo": false,
+   "maxDistance": 50,
+   "note": "steam valve shot as it passes: 3 s stun"
+  },
+  "household/climb_out": {
+   "files": [
+    "household/climb_out_1.ogg",
+    "household/climb_out_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.319,
+   "duration": 2.839,
+   "stereo": false,
+   "maxDistance": 50,
+   "note": "phase 3: back over the rim after each turn of the wheel"
+  },
+  "household/dragged_down": {
+   "files": [
+    "household/dragged_down.ogg"
+   ],
+   "loop": false,
+   "volume": 0.309,
+   "duration": 6.53,
+   "stereo": false,
+   "maxDistance": 80,
+   "clip": "Death 4.00 s, then the tail of the water",
+   "note": "the sea takes it"
+  },
+  "doors/open_house": {
+   "files": [
+    "doors/open_house_1.ogg",
+    "doors/open_house_2.ogg",
+    "doors/open_house_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.161,
+   "duration": 1.354,
+   "stereo": false,
+   "maxDistance": 20,
+   "clip": "doors Open_DoorHouse 1.30 s"
+  },
+  "doors/open_locked_type": {
+   "files": [
+    "doors/open_locked_type_1.ogg",
+    "doors/open_locked_type_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.187,
+   "duration": 1.354,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "doors Open_DoorHeronLock and Open_DoorEelLock 1.30 s"
+  },
+  "doors/open_barred": {
+   "files": [
+    "doors/open_barred.ogg"
+   ],
+   "loop": false,
+   "volume": 0.247,
+   "duration": 1.358,
+   "stereo": false,
+   "maxDistance": 24,
+   "clip": "doors Open_DoorBarred 1.30 s"
+  },
+  "doors/open_conservatory": {
+   "files": [
+    "doors/open_conservatory.ogg"
+   ],
+   "loop": false,
+   "volume": 0.153,
+   "duration": 1.336,
+   "stereo": false,
+   "maxDistance": 20,
+   "clip": "doors Open_DoorConservatory 1.30 s",
+   "note": "iron and glass"
+  },
+  "doors/swing_service": {
+   "files": [
+    "doors/swing_service_1.ogg",
+    "doors/swing_service_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.15,
+   "duration": 1.76,
+   "stereo": false,
+   "maxDistance": 16,
+   "clip": "doors Swing_DoorService 2.80 s: slaps at 0.98, 1.33 and 1.68 s"
+  },
+  "doors/swing_theatre": {
+   "files": [
+    "doors/swing_theatre_1.ogg",
+    "doors/swing_theatre_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.148,
+   "duration": 1.757,
+   "stereo": false,
+   "maxDistance": 20,
+   "clip": "doors Swing_TheatreDoors 2.80 s"
+  },
+  "doors/open_front": {
+   "files": [
+    "doors/open_front.ogg"
+   ],
+   "loop": false,
+   "volume": 0.217,
+   "duration": 2.012,
+   "stereo": false,
+   "maxDistance": 35,
+   "clip": "doors Open_FrontDoors 1.93 s"
+  },
+  "doors/close_house": {
+   "files": [
+    "doors/close_house_1.ogg",
+    "doors/close_house_2.ogg",
+    "doors/close_house_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.252,
+   "duration": 0.813,
+   "stereo": false,
+   "maxDistance": 24
+  },
+  "doors/slam_heavy": {
+   "files": [
+    "doors/slam_heavy_1.ogg",
+    "doors/slam_heavy_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.407,
+   "duration": 0.552,
+   "stereo": false,
+   "maxDistance": 45
+  },
+  "doors/locked_rattle": {
+   "files": [
+    "doors/locked_rattle_1.ogg",
+    "doors/locked_rattle_2.ogg",
+    "doors/locked_rattle_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.223,
+   "duration": 0.737,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "tried without the key"
+  },
+  "doors/unlock_key": {
+   "files": [
+    "doors/unlock_key_1.ogg",
+    "doors/unlock_key_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.206,
+   "duration": 0.85,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "Heron Key"
+  },
+  "doors/lift_bar": {
+   "files": [
+    "doors/lift_bar.ogg"
+   ],
+   "loop": false,
+   "volume": 0.22,
+   "duration": 1.603,
+   "stereo": false,
+   "maxDistance": 26,
+   "clip": "doors Lift_Bar 1.33 s",
+   "note": "the barred shortcut"
+  },
+  "doors/raise_shutter": {
+   "files": [
+    "doors/raise_shutter.ogg"
+   ],
+   "loop": false,
+   "volume": 0.304,
+   "duration": 4.593,
+   "stereo": false,
+   "maxDistance": 35,
+   "clip": "doors Raise_Shutter 4.00 s",
+   "note": "Conservatory shutter, on the Crank Handle"
+  },
+  "doors/unlock_cellar": {
+   "files": [
+    "doors/unlock_cellar.ogg"
+   ],
+   "loop": false,
+   "volume": 0.213,
+   "duration": 5.373,
+   "stereo": false,
+   "maxDistance": 28,
+   "clip": "cellardoor Unlock 5.00 s: key 0.53 to 1.00 s, wheel, bolts home at 2.60 s, leaf from 2.97 s"
+  },
+  "doors/storm_shutters_shut": {
+   "files": [
+    "doors/storm_shutters_shut.ogg"
+   ],
+   "loop": false,
+   "volume": 0.213,
+   "duration": 2.821,
+   "stereo": false,
+   "maxDistance": 60,
+   "clip": "stormwindow Shut 2.67 s: they meet at 1.50 to 1.57 s",
+   "note": "the house seals itself behind Ines"
+  },
+  "doors/storm_shutters_open": {
+   "files": [
+    "doors/storm_shutters_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.243,
+   "duration": 2.61,
+   "stereo": false,
+   "maxDistance": 40,
+   "clip": "stormwindow OpenShutters 2.00 s"
+  },
+  "puzzles/recorder_drawer": {
+   "files": [
+    "puzzles/recorder_drawer_1.ogg",
+    "puzzles/recorder_drawer_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.177,
+   "duration": 0.818,
+   "stereo": false,
+   "maxDistance": 8,
+   "clip": "recorder OpenLeft, OpenRight 1.00 s"
+  },
+  "puzzles/recorder_fit_spool": {
+   "files": [
+    "puzzles/recorder_fit_spool.ogg"
+   ],
+   "loop": false,
+   "volume": 0.203,
+   "duration": 1.862,
+   "stereo": false,
+   "maxDistance": 8,
+   "clip": "recorder FitSpool 2.00 s: seated at 1.60 s"
+  },
+  "puzzles/recorder_save": {
+   "files": [
+    "puzzles/recorder_save.ogg"
+   ],
+   "loop": false,
+   "volume": 0.251,
+   "duration": 5.128,
+   "stereo": false,
+   "maxDistance": 10,
+   "clip": "recorder Record 4.80 s",
+   "note": "saving: motor up, tape running, tone, motor down"
+  },
+  "puzzles/bell_crow": {
+   "files": [
+    "puzzles/bell_crow.ogg"
+   ],
+   "loop": false,
+   "volume": 0.132,
+   "duration": 2.349,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "bellboard RingCrow 1.83 s"
+  },
+  "puzzles/bell_heron": {
+   "files": [
+    "puzzles/bell_heron.ogg"
+   ],
+   "loop": false,
+   "volume": 0.121,
+   "duration": 2.379,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "bellboard RingHeron 1.83 s"
+  },
+  "puzzles/bell_owl": {
+   "files": [
+    "puzzles/bell_owl.ogg"
+   ],
+   "loop": false,
+   "volume": 0.126,
+   "duration": 2.38,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "bellboard RingOwl 1.83 s"
+  },
+  "puzzles/bell_gull": {
+   "files": [
+    "puzzles/bell_gull.ogg"
+   ],
+   "loop": false,
+   "volume": 0.12,
+   "duration": 2.379,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "bellboard RingGull 1.83 s"
+  },
+  "puzzles/bell_cormorant": {
+   "files": [
+    "puzzles/bell_cormorant.ogg"
+   ],
+   "loop": false,
+   "volume": 0.132,
+   "duration": 2.349,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "bellboard RingCormorant 1.83 s"
+  },
+  "puzzles/bell_swan": {
+   "files": [
+    "puzzles/bell_swan.ogg"
+   ],
+   "loop": false,
+   "volume": 0.124,
+   "duration": 2.38,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "bellboard RingSwan 1.83 s"
+  },
+  "puzzles/bell_wrong_answer": {
+   "files": [
+    "puzzles/bell_wrong_answer_1.ogg",
+    "puzzles/bell_wrong_answer_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.083,
+   "duration": 2.074,
+   "stereo": false,
+   "maxDistance": 45,
+   "note": "wrong order: a bell answers from an empty room upstairs"
+  },
+  "puzzles/dumbwaiter_deliver": {
+   "files": [
+    "puzzles/dumbwaiter_deliver.ogg"
+   ],
+   "loop": false,
+   "volume": 0.246,
+   "duration": 2.954,
+   "stereo": false,
+   "maxDistance": 20,
+   "clip": "bellboard Deliver 3.33 s: car down at 1.85 s, hatch 2.07 to 2.75 s"
+  },
+  "puzzles/globe_set_moon": {
+   "files": [
+    "puzzles/globe_set_moon.ogg"
+   ],
+   "loop": false,
+   "volume": 0.187,
+   "duration": 2.217,
+   "stereo": false,
+   "maxDistance": 10,
+   "clip": "tideglobe SetMoon 2.00 s"
+  },
+  "puzzles/globe_set_hour": {
+   "files": [
+    "puzzles/globe_set_hour.ogg"
+   ],
+   "loop": false,
+   "volume": 0.184,
+   "duration": 2.134,
+   "stereo": false,
+   "maxDistance": 10,
+   "clip": "tideglobe SetHour 2.00 s"
+  },
+  "puzzles/globe_set_water": {
+   "files": [
+    "puzzles/globe_set_water.ogg"
+   ],
+   "loop": false,
+   "volume": 0.197,
+   "duration": 2.31,
+   "stereo": false,
+   "maxDistance": 10,
+   "clip": "tideglobe SetWater 2.00 s"
+  },
+  "puzzles/globe_wrong": {
+   "files": [
+    "puzzles/globe_wrong.ogg"
+   ],
+   "loop": false,
+   "volume": 0.275,
+   "duration": 4.545,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "the rings grind back and water moves under the floor"
+  },
+  "puzzles/globe_open": {
+   "files": [
+    "puzzles/globe_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.241,
+   "duration": 3.8,
+   "stereo": false,
+   "maxDistance": 16,
+   "clip": "tideglobe OpenCase 2.67 s: front down at 1.65 to 1.80 s",
+   "note": "cylinder 1 and the Crank Handle; the hidden stair unlocks"
+  },
+  "puzzles/grip_valve_a": {
+   "files": [
+    "puzzles/grip_valve_a.ogg"
+   ],
+   "loop": false,
+   "volume": 0.172,
+   "duration": 1.061,
+   "stereo": false,
+   "maxDistance": 14,
+   "clip": "steamarm TurnA 1.00 s"
+  },
+  "puzzles/grip_valve_b": {
+   "files": [
+    "puzzles/grip_valve_b.ogg"
+   ],
+   "loop": false,
+   "volume": 0.209,
+   "duration": 1.057,
+   "stereo": false,
+   "maxDistance": 14,
+   "clip": "steamarm TurnB 1.00 s"
+  },
+  "puzzles/grip_valve_c": {
+   "files": [
+    "puzzles/grip_valve_c.ogg"
+   ],
+   "loop": false,
+   "volume": 0.211,
+   "duration": 1.052,
+   "stereo": false,
+   "maxDistance": 14,
+   "clip": "steamarm TurnC 1.00 s"
+  },
+  "puzzles/grip_release": {
+   "files": [
+    "puzzles/grip_release.ogg"
+   ],
+   "loop": false,
+   "volume": 0.186,
+   "duration": 3.115,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "steamarm Release 3.00 s: fingers open to 1.27 s, arm drops 1.37 to 2.80 s"
+  },
+  "puzzles/grip_clench": {
+   "files": [
+    "puzzles/grip_clench.ogg"
+   ],
+   "loop": false,
+   "volume": 0.172,
+   "duration": 0.723,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "steamarm Clench 0.80 s"
+  },
+  "puzzles/grip_wrong": {
+   "files": [
+    "puzzles/grip_wrong.ogg"
+   ],
+   "loop": false,
+   "volume": 0.236,
+   "duration": 2.559,
+   "stereo": false,
+   "maxDistance": 45,
+   "note": "shutter slams and the mounted Hound wakes"
+  },
+  "puzzles/flower_open": {
+   "files": [
+    "puzzles/flower_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.146,
+   "duration": 5.036,
+   "stereo": false,
+   "maxDistance": 12,
+   "clip": "flower Open 5.00 s: petals 0.80 to 4.03 s"
+  },
+  "puzzles/flower_close": {
+   "files": [
+    "puzzles/flower_close.ogg"
+   ],
+   "loop": false,
+   "volume": 0.12,
+   "duration": 2.726,
+   "stereo": false,
+   "maxDistance": 12,
+   "clip": "flower Close 2.73 s"
+  },
+  "puzzles/flower_idle_loop": {
+   "files": [
+    "puzzles/flower_idle_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.057,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 7
+  },
+  "puzzles/bed_valve": {
+   "files": [
+    "puzzles/bed_valve_1.ogg",
+    "puzzles/bed_valve_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.121,
+   "duration": 3.462,
+   "stereo": false,
+   "maxDistance": 14,
+   "clip": "flower CoolBed 1.27 s"
+  },
+  "puzzles/boiler_crank_loop": {
+   "files": [
+    "puzzles/boiler_crank_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.256,
+   "duration": 2.667,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "boiler Crank 2.67 s loop, 4 turns",
+   "note": "cranking the feed: pump stroke each turn"
+  },
+  "puzzles/boiler_water_loop": {
+   "files": [
+    "puzzles/boiler_water_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.12,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 10,
+   "note": "water in the gauge glass between the marks"
+  },
+  "puzzles/boiler_pressure_drop": {
+   "files": [
+    "puzzles/boiler_pressure_drop.ogg"
+   ],
+   "loop": false,
+   "volume": 0.181,
+   "duration": 2.645,
+   "stereo": false,
+   "maxDistance": 28,
+   "note": "outside the marks: the 40 s start again"
+  },
+  "puzzles/boiler_light": {
+   "files": [
+    "puzzles/boiler_light.ogg"
+   ],
+   "loop": false,
+   "volume": 0.398,
+   "duration": 7.51,
+   "stereo": false,
+   "maxDistance": 80,
+   "clip": "boiler Light 3.20 s: needle jumps at 2.25 s, lever 2.47 to 3.20 s",
+   "note": "the turning point: the house wakes up"
+  },
+  "puzzles/boiler_doors": {
+   "files": [
+    "puzzles/boiler_doors.ogg"
+   ],
+   "loop": false,
+   "volume": 0.216,
+   "duration": 1.917,
+   "stereo": false,
+   "maxDistance": 24,
+   "clip": "boiler OpenDoors 2.00 s"
+  },
+  "puzzles/boiler_take_cell": {
+   "files": [
+    "puzzles/boiler_take_cell.ogg"
+   ],
+   "loop": false,
+   "volume": 0.157,
+   "duration": 1.084,
+   "stereo": false,
+   "maxDistance": 10,
+   "clip": "boiler TakeCell 1.67 s"
+  },
+  "puzzles/clamp_release": {
+   "files": [
+    "puzzles/clamp_release_1.ogg",
+    "puzzles/clamp_release_2.ogg",
+    "puzzles/clamp_release_3.ogg",
+    "puzzles/clamp_release_4.ogg"
+   ],
+   "loop": false,
+   "volume": 0.16,
+   "duration": 1.895,
+   "stereo": false,
+   "maxDistance": 14,
+   "clip": "operatingtable Release1 to Release4 2.00 s: free at 1.60 s"
+  },
+  "puzzles/tobias_scream": {
+   "files": [
+    "puzzles/tobias_scream.ogg"
+   ],
+   "loop": false,
+   "volume": 0.244,
+   "duration": 2.085,
+   "stereo": false,
+   "maxDistance": 45,
+   "note": "wrong clamp: the Groom arrives early"
+  },
+  "puzzles/table_raise": {
+   "files": [
+    "puzzles/table_raise.ogg"
+   ],
+   "loop": false,
+   "volume": 0.18,
+   "duration": 1.807,
+   "stereo": false,
+   "maxDistance": 16,
+   "clip": "operatingtable Raise 1.60 s"
+  },
+  "puzzles/table_lamp_swing": {
+   "files": [
+    "puzzles/table_lamp_swing.ogg"
+   ],
+   "loop": false,
+   "volume": 0.098,
+   "duration": 2.23,
+   "stereo": false,
+   "maxDistance": 12,
+   "clip": "operatingtable SwingLamp 2.33 s"
+  },
+  "puzzles/xray_on": {
+   "files": [
+    "puzzles/xray_on.ogg"
+   ],
+   "loop": false,
+   "volume": 0.26,
+   "duration": 2.583,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "Galvanic Cell fitted: the lamp strikes"
+  },
+  "puzzles/xray_hum_loop": {
+   "files": [
+    "puzzles/xray_hum_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.067,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 14
+  },
+  "puzzles/voice_play": {
+   "files": [
+    "puzzles/voice_play_1.ogg",
+    "puzzles/voice_play_2.ogg",
+    "puzzles/voice_play_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.235,
+   "duration": 3.01,
+   "stereo": false,
+   "maxDistance": 16,
+   "clip": "voicelift Play1 to Play3 3.00 s",
+   "note": "cylinder turning under the needle, before the voice line"
+  },
+  "puzzles/voice_crackle_loop": {
+   "files": [
+    "puzzles/voice_crackle_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.053,
+   "duration": 6.0,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "under each recording"
+  },
+  "puzzles/voice_wrong": {
+   "files": [
+    "puzzles/voice_wrong.ogg"
+   ],
+   "loop": false,
+   "volume": 0.217,
+   "duration": 2.278,
+   "stereo": false,
+   "maxDistance": 26,
+   "note": "wrong order: breath of the horn before it answers in her own voice"
+  },
+  "puzzles/voice_unlocked": {
+   "files": [
+    "puzzles/voice_unlocked.ogg"
+   ],
+   "loop": false,
+   "volume": 0.252,
+   "duration": 3.523,
+   "stereo": false,
+   "maxDistance": 35,
+   "note": "right order: the lift answers"
+  },
+  "puzzles/lift_open": {
+   "files": [
+    "puzzles/lift_open.ogg"
+   ],
+   "loop": false,
+   "volume": 0.252,
+   "duration": 1.885,
+   "stereo": false,
+   "maxDistance": 24,
+   "clip": "voicelift Open 1.67 s"
+  },
+  "puzzles/lift_close": {
+   "files": [
+    "puzzles/lift_close.ogg"
+   ],
+   "loop": false,
+   "volume": 0.229,
+   "duration": 1.746,
+   "stereo": false,
+   "maxDistance": 24,
+   "clip": "voicelift Close 1.47 s"
+  },
+  "puzzles/lift_descend": {
+   "files": [
+    "puzzles/lift_descend.ogg"
+   ],
+   "loop": false,
+   "volume": 0.575,
+   "duration": 5.61,
+   "stereo": false,
+   "maxDistance": 40,
+   "clip": "voicelift Descend 4.87 s",
+   "note": "the game saves here"
+  },
+  "puzzles/lift_ride_loop": {
+   "files": [
+    "puzzles/lift_ride_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.145,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 20,
+   "note": "for a longer ride"
+  },
+  "puzzles/sluice_turn_1": {
+   "files": [
+    "puzzles/sluice_turn_1.ogg"
+   ],
+   "loop": false,
+   "volume": 0.264,
+   "duration": 4.692,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "sluice Turn1 4.00 s",
+   "note": "louder water each turn"
+  },
+  "puzzles/sluice_turn_2": {
+   "files": [
+    "puzzles/sluice_turn_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.315,
+   "duration": 4.689,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "sluice Turn2 4.00 s",
+   "note": "louder water each turn"
+  },
+  "puzzles/sluice_turn_3": {
+   "files": [
+    "puzzles/sluice_turn_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.363,
+   "duration": 4.687,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "sluice Turn3 4.00 s",
+   "note": "louder water each turn"
+  },
+  "puzzles/sluice_vent": {
+   "files": [
+    "puzzles/sluice_vent.ogg"
+   ],
+   "loop": false,
+   "volume": 0.218,
+   "duration": 2.08,
+   "stereo": false,
+   "maxDistance": 30,
+   "clip": "sluice Vent 2.00 s"
+  },
+  "puzzles/sluice_gate_opens": {
+   "files": [
+    "puzzles/sluice_gate_opens.ogg"
+   ],
+   "loop": false,
+   "volume": 0.38,
+   "duration": 7.01,
+   "stereo": false,
+   "maxDistance": 80,
+   "note": "third turn: the sea comes through"
+  },
+  "puzzles/crank_fit": {
+   "files": [
+    "puzzles/crank_fit_1.ogg",
+    "puzzles/crank_fit_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.192,
+   "duration": 0.457,
+   "stereo": false,
+   "maxDistance": 12,
+   "note": "Crank Handle into any socket"
+  },
+  "puzzles/chair_scrape": {
+   "files": [
+    "puzzles/chair_scrape_1.ogg",
+    "puzzles/chair_scrape_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.201,
+   "duration": 1.289,
+   "stereo": false,
+   "maxDistance": 20,
+   "clip": "diningtable ChairScrape 1.20 s",
+   "note": "the seventh chair"
+  },
+  "puzzles/lift_cloche": {
+   "files": [
+    "puzzles/lift_cloche.ogg"
+   ],
+   "loop": false,
+   "volume": 0.185,
+   "duration": 2.554,
+   "stereo": false,
+   "maxDistance": 12,
+   "clip": "diningtable LiftCloche 2.67 s"
+  },
+  "puzzles/tobias_cough": {
+   "files": [
+    "puzzles/tobias_cough_1.ogg",
+    "puzzles/tobias_cough_2.ogg",
+    "puzzles/tobias_cough_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.156,
+   "duration": 1.594,
+   "stereo": false,
+   "maxDistance": 22,
+   "clip": "sickbed Cough 2.00 s",
+   "note": "also heard through his locked door"
+  },
+  "puzzles/sickbed_breathe_loop": {
+   "files": [
+    "puzzles/sickbed_breathe_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.139,
+   "duration": 3.0,
+   "stereo": false,
+   "maxDistance": 12,
+   "clip": "sickbed Breathe 3.00 s loop",
+   "note": "bellows machine breathing for someone"
+  },
+  "ambience/storm_windows_loop": {
+   "files": [
+    "ambience/storm_windows_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.071,
+   "duration": 16.0,
+   "stereo": true,
+   "note": "upper floors before the boiler: wind and rain on glass"
+  },
+  "ambience/causeway_loop": {
+   "files": [
+    "ambience/causeway_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.145,
+   "duration": 18.0,
+   "stereo": true,
+   "note": "arrival: open wind and sea"
+  },
+  "ambience/house_before_loop": {
+   "files": [
+    "ambience/house_before_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.048,
+   "duration": 20.0,
+   "stereo": true,
+   "note": "before the boiler: cold wood, tide far below"
+  },
+  "ambience/house_after_loop": {
+   "files": [
+    "ambience/house_after_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.069,
+   "duration": 20.0,
+   "stereo": true,
+   "note": "after the boiler: pipes, steam, gaslight"
+  },
+  "ambience/pipe_knock": {
+   "files": [
+    "ambience/pipe_knock_1.ogg",
+    "ambience/pipe_knock_2.ogg",
+    "ambience/pipe_knock_3.ogg",
+    "ambience/pipe_knock_4.ogg",
+    "ambience/pipe_knock_5.ogg",
+    "ambience/pipe_knock_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.148,
+   "duration": 1.145,
+   "stereo": false,
+   "maxDistance": 25,
+   "note": "after the boiler; place on pipes, random gaps of 6 to 20 s"
+  },
+  "ambience/house_creak": {
+   "files": [
+    "ambience/house_creak_1.ogg",
+    "ambience/house_creak_2.ogg",
+    "ambience/house_creak_3.ogg",
+    "ambience/house_creak_4.ogg",
+    "ambience/house_creak_5.ogg",
+    "ambience/house_creak_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.11,
+   "duration": 1.44,
+   "stereo": false,
+   "maxDistance": 22,
+   "note": "random, from the floor above"
+  },
+  "ambience/lift_shifts": {
+   "files": [
+    "ambience/lift_shifts_1.ogg",
+    "ambience/lift_shifts_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.113,
+   "duration": 2.254,
+   "stereo": false,
+   "maxDistance": 35,
+   "note": "the lift moves when nobody is in it"
+  },
+  "ambience/distant_door": {
+   "files": [
+    "ambience/distant_door_1.ogg",
+    "ambience/distant_door_2.ogg",
+    "ambience/distant_door_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.082,
+   "duration": 1.738,
+   "stereo": false,
+   "maxDistance": 40
+  },
+  "ambience/steps_upstairs": {
+   "files": [
+    "ambience/steps_upstairs_1.ogg",
+    "ambience/steps_upstairs_2.ogg",
+    "ambience/steps_upstairs_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.123,
+   "duration": 4.04,
+   "stereo": false,
+   "maxDistance": 30,
+   "note": "someone walks overhead"
+  },
+  "ambience/clock_loop": {
+   "files": [
+    "ambience/clock_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.183,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 9,
+   "note": "hall clock, one beat a second"
+  },
+  "ambience/clock_strike": {
+   "files": [
+    "ambience/clock_strike.ogg"
+   ],
+   "loop": false,
+   "volume": 0.082,
+   "duration": 2.255,
+   "stereo": false,
+   "maxDistance": 35
+  },
+  "ambience/gas_lamp_loop": {
+   "files": [
+    "ambience/gas_lamp_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.023,
+   "duration": 4.0,
+   "stereo": false,
+   "maxDistance": 5
+  },
+  "ambience/gas_lamps_up": {
+   "files": [
+    "ambience/gas_lamps_up_1.ogg",
+    "ambience/gas_lamps_up_2.ogg",
+    "ambience/gas_lamps_up_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.096,
+   "duration": 1.21,
+   "stereo": false,
+   "maxDistance": 14,
+   "note": "each lamp lighting, one after another"
+  },
+  "ambience/steam_leak_loop": {
+   "files": [
+    "ambience/steam_leak_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.138,
+   "duration": 5.0,
+   "stereo": false,
+   "maxDistance": 16,
+   "note": "leaks across two corridors after the boiler"
+  },
+  "ambience/lodge_loop": {
+   "files": [
+    "ambience/lodge_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.064,
+   "duration": 14.0,
+   "stereo": true,
+   "note": "the safe room: lamp, kettle, tape machine at rest"
+  },
+  "ambience/conservatory_loop": {
+   "files": [
+    "ambience/conservatory_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.075,
+   "duration": 18.0,
+   "stereo": true,
+   "note": "drips, leaves, warm pipes, rain on the glass roof"
+  },
+  "ambience/kitchen_loop": {
+   "files": [
+    "ambience/kitchen_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.054,
+   "duration": 16.0,
+   "stereo": true,
+   "note": "tap drip, cold range, meat hooks"
+  },
+  "ambience/cellar_loop": {
+   "files": [
+    "ambience/cellar_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.102,
+   "duration": 18.0,
+   "stereo": true,
+   "note": "flooded passage: slow water, drips; the water runs toward the shaft"
+  },
+  "ambience/boiler_cold_loop": {
+   "files": [
+    "ambience/boiler_cold_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.053,
+   "duration": 16.0,
+   "stereo": true
+  },
+  "ambience/boiler_running_loop": {
+   "files": [
+    "ambience/boiler_running_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.234,
+   "duration": 12.0,
+   "stereo": true,
+   "note": "after it is lit"
+  },
+  "ambience/theatre_loop": {
+   "files": [
+    "ambience/theatre_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.06,
+   "duration": 16.0,
+   "stereo": true,
+   "note": "operating theatre: tile, a transformer, one drain"
+  },
+  "ambience/well_loop": {
+   "files": [
+    "ambience/well_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.149,
+   "duration": 24.0,
+   "stereo": true,
+   "note": "the Well: a huge wet shaft, chains, water moving the wrong way"
+  },
+  "ambience/well_high_water_loop": {
+   "files": [
+    "ambience/well_high_water_loop.ogg"
+   ],
+   "loop": true,
+   "volume": 0.222,
+   "duration": 14.0,
+   "stereo": true,
+   "note": "phase 3: knee-deep, the sea coming in"
+  },
+  "ambience/water_drip": {
+   "files": [
+    "ambience/water_drip_1.ogg",
+    "ambience/water_drip_2.ogg",
+    "ambience/water_drip_3.ogg",
+    "ambience/water_drip_4.ogg",
+    "ambience/water_drip_5.ogg",
+    "ambience/water_drip_6.ogg"
+   ],
+   "loop": false,
+   "volume": 0.096,
+   "duration": 0.191,
+   "stereo": false,
+   "maxDistance": 12
+  },
+  "ambience/lights_fail": {
+   "files": [
+    "ambience/lights_fail.ogg"
+   ],
+   "loop": false,
+   "volume": 0.253,
+   "duration": 2.681,
+   "stereo": false,
+   "note": "phase 3 begins"
+  },
+  "ambience/thing_in_the_shaft": {
+   "files": [
+    "ambience/thing_in_the_shaft_1.ogg",
+    "ambience/thing_in_the_shaft_2.ogg",
+    "ambience/thing_in_the_shaft_3.ogg"
+   ],
+   "loop": false,
+   "volume": 0.241,
+   "duration": 10.699,
+   "stereo": false,
+   "note": "its size is learned from sound: use rarely, no more than once every few minutes"
+  },
+  "ambience/pale_shape_passes": {
+   "files": [
+    "ambience/pale_shape_passes.ogg"
+   ],
+   "loop": false,
+   "volume": 0.293,
+   "duration": 9.01,
+   "stereo": true,
+   "note": "nine seconds under the grating"
+  },
+  "ambience/water_under_floor": {
+   "files": [
+    "ambience/water_under_floor_1.ogg",
+    "ambience/water_under_floor_2.ogg"
+   ],
+   "loop": false,
+   "volume": 0.158,
+   "duration": 4.51,
+   "stereo": false,
+   "note": "water moves under the floor"
+  }
+ },
+ "echoes": {
+  "entrance_hall": {
+   "file": "echo/entrance_hall.ogg",
+   "wet": 0.0755,
+   "note": "14 x 10 m, about 1.9 s"
+  },
+  "porters_lodge": {
+   "file": "echo/porters_lodge.ogg",
+   "wet": 0.1534,
+   "note": "4 x 3 m, about 0.34 s"
+  },
+  "dining_room": {
+   "file": "echo/dining_room.ogg",
+   "wet": 0.1048,
+   "note": "11 x 6 m, about 0.75 s"
+  },
+  "kitchen": {
+   "file": "echo/kitchen.ogg",
+   "wet": 0.1047,
+   "note": "9 x 6 m, about 0.85 s"
+  },
+  "trophy_room": {
+   "file": "echo/trophy_room.ogg",
+   "wet": 0.0865,
+   "note": "7 x 6 m, about 0.5 s"
+  },
+  "conservatory": {
+   "file": "echo/conservatory.ogg",
+   "wet": 0.082,
+   "note": "14 x 9 m, about 1.25 s"
+  },
+  "upper_landing": {
+   "file": "echo/upper_landing.ogg",
+   "wet": 0.164,
+   "note": "10 x 3 m, about 0.62 s"
+  },
+  "library": {
+   "file": "echo/library.ogg",
+   "wet": 0.0905,
+   "note": "10 x 7 m, about 0.62 s"
+  },
+  "tobias_room": {
+   "file": "echo/tobias_room.ogg",
+   "wet": 0.1048,
+   "note": "5 x 5 m, about 0.38 s"
+  },
+  "cellar_passage": {
+   "file": "echo/cellar_passage.ogg",
+   "wet": 0.1038,
+   "note": "22 x 2.5 m, about 1.55 s"
+  },
+  "boiler_room": {
+   "file": "echo/boiler_room.ogg",
+   "wet": 0.1006,
+   "note": "10 x 8 m, about 1.45 s"
+  },
+  "operating_theatre": {
+   "file": "echo/operating_theatre.ogg",
+   "wet": 0.0942,
+   "note": "9 x 9 m, about 1.5 s"
+  },
+  "the_well": {
+   "file": "echo/the_well.ogg",
+   "wet": 0.0602,
+   "note": "19.5 x 19.5 m, about 4.6 s"
+  },
+  "lift": {
+   "file": "echo/lift.ogg",
+   "wet": 0.1937,
+   "note": "2.4 x 2.2 m, about 0.28 s"
+  }
+ },
+ "footfalls": {
+  "footman": {
+   "Walk": [
+    {
+     "t": 0.23,
+     "sound": "footman/step"
+    },
+    {
+     "t": 1.13,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "guest_ashcombe": {
+   "Walk": [
+    {
+     "t": 0.38,
+     "sound": "footman/step"
+    },
+    {
+     "t": 1.25,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "guest_merrow": {
+   "Walk": [
+    {
+     "t": 0.28,
+     "sound": "footman/step"
+    },
+    {
+     "t": 1.22,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "guest_vane": {
+   "Walk": [
+    {
+     "t": 0.25,
+     "sound": "footman/step"
+    },
+    {
+     "t": 0.92,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "guest_thole": {
+   "Walk": [
+    {
+     "t": 0.22,
+     "sound": "footman/step"
+    },
+    {
+     "t": 0.93,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "guest_pryce": {
+   "Walk": [
+    {
+     "t": 0.35,
+     "sound": "footman/step"
+    },
+    {
+     "t": 1.3,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "guest_lisle": {
+   "Walk": [
+    {
+     "t": 0.32,
+     "sound": "footman/step"
+    },
+    {
+     "t": 1.38,
+     "sound": "footman/step"
+    }
+   ]
+  },
+  "hound": {
+   "Walk": [
+    {
+     "t": 0.07,
+     "sound": "hound/step_front"
+    },
+    {
+     "t": 0.37,
+     "sound": "hound/step_hind"
+    },
+    {
+     "t": 0.65,
+     "sound": "hound/step_front"
+    },
+    {
+     "t": 0.97,
+     "sound": "hound/step_hind"
+    }
+   ],
+   "Run": [
+    {
+     "t": 0.32,
+     "sound": "hound/step_front"
+    },
+    {
+     "t": 0.35,
+     "sound": "hound/step_hind"
+    },
+    {
+     "t": 0.57,
+     "sound": "hound/step_hind"
+    },
+    {
+     "t": 0.58,
+     "sound": "hound/step_front"
+    }
+   ]
+  },
+  "groom": {
+   "Walk": [
+    {
+     "t": 0.08,
+     "sound": "groom/hand_slap"
+    },
+    {
+     "t": 0.32,
+     "sound": "groom/hoof"
+    },
+    {
+     "t": 0.78,
+     "sound": "groom/hand_slap"
+    },
+    {
+     "t": 1.02,
+     "sound": "groom/hoof"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,351 @@
+SALTMARROW: SOUND LIST
+
+294 sounds in 634 files, plus 14 room echoes. Ogg Vorbis, 48 kHz. Ambience beds are stereo, the rest is mono so it can be placed in 3D.
+
+HOW TO USE THEM
+- sounds.json lists every sound with its files, starting volume, hearing distance in metres and the animation it belongs to.
+- Where the list says "variations", the files end in _1, _2, _3. Pick one at random each time and avoid the same one twice in a row.
+- LOOP means the file repeats without a gap.
+- Sounds with an animation name start on the first frame of that animation, unless the note gives another time.
+- "footfalls" in sounds.json gives the moment each enemy foot or hand touches the floor in its walk.
+- The sounds have no room echo in them. Send them through the matching file in echo/ with a ConvolverNode: normalize = false, gain = the "wet" number.
+- After each shot, mute the other sounds for 0.4 s and play weapons/ear_ring, as the GDD describes.
+
+
+GUNS
+  provost_fire_lead           0.5 s, 4 variations         [Pistol_Fire / provost38 Fire]
+  provost_fire_steel          0.5 s, 3 variations         steel-core rounds
+  provost_fire_second_last    0.5 s, 2 variations         second-last round: rings higher as a low-ammo warning
+  provost_fire_last           0.5 s, 2 variations         last round: higher still, slide locks open
+  provost_dry_fire            0.1 s, 2 variations
+  provost_mag_out             0.3 s, 2 variations         [provost38 MagOut 0.30 s]
+  provost_mag_in              0.4 s, 2 variations         [provost38 MagIn 0.25 s]
+  provost_slide_lock          0.1 s
+  provost_slide_release       0.3 s, 2 variations
+  provost_reload              2.4 s, 2 variations         [Pistol_Reload 2.40 s] whole reload in one file; use the single parts instead if a hit can interrupt it
+  provost_check_open          0.5 s                       [Pistol_Check 0 to 0.60 s] magazine slides half out for the ammo check
+  provost_check_close         0.4 s                       [Pistol_Check 0.78 to 1.20 s]
+  provost_round_click         0.1 s, 5 variations         play once per round left while the magazine is checked, about 90 ms apart
+  huntsman_fire_buck          1.0 s, 3 variations         [Shotgun_Fire / huntsman12 FireLeft, FireRight]
+  huntsman_fire_phosphor      2.2 s, 2 variations         phosphor shell: blast with a burning rush behind it
+  huntsman_dry_fire           0.2 s
+  huntsman_open               0.5 s, 2 variations         [huntsman12 Open 0.50 s]
+  huntsman_close              0.4 s, 2 variations         [huntsman12 Close 0.22 s]
+  huntsman_eject              0.2 s, 2 variations         [huntsman12 Eject 0.30 s]
+  huntsman_load               0.5 s, 3 variations         [huntsman12 Load 0.35 s]
+  huntsman_reload             3.1 s                       [Shotgun_Reload 3.10 s]
+  huntsman_reload_loops       2.2 s                       [Shotgun_ReloadLoops 2.20 s] faster reload with the shell loops
+  huntsman_check_open         0.6 s                       [Shotgun_Check 0 to 0.80 s]
+  huntsman_check_close        0.5 s                       [Shotgun_Check 1.06 to 1.60 s]
+  huntsman_shell_tap          0.1 s, 3 variations         play once per live shell during the check
+  huntsman_brace              0.7 s                       brass recoil brace unfolding when the shotgun is picked up
+  casing_wood                 0.8 s, 4 variations         .38 case landing
+  casing_stone                0.9 s, 4 variations         .38 case landing
+  casing_carpet               0.3 s, 2 variations         .38 case landing
+  casing_grate                0.6 s, 2 variations         .38 case landing
+  casing_water                0.3 s, 2 variations
+  shell_drop_wood             0.8 s, 3 variations         empty 12-bore case landing
+  shell_drop_stone            0.8 s, 3 variations         empty 12-bore case landing
+  pistol_raise                0.5 s, 2 variations         [Pistol_Raise 0.50 s]
+  shotgun_raise               0.6 s, 2 variations         [Shotgun_Raise 0.60 s]
+  ammo_switch                 0.4 s, 2 variations         hold 1 or 2: changing ammo type
+  ear_ring                    2.6 s                       after a shot, while everything else is muted for 0.4 s
+
+BULLET HITS
+  head                        0.3 s, 4 variations         dry crack of bone
+  body                        0.3 s, 5 variations         dull thud, with a puff of dust and salt
+  limb                        0.3 s, 4 variations         wet snap
+  brass                       1.0 s, 5 variations         bright ring and a ricochet: brass armour
+  ricochet                    0.9 s, 4 variations
+  world_wood                  0.3 s, 3 variations         missed shot
+  world_plaster               0.6 s, 3 variations         missed shot
+  world_stone                 0.5 s, 3 variations         missed shot
+  world_metal                 0.5 s, 3 variations         missed shot
+  world_water                 0.8 s, 2 variations
+  world_glass                 1.2 s, 3 variations
+  lens_spatter                0.3 s, 3 variations         hit within 2 m, spatter on the camera glass
+  shot_knockdown              0.8 s, 2 variations         shotgun blast inside 3 m throws a body back
+  phosphor_burn               4.0 s, LOOP                 burning for 4 s after a phosphor shell
+
+INES: STEPS, BREATH, CLOTH
+  step_wood_walk              0.4 s, 6 variations         floorboards, parquet, stairs
+  step_wood_run               0.3 s, 5 variations         floorboards, parquet, stairs
+  step_wood_crouch            0.4 s, 4 variations         floorboards, parquet, stairs
+  step_carpet_walk            0.3 s, 6 variations         carpet runner
+  step_carpet_run             0.3 s, 5 variations         carpet runner
+  step_carpet_crouch          0.3 s, 4 variations         carpet runner
+  step_marble_walk            0.3 s, 6 variations         marble and kitchen/theatre tile
+  step_marble_run             0.3 s, 5 variations         marble and kitchen/theatre tile
+  step_marble_crouch          0.3 s, 4 variations         marble and kitchen/theatre tile
+  step_stone_walk             0.3 s, 6 variations         cellar flagstone, paving
+  step_stone_run              0.3 s, 5 variations         cellar flagstone, paving
+  step_stone_crouch           0.3 s, 4 variations         cellar flagstone, paving
+  step_grate_walk             0.9 s, 6 variations         iron catwalk and well walkway
+  step_grate_run              0.9 s, 5 variations         iron catwalk and well walkway
+  step_grate_crouch           0.9 s, 4 variations         iron catwalk and well walkway
+  step_water_walk             0.6 s, 6 variations         flooded cellar, high water in the Well
+  step_water_run              0.6 s, 5 variations         flooded cellar, high water in the Well
+  step_water_crouch           0.6 s, 4 variations         flooded cellar, high water in the Well
+  land                        0.4 s, 2 variations         end of a stair run or a short drop
+  breath_calm                 8.0 s, LOOP                 steady: loop
+  breath_hurt                 6.0 s, LOOP                 hurt: fast breath
+  breath_bad                  6.0 s, LOOP                 bad: ragged, with a wheeze
+  breath_sprint               2.8 s, LOOP                 sprinting: in time with the steps
+  breath_recover              6.1 s                       after a sprint, settling
+  breath_steady_aim           2.5 s, 2 variations         held breath when the sights come up, then let go
+  gasp_hit                    0.8 s, 5 variations         hit by an enemy
+  effort_shove                0.6 s, 3 variations         [Shove 1.20 s, peak at 0.29 s]
+  grabbed_struggle            4.0 s, LOOP                 held by a Footman, lens pressed into cloth
+  death                       2.8 s                       last breath, before the camera tears off
+  heartbeat                   0.4 s                       one beat, if you drive the rate from health
+  heartbeat_dying_loop        4.1 s, LOOP                 dying: 116 beats a minute
+  cloth_move                  0.4 s, 6 variations
+  cloth_mic_rub               0.6 s, 4 variations         crouch-walking: cloth against the microphone
+  mic_knock                   0.2 s, 3 variations         hard stop, wall contact, landing
+  wipe_lens                   1.2 s, 2 variations         [WipeLens 1.20 s]
+
+THE BODY CAMERA
+  gyro_loop                   4.0 s, LOOP                 the Witness running, always on
+  gyro_failing_loop           6.0 s, LOOP                 close to death: the gyroscope whines and slips
+  gyro_slip                   1.0 s, 3 variations         being hit: the horizon tilts
+  torn_off                    4.0 s                       death: the camera tears loose, hits the floor and lies on its side
+  spool_runs_out              4.8 s                       end of the recording: the spool slows, the loose tail slaps, silence
+  tape_noise                  6.0 s, LOOP                 the recording itself: hiss and faint motor, under everything
+  lamp_on                     0.6 s, 2 variations
+  lamp_off                    0.1 s, 2 variations
+
+HEALING AND MARROW SALTS
+  bandage                     3.5 s, 2 variations         [Bandage 3.50 s]
+  marrow_salts                1.5 s, 2 variations         [Salts 1.20 s] jar, two fingers in the crust, to the mouth
+  salts_heal                  1.9 s, 2 variations         the wound closing: skin drawing tight and salt growing
+  nerve_tonic                 1.8 s, 2 variations         [Tonic 1.50 s] cork, swallow, breath
+  tonic_muffle                6.0 s, LOOP                 low hum while the tonic works; also low-pass the other sounds
+  surgeons_case               9.0 s                       full 9 s treatment, standing still
+  salts_voice_1               12.0 s, LOOP                after dose 1 and never removed: a man, whispering; play all earlier ones too
+  salts_voice_2               12.0 s, LOOP                after dose 2 and never removed: a woman, whispering; play all earlier ones too
+  salts_voice_3               12.0 s, LOOP                after dose 3 and never removed: an old man, murmuring; play all earlier ones too
+  salts_voice_4               12.0 s, LOOP                after dose 4 and never removed: a woman, murmuring; play all earlier ones too
+  salts_voice_5               12.0 s, LOOP                after dose 5 and never removed: many, whispering; play all earlier ones too
+
+ITEMS, SATCHEL, SHOVE
+  satchel_open                1.0 s                       [items_large Open_Satchel 1.07 s]
+  satchel_close               0.7 s
+  plan_unfold                 0.9 s, 2 variations         house plan and notes
+  plan_fold                   0.6 s, 2 variations
+  pencil                      1.2 s, 3 variations         a room being added to the plan
+  pickup_paper                0.5 s, 2 variations
+  pickup_ammo                 0.4 s, 3 variations
+  pickup_glass                0.4 s, 2 variations         tonic, salts jar
+  pickup_cloth                0.4 s, 2 variations         bandage
+  pickup_metal                0.6 s, 2 variations         Crank Handle, tools
+  pickup_cylinder             0.5 s                       voice cylinder
+  pickup_cell                 0.8 s                       Galvanic Cell
+  keys_pickup                 0.5 s, 2 variations         Heron Key, Eel Key
+  keys_jingle                 0.3 s, 4 variations         key ring on the belt while running
+  reach_touch                 0.4 s, 3 variations         [Reach 0.80 s, touch at 0.40 s]
+  shove_whoosh                0.5 s, 2 variations         [Shove 1.20 s, hits at 0.29 s]
+  shove_hit                   0.4 s, 3 variations
+  spool_tin                   0.7 s                       [items_large Open_SpoolTin 0.67 s]
+  wind_key                    1.5 s                       [items Wind 1.60 s] winding a spring
+
+FOOTMAN AND WALKING GUESTS
+  valve_hiss_loop             4.0 s, LOOP                 the alert signal, calm. Raise playbackRate toward 1.5 as it notices her
+  valve_notice                1.5 s, 2 variations         it has seen her: the hiss climbs in pitch
+  valve_hunt_loop             4.0 s, LOOP                 hunting: high, pulsing
+  governor_spin_loop          4.0 s, LOOP                 brass balls turning at the back of the neck
+  step                        0.2 s, 5 variations         dress shoes on wood; also fine on stone
+  step_drag                   0.5 s, 4 variations         slow guests, or after a leg hit; the foot lands 0.24 s in
+  gown_drag                   0.9 s, 4 variations         ladies: silk train over the floor, one per step
+  crawl                       1.0 s, 4 variations         both legs gone: hand slap, then the body dragged
+  groan_idle                  2.0 s, 5 variations         dead air pushed through a throat
+  groan_guest_lady            1.6 s, 4 variations         Lady Ashcombe, Miss Vane, Mrs Pryce
+  polite_cough                0.5 s, 2 variations         habit state: a servant clearing his throat before the lamp finds his face
+  attack                      1.3 s, 3 variations         [Attack 1.40 s, blow lands at 0.57 s] same clip on all six guests
+  blow_lands                  0.3 s, 3 variations         only when the swing hits Ines
+  grab                        0.8 s, 2 variations
+  piston_break                1.4 s                       brass forearm broken: it can no longer grab
+  wig_off                     0.7 s                       first head shot knocks the wig loose
+  governor_scream             3.4 s, 2 variations         weak point: brass balls fly apart and the steam screams, waking the next rooms
+  hurt                        0.5 s, 4 variations         flinch: every third body hit doubles it over
+  death                       2.2 s, 2 variations         [Death 2.20 s: knees at about 1.50 s, down at 1.77 s]
+  death_quiet                 0.9 s                       killed by a second head shot: drops straight down, silent
+  chair_rise                  1.7 s, 3 variations         a guest leaving the table after the boiler: chair, cloth, first step
+
+HOUND
+  teeth_click                 0.9 s, 5 variations         the warning in the dark
+  bellows_breath_loop         5.0 s, LOOP                 leather lung working in the flank
+  sleep_loop                  8.0 s, LOOP                 asleep on the warm pipes
+  growl                       1.6 s, 4 variations
+  bark                        0.5 s, 4 variations         jaws split, breaking into a run
+  attack                      1.3 s, 2 variations         [Attack 1.13 s: leaps at 0.42 s, lands at 1.03 s]
+  bite                        0.3 s, 2 variations         only when it hits Ines
+  step_front                  0.2 s, 5 variations         brass forelegs
+  step_hind                   0.1 s, 4 variations         flesh paws
+  yelp                        0.9 s, 3 variations         shot in the open jaws: they clamp shut and it backs away
+  eye_plate_ring              1.9 s, 2 variations         the plate rings and it is deaf for two seconds
+  lung_tear                   1.7 s, 2 variations         weak point: tearing leather, then a wheeze that never stops
+  lung_wheeze_loop            4.0 s, LOOP                 limping with a torn lung
+  skid                        1.2 s, 2 variations         body or foreleg hit: slides and gets up
+  death                       1.8 s, 2 variations         [Death 1.47 s: falls at 0.63 to 0.77 s]
+
+GROOM
+  hand_slap                   0.3 s, 6 variations         four human hands on wet stone
+  hoof                        0.2 s, 5 variations
+  snort                       1.0 s, 3 variations
+  breath_loop                 6.0 s, LOOP                 two chests: a slow horse and a fast man
+  man_scream                  1.3 s, 3 variations         the man is shot in the head: the horse rears
+  horse_scream                1.7 s, 3 variations
+  scream_both                 1.8 s, 2 variations         it arrives, or a charge begins
+  charge_loop                 2.9 s, LOOP                 [Charge 0.73 s loop: hands 0.38 and 0.55 s, hooves 0.64 s] 4 strides
+  attack                      1.5 s, 2 variations         [Attack 1.53 s: rears to 0.62 s, all four hands land at 0.69 s]
+  fold_through_door           3.1 s                       3 s: it folds itself through a doorway
+  stagger                     1.0 s, 2 variations         shotgun hit, or a stumble in the charge
+  crash_wall                  1.2 s                       missed charge: into the wall, spine exposed
+  spine_steam                 2.2 s, 2 variations         spine shot after a missed charge: hind legs fold for two seconds
+  canister_burst              2.6 s
+  behind_wall                 2.8 s, 4 variations         minutes 29 on: heard through the walls before it is seen
+  death                       4.1 s                       [Death 2.33 s: falls at 1.03 to 1.30 s]
+
+THE HOUSEHOLD (BOSS)
+  body_loop                   12.0 s, LOOP                eleven people, the kennel and a horse breathing out of step
+  chains_tighten              1.5 s, 3 variations         the warning: play 1.2 s before every sweep, on the side it comes from
+  sweep                       2.5 s, 3 variations         [Sweep 2.40 s: strikes at 1.40 s]
+  crawl_loop                  2.0 s, LOOP                 [Crawl 2.00 s loop: hands at 0.17, 0.45, 0.48, 1.17, 1.45, 1.48 s]
+  tear_loose                  4.2 s                       phase 2: off the frame
+  governor_break              2.4 s, 3 variations         phase 1: one of the three brass governors
+  cry_man                     0.9 s, 4 variations         phase 2 flesh hit: the nearest body cries out in its own voice
+  cry_woman                   0.9 s, 4 variations
+  cry_horse                   1.0 s, 2 variations
+  cry_hound                   0.4 s, 2 variations
+  cry_all                     2.4 s, 2 variations         speaking with everyone at once
+  pillar_smash                2.7 s, 3 variations
+  stagger                     2.0 s, 2 variations         [Stagger 1.60 s: hands slam at 0.38, 0.70 and 1.32 s]
+  valve_stun                  3.0 s, 2 variations         steam valve shot as it passes: 3 s stun
+  climb_out                   2.8 s, 2 variations         phase 3: back over the rim after each turn of the wheel
+  dragged_down                6.5 s                       [Death 4.00 s, then the tail of the water] the sea takes it
+
+DOORS AND SHUTTERS
+  open_house                  1.4 s, 3 variations         [doors Open_DoorHouse 1.30 s]
+  open_locked_type            1.4 s, 2 variations         [doors Open_DoorHeronLock and Open_DoorEelLock 1.30 s]
+  open_barred                 1.4 s                       [doors Open_DoorBarred 1.30 s]
+  open_conservatory           1.3 s                       [doors Open_DoorConservatory 1.30 s] iron and glass
+  swing_service               1.8 s, 2 variations         [doors Swing_DoorService 2.80 s: slaps at 0.98, 1.33 and 1.68 s]
+  swing_theatre               1.8 s, 2 variations         [doors Swing_TheatreDoors 2.80 s]
+  open_front                  2.0 s                       [doors Open_FrontDoors 1.93 s]
+  close_house                 0.8 s, 3 variations
+  slam_heavy                  0.6 s, 2 variations
+  locked_rattle               0.7 s, 3 variations         tried without the key
+  unlock_key                  0.8 s, 2 variations         Heron Key
+  lift_bar                    1.6 s                       [doors Lift_Bar 1.33 s] the barred shortcut
+  raise_shutter               4.6 s                       [doors Raise_Shutter 4.00 s] Conservatory shutter, on the Crank Handle
+  unlock_cellar               5.4 s                       [cellardoor Unlock 5.00 s: key 0.53 to 1.00 s, wheel, bolts home at 2.60 s, leaf from 2.97 s]
+  storm_shutters_shut         2.8 s                       [stormwindow Shut 2.67 s: they meet at 1.50 to 1.57 s] the house seals itself behind Ines
+  storm_shutters_open         2.6 s                       [stormwindow OpenShutters 2.00 s]
+
+PUZZLES, MACHINES, LIFT
+  recorder_drawer             0.8 s, 2 variations         [recorder OpenLeft, OpenRight 1.00 s]
+  recorder_fit_spool          1.9 s                       [recorder FitSpool 2.00 s: seated at 1.60 s]
+  recorder_save               5.1 s                       [recorder Record 4.80 s] saving: motor up, tape running, tone, motor down
+  bell_crow                   2.3 s                       [bellboard RingCrow 1.83 s]
+  bell_heron                  2.4 s                       [bellboard RingHeron 1.83 s]
+  bell_owl                    2.4 s                       [bellboard RingOwl 1.83 s]
+  bell_gull                   2.4 s                       [bellboard RingGull 1.83 s]
+  bell_cormorant              2.3 s                       [bellboard RingCormorant 1.83 s]
+  bell_swan                   2.4 s                       [bellboard RingSwan 1.83 s]
+  bell_wrong_answer           2.1 s, 2 variations         wrong order: a bell answers from an empty room upstairs
+  dumbwaiter_deliver          3.0 s                       [bellboard Deliver 3.33 s: car down at 1.85 s, hatch 2.07 to 2.75 s]
+  globe_set_moon              2.2 s                       [tideglobe SetMoon 2.00 s]
+  globe_set_hour              2.1 s                       [tideglobe SetHour 2.00 s]
+  globe_set_water             2.3 s                       [tideglobe SetWater 2.00 s]
+  globe_wrong                 4.5 s                       the rings grind back and water moves under the floor
+  globe_open                  3.8 s                       [tideglobe OpenCase 2.67 s: front down at 1.65 to 1.80 s] cylinder 1 and the Crank Handle; the hidden stair unlocks
+  grip_valve_a                1.1 s                       [steamarm TurnA 1.00 s]
+  grip_valve_b                1.1 s                       [steamarm TurnB 1.00 s]
+  grip_valve_c                1.1 s                       [steamarm TurnC 1.00 s]
+  grip_release                3.1 s                       [steamarm Release 3.00 s: fingers open to 1.27 s, arm drops 1.37 to 2.80 s]
+  grip_clench                 0.7 s                       [steamarm Clench 0.80 s]
+  grip_wrong                  2.6 s                       shutter slams and the mounted Hound wakes
+  flower_open                 5.0 s                       [flower Open 5.00 s: petals 0.80 to 4.03 s]
+  flower_close                2.7 s                       [flower Close 2.73 s]
+  flower_idle_loop            4.0 s, LOOP
+  bed_valve                   3.5 s, 2 variations         [flower CoolBed 1.27 s]
+  boiler_crank_loop           2.7 s, LOOP                 [boiler Crank 2.67 s loop, 4 turns] cranking the feed: pump stroke each turn
+  boiler_water_loop           4.0 s, LOOP                 water in the gauge glass between the marks
+  boiler_pressure_drop        2.6 s                       outside the marks: the 40 s start again
+  boiler_light                7.5 s                       [boiler Light 3.20 s: needle jumps at 2.25 s, lever 2.47 to 3.20 s] the turning point: the house wakes up
+  boiler_doors                1.9 s                       [boiler OpenDoors 2.00 s]
+  boiler_take_cell            1.1 s                       [boiler TakeCell 1.67 s]
+  clamp_release               1.9 s, 4 variations         [operatingtable Release1 to Release4 2.00 s: free at 1.60 s]
+  tobias_scream               2.1 s                       wrong clamp: the Groom arrives early
+  table_raise                 1.8 s                       [operatingtable Raise 1.60 s]
+  table_lamp_swing            2.2 s                       [operatingtable SwingLamp 2.33 s]
+  xray_on                     2.6 s                       Galvanic Cell fitted: the lamp strikes
+  xray_hum_loop               4.0 s, LOOP
+  voice_play                  3.0 s, 3 variations         [voicelift Play1 to Play3 3.00 s] cylinder turning under the needle, before the voice line
+  voice_crackle_loop          6.0 s, LOOP                 under each recording
+  voice_wrong                 2.3 s                       wrong order: breath of the horn before it answers in her own voice
+  voice_unlocked              3.5 s                       right order: the lift answers
+  lift_open                   1.9 s                       [voicelift Open 1.67 s]
+  lift_close                  1.7 s                       [voicelift Close 1.47 s]
+  lift_descend                5.6 s                       [voicelift Descend 4.87 s] the game saves here
+  lift_ride_loop              4.0 s, LOOP                 for a longer ride
+  sluice_turn_1               4.7 s                       [sluice Turn1 4.00 s] louder water each turn
+  sluice_turn_2               4.7 s                       [sluice Turn2 4.00 s] louder water each turn
+  sluice_turn_3               4.7 s                       [sluice Turn3 4.00 s] louder water each turn
+  sluice_vent                 2.1 s                       [sluice Vent 2.00 s]
+  sluice_gate_opens           7.0 s                       third turn: the sea comes through
+  crank_fit                   0.5 s, 2 variations         Crank Handle into any socket
+  chair_scrape                1.3 s, 2 variations         [diningtable ChairScrape 1.20 s] the seventh chair
+  lift_cloche                 2.6 s                       [diningtable LiftCloche 2.67 s]
+  tobias_cough                1.6 s, 3 variations         [sickbed Cough 2.00 s] also heard through his locked door
+  sickbed_breathe_loop        3.0 s, LOOP                 [sickbed Breathe 3.00 s loop] bellows machine breathing for someone
+
+ROOMS AND AMBIENCE
+  storm_windows_loop          16.0 s, LOOP                upper floors before the boiler: wind and rain on glass
+  causeway_loop               18.0 s, LOOP                arrival: open wind and sea
+  house_before_loop           20.0 s, LOOP                before the boiler: cold wood, tide far below
+  house_after_loop            20.0 s, LOOP                after the boiler: pipes, steam, gaslight
+  pipe_knock                  1.1 s, 6 variations         after the boiler; place on pipes, random gaps of 6 to 20 s
+  house_creak                 1.4 s, 6 variations         random, from the floor above
+  lift_shifts                 2.3 s, 2 variations         the lift moves when nobody is in it
+  distant_door                1.7 s, 3 variations
+  steps_upstairs              4.0 s, 3 variations         someone walks overhead
+  clock_loop                  4.0 s, LOOP                 hall clock, one beat a second
+  clock_strike                2.3 s
+  gas_lamp_loop               4.0 s, LOOP
+  gas_lamps_up                1.2 s, 3 variations         each lamp lighting, one after another
+  steam_leak_loop             5.0 s, LOOP                 leaks across two corridors after the boiler
+  lodge_loop                  14.0 s, LOOP                the safe room: lamp, kettle, tape machine at rest
+  conservatory_loop           18.0 s, LOOP                drips, leaves, warm pipes, rain on the glass roof
+  kitchen_loop                16.0 s, LOOP                tap drip, cold range, meat hooks
+  cellar_loop                 18.0 s, LOOP                flooded passage: slow water, drips; the water runs toward the shaft
+  boiler_cold_loop            16.0 s, LOOP
+  boiler_running_loop         12.0 s, LOOP                after it is lit
+  theatre_loop                16.0 s, LOOP                operating theatre: tile, a transformer, one drain
+  well_loop                   24.0 s, LOOP                the Well: a huge wet shaft, chains, water moving the wrong way
+  well_high_water_loop        14.0 s, LOOP                phase 3: knee-deep, the sea coming in
+  water_drip                  0.2 s, 6 variations
+  lights_fail                 2.7 s                       phase 3 begins
+  thing_in_the_shaft          10.7 s, 3 variations        its size is learned from sound: use rarely, no more than once every few minutes
+  pale_shape_passes           9.0 s                       nine seconds under the grating
+  water_under_floor           4.5 s, 2 variations         water moves under the floor
+
+ENDING
+  final_bleeding              5.9 s                       [ines_wounded_hand Final_Bleeding 6.00 s] never used the salts
+  final_healed                5.8 s                       [ines_wounded_hand Final_Healed 6.00 s] used the salts: closes from about 2.2 s, salt grows from 3.75 s
+
+ROOM ECHOES (echo/)
+  entrance_hall               14 x 10 m, about 1.9 s
+  porters_lodge               4 x 3 m, about 0.34 s
+  dining_room                 11 x 6 m, about 0.75 s
+  kitchen                     9 x 6 m, about 0.85 s
+  trophy_room                 7 x 6 m, about 0.5 s
+  conservatory                14 x 9 m, about 1.25 s
+  upper_landing               10 x 3 m, about 0.62 s
+  library                     10 x 7 m, about 0.62 s
+  tobias_room                 5 x 5 m, about 0.38 s
+  cellar_passage              22 x 2.5 m, about 1.55 s
+  boiler_room                 10 x 8 m, about 1.45 s
+  operating_theatre           9 x 9 m, about 1.5 s
+  the_well                    19.5 x 19.5 m, about 4.6 s
+  lift                        2.4 x 2.2 m, about 0.28 s
