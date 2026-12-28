@@ -39,11 +39,13 @@ const cons = (x = -8, z = 12, lamp = true) => stage(['c1'], x, .02, z, null, [],
 { cons(); const c = stand('c1', -8, 0, 8.6, 0); c.notice(); c.feel('hunting'); b.tick(1); const t = run(20, () => c.mood === 'searching'); want('standing still, it loses her', t >= 0, t.toFixed(1) + ' s, ' + g.player.health); }
 const at = () => { cons(); const c = stand('c1', -8, 0, 8.4, 0); c.notice(); c.feel('hunting'); return c; };
 { const c = at(); heard.length = 0; shot(c, 'plate'); b.tick(2); want('the plate rings and leaves it deaf', c.act === 'deaf' && c.deaf > 0 && said('ring'), c.act + ' ' + c.health); }
-{ const c = at(); shot(c, 'jaws'); b.tick(2); want('hit in the jaws it runs off', c.dead || c.act === 'yelp', c.act + ' ' + c.health); }
-{ const c = at(); shot(c, 'lung'); b.tick(2); want('the lung: it limps', c.dead || c.limp, c.dead ? 'dead' : c.gone); }
-{ const c = at(); shot(c, 'hind'); b.tick(2); want('the hind leg: it drags itself', c.dead || c.drag, c.health); }
-{ const c = at(); shot(c, 'foreleg'); b.tick(2); want('the foreleg: it goes over its own nose', c.dead || c.act === 'trip', c.act); }
-{ const c = at(); let n = 0; while (!c.dead && n < 12) { shot(c, 'body'); b.tick(3); n++; } want('lead kills it', c.dead && n >= 2 && n <= 6, n + ' bullets'); b.wait(3); want('it lies still', c.still && Math.abs(c.body.rise) < .5, c.body.rise.toFixed(2)); }
+const tough = () => { const c = at(); c.health = 200; return c; }; // to see what a hit does to one that lives
+{ const c = tough(); shot(c, 'jaws'); b.tick(2); want('hit in the jaws it runs off', c.act === 'yelp', c.act + ' ' + c.health); }
+{ const c = tough(); shot(c, 'lung'); b.tick(2); want('the lung: it limps', c.limp, c.gone); }
+{ const c = at(); shot(c, 'hind'); b.tick(2); want('the hind leg: it drags itself', !c.dead && c.drag, c.health); }
+{ const c = at(); shot(c, 'foreleg'); b.tick(2); want('the foreleg: it goes over its own nose', !c.dead && c.act === 'trip', c.act); }
+for (const [r, most] of [['jaws', 1], ['lung', 1], ['body', 2], ['plate', 3]]) { const c = at(); let n = 0; while (!c.dead && n < 12) { shot(c, r); b.tick(3); n++; } want('lead into the ' + r + ' kills it', c.dead && n === most, n + ' bullets'); }
+{ const c = at(); for (let i = 0; i < 2; i++) { shot(c, 'body'); b.tick(3); } b.wait(3); want('it lies still', c.still && Math.abs(c.body.rise) < .5, c.body.rise.toFixed(2)); }
 { const c = at(); blast(c, 'body'); b.tick(2); want('one shell from close by kills it', c.dead, c.health); }
 // the one on the plinth
 { stage(['t1'], 17, .02, 2.2, null); const c = one('t1'); want('the stuffed one is on its plinth', c && c.mounted && Math.abs(c.at.y - .32) < .05); if (c) { F.noise(g.player.feet, 30); b.wait(3); want('and noise does not trouble it', c.mounted); g.onWake('t1'); b.wait(3); want('the failed grip brings it down', !c.mounted && Math.abs(c.at.y) < .15, c.at.toArray().map((v) => v.toFixed(2))); g.player.health = 100; let bites = 0, last = g.time, gap = 0; for (let i = 0; i < 60 * 40; i++) { b.tick(); F.noise(g.player.feet, 5); if (g.player.health < 100) { bites++; g.player.health = 100; last = g.time; } gap = Math.max(gap, g.time - last); } want('and it hunts between the glass cases without getting stuck', bites >= 3 && gap < 15, bites + ' bites in 40 s, longest pause ' + gap.toFixed(0) + ' s'); } }

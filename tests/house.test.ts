@@ -86,7 +86,7 @@ test('puzzle answers are solvable as written', () => {
 test('damage matches the region tables', () => {
   assert.equal(damage('footman', 'head', 'lead'), 70); assert.equal(damage('footman', 'body', 'lead'), 25); assert.equal(damage('footman', 'forearm', 'lead'), 6); assert.equal(damage('footman', 'arm', 'lead'), 12);
   assert.ok(damage('footman', 'governor', 'lead') > ENEMY.footman.health); assert.equal(Math.ceil(ENEMY.footman.health / damage('footman', 'body', 'lead')), 6); assert.equal(Math.ceil(ENEMY.footman.health / damage('footman', 'head', 'lead')), 2);
-  assert.equal(damage('hound', 'jaws', 'lead'), 50); assert.equal(damage('hound', 'lung', 'lead'), 50); assert.equal(Math.ceil(ENEMY.hound.health / damage('hound', 'body', 'lead')), 3); assert.equal(damage('hound', 'plate', 'steel'), 37);
+  for (const r of ['jaws', 'lung']) assert.ok(damage('hound', r, 'lead') >= ENEMY.hound.health); assert.equal(Math.ceil(ENEMY.hound.health / damage('hound', 'body', 'lead')), 2); assert.equal(Math.ceil(ENEMY.hound.health / damage('hound', 'plate', 'lead')), 3); assert.ok(damage('hound', 'plate', 'steel') >= ENEMY.hound.health);
   assert.equal(damage('groom', 'man', 'lead'), 50); assert.equal(damage('groom', 'spine', 'lead'), 6); assert.equal(damage('groom', 'spine', 'lead', true), 50); assert.equal(damage('groom', 'hands', 'lead'), 12);
   assert.equal(damage('household', 'governor', 'lead'), 25); assert.equal(damage('household', 'governor', 'steel'), 37); assert.equal(AMMO.buckshot.flesh * AMMO.buckshot.pellets, 144);
 });

@@ -27,11 +27,11 @@ export const HEAL = {
 } as const;
 
 export type RegionId = string;
-/** k multiplies flesh damage. brass regions use the ammunition's brass column. */
+/** k multiplies damage. Brass regions use the ammunition's brass column. */
 export interface Region { k: number; brass?: true; weak?: true }
 export const REGIONS: Record<EnemyKind | 'household', Record<RegionId, Region>> = {
   footman: { head: { k: 2.8 }, governor: { k: 0, weak: true }, body: { k: 1 }, forearm: { k: 1, brass: true }, arm: { k: .5 }, legL: { k: .5 }, legR: { k: .5 } },
-  hound: { plate: { k: 1, brass: true }, jaws: { k: 2 }, lung: { k: 2, weak: true }, body: { k: 1 }, foreleg: { k: 1, brass: true }, hind: { k: .5 } },
+  hound: { plate: { k: 2, brass: true }, jaws: { k: 2 }, lung: { k: 2, weak: true }, body: { k: 1 }, foreleg: { k: 2, brass: true }, hind: { k: .5 } }, // the GDD gives its brass no more than anybody else's (k 1), but it runs at her face first
   groom: { man: { k: 2 }, horse: { k: 1 }, spine: { k: 1, brass: true, weak: true }, canister: { k: 1, brass: true }, armL: { k: .5 }, armR: { k: .5 }, hands: { k: .5 }, body: { k: 1 } },
   household: { governor: { k: 1, brass: true, weak: true }, arm: { k: .5 }, flesh: { k: 1 }, orrin: { k: 0 }, iron: { k: 0, brass: true } },
 };
@@ -41,12 +41,12 @@ export function damage(kind: EnemyKind | 'household', region: RegionId, ammo: Am
   if (kind === 'footman' && region === 'governor') return 1e4;
   if (kind === 'household' && region === 'governor') return ammo === 'lead' ? 25 : ammo === 'steel' ? 37 : ammo === 'buckshot' ? 4 : 90; // GDD: 25 lead, 37 steel-core
   if (kind === 'groom' && region === 'spine' && exposed) return a.flesh * 2;
-  return r.brass ? a.brass : Math.floor(a.flesh * r.k);
+  return r.brass ? a.brass * (r.k || 1) : Math.floor(a.flesh * r.k);
 }
 
 export const ENEMY = {
   footman: { health: 130, speed: 1.2, lunge: 3, swing: 20, grab: 30, sight: 12 },
-  hound: { health: 70, speed: 6, limp: 2.5, bite: 12 },
+  hound: { health: 35, /* 70 in the GDD: three of them at once were too much */ speed: 6, limp: 2.5, bite: 12 },
   groom: { health: 520, speed: 2.5, charge: 7, hurtCharge: 5, hit: 45, /* close by, not in the GDD */ stamp: 30, door: 3 },
 } as const;
 export const BOSS = {
