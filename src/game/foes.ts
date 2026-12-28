@@ -26,7 +26,7 @@ export class Foes {
   private waiting: Spawn[] = []; private models = new Map<string, ActorModel | null>(); private called = new Set<string>(); private age = 0; private depth = new Map<RoomId, number>(); private at: RoomId | null = null;
   constructor(g: Game) {
     this.g = g; this.debris = new Debris(g); this.stall = new Stall(g); g.guns.targets = (from, dir, max) => [...this.list.map((c) => c.target(from, dir, max)), ...this.also.map((f) => f(from, dir, max))].filter((h): h is Struck => !!h).sort((a, b) => a.t - b.t);
-    g.onWake = (id) => { if (id === 'boiler_half') { this.called.add('r1'); return; } const c = this.list.find((x) => x.id === id); if (c) { if (!c.dead) c.wake(); } else this.called.add(id); };
+    g.onWake = (id) => { if (id === 'boiler') { this.called.add('r1'); return; } const c = this.list.find((x) => x.id === id); if (c) { if (!c.dead) c.wake(); } else this.called.add(id); };
     g.onNoise = (at, metres) => this.noise(at, metres); g.onShove = () => { const p = g.player, dir = p.aimDir(new THREE.Vector3()).setY(0).normalize(); for (const c of this.list) { if (c.dead || c !== this.grip && (c.far > 1.5 || (c.at.x - p.feet.x) * dir.x + (c.at.z - p.feet.z) * dir.z < c.far * .4)) continue; c.shoved(dir); } };
     g.onFire = (at) => { for (const c of this.list) if (!c.dead && Math.abs(c.at.y - at.y) < 2) { const d = Math.hypot(c.at.x - at.x, c.at.z - at.z); if (d < .9) c.burning = Math.max(c.burning, 2); else if (d < 4 && c.kind === 'hound') { c.slip.set(c.at.x - at.x, 0, c.at.z - at.z).normalize().multiplyScalar(6); if (!c.act) c.do('yelp'); } } };
   }

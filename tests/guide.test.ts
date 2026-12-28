@@ -16,7 +16,7 @@ const ACTS: Act[] = [
   { id: 'globe', room: 'library', can: (s) => !s.is('globe_done'), do: (s) => s.set('globe_done') }, keep('cylinder1', 'library', (s) => s.is('globe_done')), keep('crank_handle', 'library', (s) => s.is('globe_done'), 'crank'),
   { id: 'flower', room: 'conservatory', can: (s) => !s.is('flower_open'), do: (s) => s.set('flower_open') }, keep('cylinder2', 'conservatory', (s) => s.is('flower_open')),
   { id: 'eel_key', room: 'conservatory', can: (s) => !s.has('eel_key'), do: (s) => { s.give('eel_key'); s.taken.add('eel_key'); } },
-  { id: 'boiler', room: 'boiler', can: (s) => s.has('crank_handle') && !s.is('boiler_lit'), do: (s) => s.set('boiler_lit') }, keep('galvanic_cell', 'boiler', (s) => s.is('boiler_lit'), 'cell'),
+  { id: 'cell', room: 'boiler', can: (s) => !s.taken.has('kept:galvanic_cell'), do: (s) => { assert.ok(s.give('galvanic_cell')); s.taken.add('kept:galvanic_cell'); s.set('boiler_lit'); } },
   { id: 'lamp', room: 'theatre', can: (s) => s.has('galvanic_cell') && s.is('boiler_lit'), do: (s) => { s.take('galvanic_cell'); s.set('cell_fitted'); } }, { id: 'clamp', room: 'theatre', can: (s) => s.is('cell_fitted') && !s.is('clamp_done'), do: (s) => s.set('clamp_done') },
   { id: 'cylinder3', room: 'theatre', can: (s) => s.is('clamp_done') && !s.taken.has('cylinder3'), do: (s) => { assert.ok(s.give('cylinder3')); s.taken.add('cylinder3'); } },
   { id: 'voices', room: 'hall', can: (s) => s.is('boiler_lit') && voices.every((v) => s.has(v)), do: (s) => { voices.forEach((v, i) => { s.take(v); s.marks['voice' + i] = +v.slice(-1); }); s.set('voices_done'); } },

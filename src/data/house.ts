@@ -142,8 +142,32 @@ export const PICKUPS: Pickup[] = [
   { id: 'boiler_shells', item: 'buckshot', n: 2, room: 'boiler', at: [-9.42, B + .89, -6.32], turn: -.3 },
   { id: 'boiler_salts', item: 'salts', n: 1, room: 'boiler', at: [-18.66, B + 1.38, -11.42] },
   { id: 'boiler_tonic', item: 'tonic', n: 1, room: 'boiler', at: [-9.5, B + .89, -6.62] },
-  // GDD: The Well holds 24 rounds (8 steel-core), 12 shells (4 phosphor), 1 salts, 1 bandage
-  ...([['lead', 8, -58], ['lead', 8, 62], ['steel', 8, 158], ['buckshot', 4, -28], ['buckshot', 4, 118], ['phosphor', 4, -118], ['salts', 1, 30], ['bandage', 1, -150]] as [ItemId, number, number][])
+  // more ammunition than the GDD has, all over the house: 60 more rounds and 24 more shells before the boss
+  { id: 'hall_lead', item: 'lead', n: 6, room: 'hall', at: [11.75, .92, .2], turn: .3 },
+  { id: 'hall_shells', item: 'buckshot', n: 2, room: 'hall', at: [12.95, .52, 8.95], turn: -.4 },
+  { id: 'lodge_lead2', item: 'lead', n: 6, room: 'lodge', at: [17.42, .79, 7.1], turn: 1.1 },
+  { id: 'dining_shells', item: 'buckshot', n: 2, room: 'dining', at: [-2.82, .92, 5.72], turn: .5 },
+  { id: 'kitchen_lead', item: 'lead', n: 6, room: 'kitchen', at: [-17.25, .86, 2.95], turn: -.6 },
+  { id: 'kitchen_shells', item: 'buckshot', n: 2, room: 'kitchen', at: [-12.05, .92, 5.55], turn: .2 },
+  { id: 'landing_shells', item: 'buckshot', n: 2, room: 'landing', at: [6.35, U + .92, -3.15], turn: .3 },
+  { id: 'library_lead', item: 'lead', n: 4, room: 'library', at: [14.45, U + .79, -7.15], turn: -.2 },
+  { id: 'library_shells', item: 'buckshot', n: 2, room: 'library', at: [19.93, U + .74, -8.02], turn: .7 },
+  { id: 'trophy_lead', item: 'lead', n: 4, room: 'trophy', at: [17.45, .74, 1.95], turn: 1.3 },
+  { id: 'trophy_shells2', item: 'buckshot', n: 4, room: 'trophy', at: [18.7, .03, 5.45], turn: -.3 },
+  { id: 'cons_lead2', item: 'lead', n: 4, room: 'conservatory', at: [-10.05, .92, 6.5], turn: .6 },
+  { id: 'cons_steel', item: 'steel', n: 4, room: 'conservatory', at: [-.95, .5, 8.85], turn: -.8 },
+  { id: 'cons_shells', item: 'buckshot', n: 2, room: 'conservatory', at: [-3.15, .54, 13.05], turn: .3 },
+  { id: 'tobias_lead', item: 'lead', n: 4, room: 'tobias', at: [-1.55, U + .82, -.75], turn: .9 },
+  { id: 'cellar_lead2', item: 'lead', n: 4, room: 'cellar', at: [-1, B + .03, -2.3], turn: -.4 },
+  { id: 'cellar_shells', item: 'buckshot', n: 2, room: 'cellar', at: [-19.3, B + .92, -4.08], turn: .2 },
+  { id: 'boiler_lead', item: 'lead', n: 4, room: 'boiler', at: [-18.4, B + .92, -5.55], turn: .5 },
+  { id: 'theatre_lead', item: 'lead', n: 6, room: 'theatre', at: [-1.35, B + .5, -4.95], turn: -.3 },
+  { id: 'theatre_shells', item: 'buckshot', n: 4, room: 'theatre', at: [-1.95, B + .62, -12.15], turn: .4 },
+  { id: 'theatre_steel', item: 'steel', n: 4, room: 'theatre', at: [-6.15, B + .5, -4.95], turn: .8 },
+  { id: 'theatre_phosphor', item: 'phosphor', n: 2, room: 'theatre', at: [.25, B + .5, -4.95], turn: -.6 },
+  { id: 'barlobby_lead', item: 'lead', n: 4, room: 'barlobby', at: [10.66, .92, -2.75], turn: .3 },
+  // GDD: The Well holds 24 rounds (8 steel-core), 12 shells (4 phosphor), 1 salts, 1 bandage; the last three are more than that
+  ...([['lead', 8, -58], ['lead', 8, 62], ['steel', 8, 158], ['buckshot', 4, -28], ['buckshot', 4, 118], ['phosphor', 4, -118], ['salts', 1, 30], ['bandage', 1, -150], ['lead', 8, 140], ['steel', 4, 90], ['buckshot', 4, 200]] as [ItemId, number, number][])
     .map(([item, n, deg], i): Pickup => ({ id: `well_${i}`, item, n, room: 'well', at: wellAt(deg, 10.25, .52), turn: i * .7 })),
 ];
 
@@ -204,7 +228,6 @@ export const SPOTS = {
   /** Where cylinder 2 is taken once the petals are open: held out towards the path. */
   flowerMouth: { room: 'conservatory', at: [-11.35, 1.42, 13.2] as Vec3 },
   boiler: { room: 'boiler', at: [-14, B, -9.3] as Vec3 },
-  feed: { room: 'boiler', at: [-12.05, B + .85, -8.95] as Vec3 },
   cellRack: { room: 'boiler', at: [-15.36, B + 1.0, -9] as Vec3 },
   table: { room: 'theatre', at: [-3, B + .92, -9.4] as Vec3 },
   xray: { room: 'theatre', at: [-1.58, B + 1.32, -9.58] as Vec3 },
@@ -260,7 +283,7 @@ export const PUZZLES: Puzzle[] = [
   { id: 'tide_globe', room: 'library', items: [], flags: [], clues: ['almanac', 'watch', 'salt_line'], gives: ['cylinder1', 'crank_handle'], sets: ['globe_done'] },
   { id: 'huntsmans_grip', room: 'trophy', items: [], flags: [], clues: [], gives: ['huntsman'], sets: ['grip_done'], optional: true },
   { id: 'hothouse', room: 'conservatory', items: [], flags: [], clues: ['gardener'], gives: ['cylinder2'], sets: ['flower_open'] },
-  { id: 'boiler', room: 'boiler', items: ['crank_handle'], flags: [], clues: [], gives: ['galvanic_cell'], sets: ['boiler_lit'] },
+  { id: 'boiler', room: 'boiler', items: [], flags: [], clues: [], gives: ['galvanic_cell'], sets: ['boiler_lit'] },
   { id: 'operating_table', room: 'theatre', items: ['galvanic_cell'], flags: ['boiler_lit'], clues: [], gives: ['cylinder3'], sets: ['cell_fitted', 'clamp_done', 'groom_out'] },
   { id: 'voice_lock', room: 'hall', items: ['cylinder1', 'cylinder2', 'cylinder3'], flags: ['boiler_lit'], clues: [], gives: [], sets: ['voices_done'] },
   { id: 'lift', room: 'lift', items: [], flags: ['voices_done'], clues: [], gives: [], sets: ['lift_down'] },

@@ -47,7 +47,8 @@ test('every reachable state can still finish the demo', () => {
 
 test('the solver notices a broken house', () => {
   // take the crank handle away from the Library and nothing below can be reached
-  const need = PUZZLES.find((p) => p.id === 'boiler')!.items; assert.deepEqual(need, ['crank_handle']);
+  // it opens the shutter to the conservatory, where the key to the cellar lies; the boiler itself asks for nothing
+  assert.deepEqual(PUZZLES.find((p) => p.id === 'boiler')!.items, []);
   let have = 0n, grew = true; const room: RoomId = 'hall';
   while (grew) { grew = false; const rooms = group(room, have); for (const a of acts) { const g = a.gives & ~bit('crank_handle'); if (rooms.includes(a.room) && (have & a.need) === a.need && (have | g) !== have) { have |= g; grew = true; } } for (const d of doors) if (d.open && !(have & d.open)) for (const r of [d.a, d.b]) if (rooms.includes(r) && passes(d, r, have)) { have |= d.open; grew = true; } }
   assert.ok(!(have & bit('boiler_lit')) && !(have & WIN));
@@ -68,9 +69,11 @@ test('rooms do not overlap and doors sit between their two rooms', () => {
 
 test('supplies match the ammunition budget', () => {
   const sum = (items: string[], well: boolean) => PICKUPS.filter((p) => items.includes(p.item) && (p.room === 'well') === well).reduce((n, p) => n + p.n, 0);
-  assert.equal(8 + sum(['lead', 'steel'], false), 36); assert.equal(sum(['steel'], false), 8); assert.equal(sum(['buckshot', 'phosphor'], false), 8); assert.equal(sum(['phosphor'], false), 2);
+  // the GDD has 36 rounds and 8 shells before the boss, 24 and 12 in the Well; that was too little to play with
+  assert.equal(8 + sum(['lead', 'steel'], false), 96); assert.equal(sum(['steel'], false), 16); assert.equal(sum(['buckshot', 'phosphor'], false), 32); assert.equal(sum(['phosphor'], false), 4);
+  for (const r of ROOMS) if (r.space && r.id !== 'well') assert.ok(PICKUPS.some((p) => p.room === r.id && ['lead', 'steel', 'buckshot', 'phosphor'].includes(p.item)), 'ammunition in ' + r.id);
   assert.equal(sum(['salts'], false), 4); assert.equal(sum(['bandage'], false), 4); assert.equal(sum(['tonic'], false), 2);
-  assert.equal(sum(['lead', 'steel'], true), 24); assert.equal(sum(['steel'], true), 8); assert.equal(sum(['buckshot', 'phosphor'], true), 12); assert.equal(sum(['phosphor'], true), 4); assert.equal(sum(['salts'], true), 1); assert.equal(sum(['bandage'], true), 1);
+  assert.equal(sum(['lead', 'steel'], true), 36); assert.equal(sum(['steel'], true), 12); assert.equal(sum(['buckshot', 'phosphor'], true), 16); assert.equal(sum(['phosphor'], true), 4); assert.equal(sum(['salts'], true), 1); assert.equal(sum(['bandage'], true), 1);
   const n = (k: string) => SPAWNS.filter((s) => s.kind === k).length; assert.deepEqual([n('footman'), n('hound'), n('groom')], [10, 5, 1]);
   assert.equal(WELL.outer * 2, 22);
 });

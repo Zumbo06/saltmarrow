@@ -26,7 +26,7 @@ const LINES: Line[] = [
   [(s) => ['A', 'B', 'C'].some((v) => s.marks['learned:' + v]), (s) => `Arm to 0, shutter above ${GRIP.floor}. ${(['A', 'B', 'C'] as const).filter((v) => s.marks['learned:' + v]).map((v) => `${v}: arm ${signed(GRIP.valves[v].arm)}, shutter ${signed(GRIP.valves[v].door)}`).join('. ')}.`, (s) => s.is('grip_done')],
   [(s) => s.seen.has('library') && !s.taken.has('kept:cylinder1'), 'One voice in the library, inside the globe. It wants a moon, an hour and a high water.'],
   [(s) => s.clues.has('gardener'), `The flower. It only opens cold. Valve ${PIPES[FLOWER_PIPE].n}, and never the lot: one valve, one dog.`, (s) => s.taken.has('kept:cylinder2')],
-  [(s) => s.seen.has('boiler'), 'Boiler is cold. The feed wants a crank. Keep the water between the marks.', (s) => s.is('boiler_lit')],
+  [(s) => s.seen.has('boiler'), 'Boiler is cold. There is a galvanic cell in the rack beside it.', (s) => s.taken.has('kept:galvanic_cell')],
   [(s) => s.seen.has('theatre'), 'Someone is on the table. The lamp over the plate has no cell.', (s) => s.is('cell_fitted')],
   [(s) => s.is('cell_fitted'), 'The plate shows the patient reversed. One clamp holds a cylinder.', (s) => s.is('clamp_done')],
   [(s) => s.taken.has('kept:cylinder1'), 'Cornelius on wax. Scratched inside the rim: then ask for Tobias.', (s) => s.is('voices_done')],

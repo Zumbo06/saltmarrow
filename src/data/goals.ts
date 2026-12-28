@@ -24,8 +24,7 @@ const STEPS: Step[] = [
   { id: 'cylinder2', done: kept('cylinder2'), text: 'There is a voice in the big flower. Cool its bed until it opens, and take the cylinder out.', ...SPOTS.flower, mark: 'take:cylinder2' },
   { id: 'eel_key', done: (s) => s.has('eel_key'), text: 'The gardener lies in the pond of the conservatory, and there is a key on him.', room: 'conservatory', at: PICKUPS.find((p) => p.id === 'eel_key')!.at, mark: 'take:eel_key' },
   { id: 'cellar', done: (s) => s.seen.has('cellarstair'), text: (s) => `The eel key fits the iron door in the kitchen.${s.opened.has('garden') ? '' : ' The barred garden door of the conservatory leads straight there.'}`, ...door('kitchen_cellar', 'kitchen') },
-  { id: 'boiler', done: (s) => s.is('boiler_lit'), text: (s) => s.seen.has('boiler') ? 'Light the boiler. The crank turns the feed: keep the water between the marks.' : 'Go down and light the boiler: the first door on the left in the cellar passage.', ...SPOTS.feed, mark: 'feed' },
-  { id: 'cell', done: kept('galvanic_cell'), text: 'Take the galvanic cell out of the rack beside the boiler.', ...SPOTS.cellRack, mark: 'take:galvanic_cell' },
+  { id: 'cell', done: kept('galvanic_cell'), text: (s) => s.seen.has('boiler') ? 'Take the galvanic cell out of the rack beside the boiler.' : 'Go down to the boiler, the first door on the left in the cellar passage. There is a galvanic cell in the rack beside it.', ...SPOTS.cellRack, mark: 'take:galvanic_cell' },
   { id: 'lamp', done: (s) => s.is('cell_fitted'), text: 'The cell fits the lamp over the operating table: the double door further along the cellar passage.', ...SPOTS.xray, mark: 'table:cell' },
   { id: 'clamp', done: (s) => s.is('clamp_done'), text: 'One of the four clamps on the table holds the third voice. The lit plate shows which one, but it shows the patient reversed.', ...SPOTS.table },
   { id: 'cylinder3', done: (s) => s.taken.has('cylinder3'), text: 'Take the third voice from the table.', ...SPOTS.table, mark: 'take:cylinder3' },
@@ -40,6 +39,6 @@ export const TOLD: Partial<Record<ItemId, { text: (s: GameState) => string; step
   heron_key: { text: () => 'The heron key. There is a heron on the library, at the right end of the landing upstairs, and on the trophy room in the hall.', step: 'library' },
   eel_key: { text: () => 'The eel key. There is an eel on the iron door in the kitchen, and on Tobias’s room at the left end of the landing upstairs.', step: 'cellar' },
   crank_handle: { text: () => 'A crank handle. The storm shutter in the hall has lost one, on the left as I came in.', step: 'shutter' },
-  galvanic_cell: { text: () => 'A galvanic cell. The lamp over the operating table is missing one, further along the cellar passage.', step: 'lamp' },
+  galvanic_cell: { text: () => 'A galvanic cell, and the boiler has lit itself. The lamp over the operating table is missing one, further along the cellar passage.', step: 'lamp' },
   ...Object.fromEntries([1, 2, 3].map((n) => ['cylinder' + n, { text: (s: GameState) => { const have = [1, 2, 3].filter((k) => s.taken.has('kept:cylinder' + k) || s.taken.has('cylinder' + k)).length; return `${WHO[n]}’s voice, on wax. ${['', 'That is one of the three that the lift wants.', 'That makes two of three.', 'That is all three. They belong in the lock beside the lift.'][have]}`; } }])),
 };
