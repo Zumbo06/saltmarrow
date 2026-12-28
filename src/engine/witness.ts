@@ -8,7 +8,7 @@ class Spring { x = 0; v = 0; step(target: number, w: number, z: number, dt: numb
 export interface WitnessInput { yaw: number; pitch: number; eye: THREE.Vector3; speed: number; sprint: boolean; crouch: boolean; stride: number; health: number; steady: boolean; onStairs: number }
 
 export class Witness {
-  camera: THREE.PerspectiveCamera; strength = 1; fov = LENS.fov; curve = LENS.fisheye; reduced = false;
+  camera: THREE.PerspectiveCamera; strength = 1; fov = LENS.fov; curve: number = LENS.fisheye; reduced = false;
   /** angular speed of the picture, for the rolling shutter: yaw, pitch, roll in radians a second */
   rate = new THREE.Vector3(); position = new THREE.Vector3(); yaw = 0; pitch = 0; roll = 0; failing = 0;
   private sy = new Spring(); private sp = new Spring(); private sr = new Spring(); private kick = new THREE.Vector3(); private kv = new THREE.Vector3(); private t = 0; private first = true; private shakeAmp = 0; private last = new THREE.Vector3(); private stepJolt = 0; private tilt = 0; private lastStride = 0; private off = new THREE.Vector3(); private ov = new THREE.Vector3();

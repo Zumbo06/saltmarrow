@@ -9,7 +9,7 @@ export const PLAYER = {
 
 export const AIM = { zoneX: 18, zoneY: 12, limit: 26, sights: 5, drift: 1.5 } as const; // degrees, seconds
 
-export const LENS = { fov: 98, min: 75, max: 120, fisheye: .3, rollingShutter: .012, exposure: .8, whiteBalance: 1.5, lampAngle: 45 } as const;
+export const LENS = { fov: 98, min: 75, max: 120, fisheye: 1, rollingShutter: .012, exposure: .8, whiteBalance: 1.5, lampAngle: 45 } as const;
 export const STABILISER = { lag: .09, absorb: 6, breath: .3, bob: .01, hitTilt: 15 } as const;
 
 export type Ammo = 'lead' | 'steel' | 'buckshot' | 'phosphor';
