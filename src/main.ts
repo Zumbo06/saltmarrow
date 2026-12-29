@@ -20,7 +20,7 @@ import { Menu } from './ui/menu.ts';
 const canvas = document.querySelector('canvas')!, dev = new URLSearchParams(location.search).has('dev'), settings = readSettings(), START = 77e6; // bytes before play starts
 const audio = new Audio(); let game: Game | null = null, ear: Ear | null = null, playing = false;
 const menu = new Menu(settings, { start: () => play(false), last: () => play(true), resume, changed: (s) => { smooth.reset(); game?.apply(s); audio.volume(s.volume); } });
-function unsupported() { menu.message('This browser cannot play Saltmarrow', 'The game needs WebGPU, and this browser does not offer it on this machine.', 'Use a current version of Chrome or Edge, or Safari on macOS 26. If you already do, check that hardware acceleration is switched on in the browser settings.'); }
+function unsupported() { if (location.protocol === 'app:') menu.message('This machine cannot play Saltmarrow', 'The game needs a graphics card with Direct3D 12 and WebGPU, and none was found.', 'Update the driver of the graphics card and start the game again.'); else menu.message('This browser cannot play Saltmarrow', 'The game needs WebGPU, and this browser does not offer it on this machine.', 'Use a current version of Chrome or Edge, or Safari on macOS 26. If you already do, check that hardware acceleration is switched on in the browser settings.'); }
 
 /** Lowers the resolution while the machine cannot keep up. If that does not help, the picture is not what is slow, and it goes back. */
 const smooth = {

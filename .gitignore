@@ -1,5 +1,6 @@
 node_modules/
 dist/
+release/
 .cache/
 # built by the scripts in tools/
 public/house/

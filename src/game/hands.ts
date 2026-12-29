@@ -53,7 +53,7 @@ export class Hands {
     if (this.shoving >= 0) { this.shoving += dt; const t = this.shoving, L = q.length('Shove'); if (t >= L) this.shoving = -1; else q.mix('Shove', t, smooth(t / .1) * smooth((L - t) / .25), 'l'); }
     if (this.wiping >= 0 && (this.wiping += dt) >= EMPTY.WipeLens) this.wiping = -1; const e = this.empty; if (e) q.mix(e.clip, e.t, e.w, 'lr');
     // broken off in the middle, one movement runs over into the next
-    const now = p.act && p.act.w > .05 ? p.act.clip : '', k = K + now; if (k !== this.was) { if (this.was.startsWith(K) && this.was !== K) this.fade.start(.2); this.was = k; } this.fade.step(dt); if (K === 'Shotgun' && p.hold > .01) for (const s of ['l', 'r'] as const) this.shoulder(s, p.hold); this.show(e, magazine, shells);
+    const now = p.act && p.act.w > .05 ? p.act.clip : '', k = K + now; if (k !== this.was) { if (this.was.startsWith(K) && this.was !== K) this.fade.start(.2); this.was = k; } this.fade.step(dt); const own = 1 - (e?.w ?? 0); this.shoulder('l', (.85 + .15 * p.hold) * own); if (K === 'Shotgun') this.shoulder('r', p.hold * own); this.show(e, magazine, shells);
   }
   private show(e: Act | null, magazine: 'lead' | 'steel' | null, shells: { bone: string; list: string[] } | null) {
     const s = this.g.state, on = (k: string, v: boolean) => { const o = this.props.get(k); if (o) o.visible = v; }, t = e?.t ?? 0, is = (c: string) => e?.clip === c;
@@ -65,7 +65,7 @@ export class Hands {
   }
   /** Lets a shoulder sink, so that the sleeve does not hang in front of the lens. The hand stays where it is and the elbow finds its own place between the two. */
   private shoulder(side: 'l' | 'r', k: number) {
-    const q = this.pose, U = q.node('upperarm_' + side), L = q.node('lowerarm_' + side), H = q.node('hand_' + side), a = L.position.length(), b = H.position.length(), m = side === 'l' ? -1 : 1; this.inward ??= U.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.rig.getWorldQuaternion(_q));
+    const q = this.pose, U = q.node('upperarm_' + side), L = q.node('lowerarm_' + side), H = q.node('hand_' + side), a = L.position.length(), b = H.position.length(), m = side === 'l' ? -1 : 1; if (k < .01) return; this.inward ??= U.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(this.rig.getWorldQuaternion(_q));
     const elbow = _a.copy(L.position).applyQuaternion(U.quaternion).add(U.position), fore = _q.copy(U.quaternion).multiply(L.quaternion), hand = _b.copy(H.position).applyQuaternion(fore).add(elbow), held = _q3.copy(fore).multiply(H.quaternion); U.position.add(_c.set(m * SINK[0], SINK[1], SINK[2]).multiplyScalar(k).applyQuaternion(this.inward));
     const to = _c.copy(hand).sub(U.position), far = (a + b) * .985; let d = to.length(); to.divideScalar(d); if (d > far) { U.position.copy(hand).addScaledVector(to, -far); d = far; } const cos = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), out = _d.set(m * .5, -1, .2).applyQuaternion(this.inward); out.addScaledVector(to, -out.dot(to)).normalize(); const bent = _e.copy(U.position).addScaledVector(to, a * cos).addScaledVector(out, a * Math.sqrt(1 - cos * cos));
     // upper arm to the new elbow, forearm from there to the hand, and the hand as it was
