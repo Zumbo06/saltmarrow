@@ -4,6 +4,7 @@ import { AMMO, damage, REGIONS, type Ammo } from '../data/balance.ts';
 import type { EnemyKind, RoomId, Spawn } from '../data/house.ts';
 import type { ActorModel } from '../engine/actor.ts';
 import { Body, type Feet } from '../engine/body.ts';
+import { Fade, Spring } from '../engine/motion.ts';
 import type { Size } from '../engine/nav.ts';
 import { DOOR, STATIC } from '../engine/physics.ts';
 import type { Lit } from '../engine/prop.ts';
@@ -34,8 +35,11 @@ export abstract class Creature {
   protected size: Size = 'small'; protected radius = .27; protected tall = .6; protected wounds: Wound[] = []; protected way: THREE.Vector3[] | null = null; protected settles = true; private goal = new THREE.Vector3(1e9, 0, 0); private replan = 0; private holes = 0; private solid: ReturnType<Game['p']['phys']['creature']> | null = null;
   // springs that throw head and chest about when something hits them: forward, sideways, and their speeds
   protected chest = [0, 0, 0, 0]; protected neck = [0, 0, 0, 0];
+  // weight: how fast it turns (to its left) and how hard it speeds up, and how what hangs loose lags behind that: forward, to its left
+  protected turning = 0; protected gain = 0; protected loose = { f: new Spring(9.5, .24), s: new Spring(8.5, .24) }; /** how much the whole body leans into a turn and into its own speed */ protected leans = [.045, .011]; /** off the floor */ protected hop = 0; /** nose down */ protected nose = 0;
+  private tilted = new THREE.Object3D(); private upright = 1; private fade: Fade; private shown = ''; private fresh0 = false; private yaw0 = 0; private speed0 = 0; private thudded = false;
   constructor(foes: Foes, spawn: Spawn, model: ActorModel, feet: Feet, health: number, centre = 'pelvis') {
-    this.foes = foes; this.g = foes.g; this.spawn = spawn; this.kind = spawn.kind; this.room = spawn.room; this.at.set(...spawn.at); this.yaw = spawn.face; this.health = health; this.body = new Body(model, feet); this.body.centre = centre; this.body.root.name = spawn.id; this.lit = this.g.actors.add(this.body.root, spawn.room, .9);
+    this.foes = foes; this.g = foes.g; this.spawn = spawn; this.kind = spawn.kind; this.room = spawn.room; this.at.set(...spawn.at); this.yaw = spawn.face; this.health = health; this.body = new Body(model, feet); this.body.centre = centre; this.body.root.name = spawn.id; this.lit = this.g.actors.add(this.body.root, spawn.room, .9); this.fade = new Fade([...this.body.skeleton, this.tilted]); this.yaw0 = this.yaw;
   }
   get id() { return this.spawn.id; }
   get forward() { return _f.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
@@ -43,7 +47,7 @@ export abstract class Creature {
   stand() { this.solid ??= this.g.p.phys.creature(this.radius, this.tall); this.solid.move(this.at, true); }
   remove() { this.solid?.remove(); this.solid = null; this.g.actors.remove(this.lit); }
   say(s: Sound, level = .7) { this.g.onSound(s, this.body.at(this.body.centre, new THREE.Vector3()), level); }
-  do(act: string) { this.act = act; this.t = 0; }
+  do(act: string) { this.act = act; this.t = 0; this.fresh0 = true; }
   feel(m: Mood) { if (this.mood === m) return; this.mood = m; this.since = 0; this.way = null; this.replan = 0; this.stuck = null; }
   /** She is there: known exactly, right now. */
   notice(at = this.g.player.feet) { if (this.foes.safe) { /* it knows the door she is behind, and will not wait there for long */ this.last.copy(this.foes.inside); this.fresh = Math.max(3, Math.min(5, this.fresh)); return; } this.last.copy(at); this.fresh = 0; }
@@ -61,14 +65,30 @@ export abstract class Creature {
     if (this.still) return; this.clock += dt; this.t += dt; this.since += dt; this.fresh += dt; if (this.wounds.length) this.resolve(); if (this.burning > 0) this.burn(dt);
     if (this.dead) this.fall(dt); else this.think(dt); const s = this.slip.length(); if (s > .02) { this.step(this.slip.x * dt, this.slip.z * dt); this.slip.multiplyScalar(Math.exp(-6 * dt)); }
     for (const v of [this.chest, this.neck]) for (const i of [0, 1]) { const w = v === this.neck ? 17 : 13; v[i + 2] += (-w * w * v[i] - .62 * w * v[i + 2]) * dt; v[i] += v[i + 2] * dt; }
-    this.body.near(this.at.distanceTo(this.g.p.camera.position) < 5.5); this.body.pose.clear(); this.pose(dt); this.settle(); this.solid?.move(this.at, false);
+    this.body.near(this.at.distanceTo(this.g.p.camera.position) < 5.5); this.carry(dt); this.body.pose.clear(); this.pose(dt);
+    const now = this.stance; if (this.fresh0 || now !== this.shown) this.fade.start(this.fades(now, this.shown)); this.shown = now; this.fresh0 = false; this.tilted.quaternion.copy(this.lean); this.tilted.position.set(this.nose, this.hop, 0); this.fade.step(dt); this.settle(); this.solid?.move(this.at, false);
   }
+  /** Whatever changes the pose from one moment to the next, by name. */
+  protected get stance() { return this.act + (this.dead ? ' dead' : ''); }
+  /** How long one movement takes to become another. */
+  protected fades(_to: string, _from: string) { return .2; }
   /** Puts the pose into the world. */
-  settle() { this.body.place(this.at, _q.setFromAxisAngle(UP, this.yaw).premultiply(this.lean), this.settles); }
+  settle() { const q = _q.setFromAxisAngle(UP, this.yaw).premultiply(this.still ? this.lean : this.tilted.quaternion); const u = this.upright; if (u > .01 && !this.still) q.multiply(_q2.setFromEuler(_e.set((this.tilted.position.x + Math.max(-.1, Math.min(.12, this.gain * this.leans[1]))) * u, 0, Math.max(-.2, Math.min(.2, -this.turning * this.speed * this.leans[0])) * u, 'XYZ'))); this.body.place(this.at, q, this.settles); if (this.tilted.position.y > 0 && !this.still) { this.body.root.position.y += this.tilted.position.y; this.body.root.updateMatrixWorld(true); } }
+  /** What its own movement does to its weight. */
+  private carry(dt: number) {
+    if (dt < .002) return; const lim = (v: number, m: number) => Math.max(-m, Math.min(m, v)), k = ease(9, dt); this.turning += (lim(wrap(this.yaw - this.yaw0) / dt, 6) - this.turning) * k; this.gain += (lim((this.speed - this.speed0) / dt, 14) - this.gain) * k; this.yaw0 = this.yaw; this.speed0 = this.speed; if (this.dead) this.upright *= 1 - k;
+    const s = this.slip.length() > .3 ? this.local(this.slip) : [0, 0]; this.loose.f.step(dt, lim(-this.gain * .045 - s[1] * .05, .7)); this.loose.s.step(dt, lim(-this.turning * (.05 + this.speed * .05) - s[0] * .05, .7));
+  }
+  /** Its own strength runs through chest, head and limbs: positive is forward. */
+  protected whip(chest: number, head: number, limbs = 0) { this.chest[2] += chest; this.neck[2] += head; this.loose.f.v += limbs; }
+  /** A falling body meets the floor once: true at the moment when its middle comes lower than this. */
+  protected thud(height: number) { if (this.thudded || this.body.at(this.body.centre, _a).y - this.at.y > height) return false; this.thudded = true; _a.y = this.at.y + .05; this.g.effects.puff('dust', _a, UP, 5, .7, 1.6, this.room); return true; }
+  /** Nothing on it swings any more. */
+  protected get calm() { return Math.abs(this.chest[2]) + Math.abs(this.chest[3]) + Math.abs(this.neck[2]) + Math.abs(this.neck[3]) < .35; }
   /** Bends that the springs ask for. */
   protected shaken(chest: string, head: string) { this.body.bend(chest, this.chest[0], 0, -this.chest[1]); this.body.bend(head, this.neck[0], 0, -this.neck[1]); }
   /** Throws chest and head in a direction of the world. */
-  protected jolt(dir: THREE.Vector3, chest: number, head: number) { const [x, z] = this.local(dir); this.chest[2] += z * chest; this.chest[3] += x * chest; this.neck[2] += z * head; this.neck[3] += x * head; }
+  protected jolt(dir: THREE.Vector3, chest: number, head: number) { const [x, z] = this.local(dir); this.chest[2] += z * chest; this.chest[3] += x * chest; this.neck[2] += z * head; this.neck[3] += x * head; this.loose.f.v -= z * chest * .5; this.loose.s.v -= x * chest * .5; }
   /** A direction of the world as seen by the creature: to its left, forward. */
   protected local(d: THREE.Vector3): [number, number] { const s = Math.sin(this.yaw), c = Math.cos(this.yaw); return [d.x * c - d.z * s, d.x * s + d.z * c]; }
 
@@ -135,4 +155,4 @@ export abstract class Creature {
   /** Which way can a body of this length fall? The wanted one first; null when there is room nowhere. */
   protected space(dir: THREE.Vector3, long: number): THREE.Vector3 | null { const phys = this.g.p.phys, a = Math.atan2(dir.x, dir.z); for (const k of [0, .7, -.7, 1.4, -1.4, 2.3, -2.3, Math.PI]) { const d = new THREE.Vector3(Math.sin(a + k), 0, Math.cos(a + k)); if (phys.cast(_a.copy(this.at).setY(this.at.y + .55), d, long, STATIC | DOOR) || phys.cast(_a.setY(this.at.y + 1.25), d, long * .85, STATIC | DOOR)) continue; const g = phys.cast(_a.copy(this.at).addScaledVector(d, long * .8).setY(this.at.y + .5), _b.set(0, -1, 0), .75, STATIC); if (g && Math.abs(.5 - g.t) < .16) return d; } return null; }
 }
-const _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _f = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler();

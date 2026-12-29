@@ -18,6 +18,7 @@ export class Body {
   /** Makes a part of the model something that can come off. */
   loosen(name: string) { const at = (o: THREE.Object3D) => (o.name + ' ' + o.parent?.name).includes(name); for (const o of this.low) if (at(o)) o.visible = false; const m = this.high.find(at); this.low = this.low.filter((o) => !at(o)); this.high = this.high.filter((o) => !at(o)); if (m) { m.visible = true; this.loose.set(name, m as THREE.SkinnedMesh); } }
   /** Limbs that bullets pass by. */ ignore: ((region: string, bone: string) => boolean) | null = null;
+  /** Every bone of this body. */ get skeleton() { return [...this.bones.values()]; }
   bone(n: string) { const b = this.bones.get(n); if (!b) throw new Error(`${this.model.name} has no bone ${n}`); return b; }
   has(n: string) { return this.bones.has(n); }
   at(n: string, out: THREE.Vector3) { return out.setFromMatrixPosition(this.bone(n).matrixWorld); }
