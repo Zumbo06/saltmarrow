@@ -15,6 +15,7 @@
     "foes": "node tools/foes.ts",
     "hear": "node tools/hear.ts",
     "speed": "node tools/speed.ts",
+    "film": "node tools/film.ts",
     "assets": "node tools/assets.ts",
     "app": "node tools/app.ts"
   },
